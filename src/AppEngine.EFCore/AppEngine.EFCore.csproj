@@ -13,7 +13,7 @@
     <PackageId>TinyAppEngine.EFCore</PackageId>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/AngeloDotNet/AppEngine</PackageProjectUrl>
-    <PackageIcon>LibraryTools.png</PackageIcon>
+    <PackageIcon>icon.png</PackageIcon>
     <RepositoryType>git</RepositoryType>
     <RepositoryBranch>main</RepositoryBranch>
     <PackageReadmeFile>README.md</PackageReadmeFile>
@@ -24,7 +24,7 @@
   </ItemGroup>
 
     <ItemGroup>
-        <None Include="..\..\LibraryTools.png">
+        <None Include="icon.png">
             <Pack>True</Pack>
             <PackagePath></PackagePath>
         </None>
