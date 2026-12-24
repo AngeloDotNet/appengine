@@ -3,12 +3,24 @@ using Microsoft.AspNetCore.Routing;
 
 namespace AppEngine.Routing;
 
+/// <summary>
+/// Provides extension methods to discover and map endpoints that implement <see cref="IEndpointRouteHandlerBuilder"/>.
+/// </summary>
 public static class IEndpointRouteBuilderExtensions
 {
     extension(IEndpointRouteBuilder endpoints)
     {
+        /// <summary>
+        /// Maps the endpoints defined in the calling assembly.
+        /// </summary>
+        /// <param name="predicate">Optional filter applied to the candidate types.</param>
         public void MapEndpoints(Func<Type, bool>? predicate = null) => MapEndpoints(endpoints, Assembly.GetCallingAssembly(), predicate);
 
+        /// <summary>
+        /// Maps the endpoints defined in the given assembly.
+        /// </summary>
+        /// <param name="assembly">The assembly to scan for <see cref="IEndpointRouteHandlerBuilder"/> implementations.</param>
+        /// <param name="predicate">Optional filter applied to the candidate types.</param>
         public void MapEndpoints(Assembly assembly, Func<Type, bool>? predicate = null)
         {
             ArgumentNullException.ThrowIfNull(endpoints);
@@ -29,9 +41,16 @@ public static class IEndpointRouteBuilderExtensions
             }
         }
 
+        /// <summary>
+        /// Maps the endpoints defined in the assembly that contains the given type.
+        /// </summary>
+        /// <param name="predicate">Optional filter applied to the candidate types.</param>
         public void MapEndpointsFromAssemblyContaining<T>(Func<Type, bool>? predicate = null) where T : class
             => MapEndpoints(endpoints, typeof(T).Assembly, predicate);
 
+        /// <summary>
+        /// Maps the endpoints of a single <see cref="IEndpointRouteHandlerBuilder"/> implementation.
+        /// </summary>
         public void MapEndpoints<T>() where T : IEndpointRouteHandlerBuilder => T.MapEndpoints(endpoints);
     }
 }

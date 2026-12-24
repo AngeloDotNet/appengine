@@ -4,10 +4,18 @@ using System.Resources;
 
 namespace AppEngine.Extensions;
 
+/// <summary>
+/// Provides extension methods for enumerations.
+/// </summary>
 public static class EnumExtensions
 {
     extension(Enum @enum)
     {
+        /// <summary>
+        /// Gets the description of the value, read from the name of <see cref="DisplayAttribute"/>, resolved from its resource type when one is set.
+        /// Flag combinations are returned as a comma separated list.
+        /// </summary>
+        /// <returns>The description, or the member name when no description is defined.</returns>
         public string GetDescription()
         {
             var descriptions = new List<string?>();
@@ -34,6 +42,10 @@ public static class EnumExtensions
 
     extension<T>(T @enum) where T : Enum
     {
+        /// <summary>
+        /// Gets the individual flags that are set in the value.
+        /// </summary>
+        /// <returns>The set flags; for a zero value, the zero member if defined. Empty when the value has bits that no member covers.</returns>
         public IEnumerable<T> GetFlags()
         {
             var values = Enum.GetValues(@enum.GetType()).Cast<T>();
@@ -75,10 +87,18 @@ public static class EnumExtensions
         }
     }
 
+    /// <summary>
+    /// Gets the numeric values and descriptions of an enumeration type.
+    /// </summary>
+    /// <returns>A dictionary that maps each value to its description.</returns>
     public static Dictionary<int, string?> GetDescriptions<T>() where T : Enum => GetDescriptions(typeof(T));
 
     extension(Type enumType)
     {
+        /// <summary>
+        /// Gets the numeric values and descriptions of the enumeration type.
+        /// </summary>
+        /// <returns>A dictionary that maps each value to its description.</returns>
         public Dictionary<int, string?> GetDescriptions()
         {
             var descriptions = new Dictionary<int, string?>();
