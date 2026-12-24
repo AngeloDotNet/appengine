@@ -9,7 +9,8 @@
         <Company>Angelo Pirola</Company>
         <Product>AppEngine.Tools</Product>
         <Title>AppEngine Tools</Title>
-        <Description>A lightweight development engine for .NET web applications, designed to simplify and provide essential tools for developing web apps.</Description>
+        <Description>Web API infrastructure for ASP.NET Core: OpenAPI with Scalar and Swagger UI, API versioning, JWT bearer authentication, exception handling with ProblemDetails, operation results, JSON converters, localization and client time zone support.</Description>
+        <PackageTags>aspnetcore;openapi;swagger;scalar;api-versioning;jwt;problemdetails</PackageTags>
         <PackageId>TinyAppEngine.Tools</PackageId>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageProjectUrl>https://github.com/AngeloDotNet/AppEngine</PackageProjectUrl>

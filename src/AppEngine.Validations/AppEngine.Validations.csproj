@@ -9,7 +9,8 @@
         <Company>Angelo Pirola</Company>
         <Product>AppEngine.Validations</Product>
         <Title>AppEngine Validations</Title>
-        <Description>A lightweight development engine for .NET web applications, designed to simplify and provide essential tools for developing web apps.</Description>
+        <Description>FluentValidation integration for ASP.NET Core minimal APIs: an endpoint filter that validates requests and returns ProblemDetails errors, with configurable error format, and validator registration by assembly.</Description>
+        <PackageTags>aspnetcore;minimal-api;fluentvalidation;validation;problemdetails</PackageTags>
         <PackageId>TinyAppEngine.Validations</PackageId>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageProjectUrl>https://github.com/AngeloDotNet/AppEngine</PackageProjectUrl>
