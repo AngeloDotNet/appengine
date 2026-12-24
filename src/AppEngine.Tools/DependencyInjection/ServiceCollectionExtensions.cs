@@ -15,6 +15,9 @@ using Scalar.AspNetCore;
 
 namespace AppEngine.Tools.DependencyInjection;
 
+/// <summary>
+/// Provides extension methods to configure the API documentation, versioning, OpenAPI and localization services.
+/// </summary>
 public static class ServiceCollectionExtensions
 {
     /// <summary>
@@ -48,7 +51,7 @@ public static class ServiceCollectionExtensions
     extension(IServiceCollection services)
     {
         /// <summary>
-        /// Configures HTTP JSON options to ignore null values during serialization, convert enums to strings, and use
+        /// Configures HTTP JSON options to omit default values during serialization, convert enums to strings, and use
         /// UTC date time format.
         /// </summary>
         /// <returns>The service collection.</returns>
@@ -90,14 +93,14 @@ public static class ServiceCollectionExtensions
         }
 
         /// <summary>
-        /// Configures services with a configuration section and returns a bound instance of the configuration object.
+        /// Registers API versioning, the OpenAPI documents of every API version and the OpenAPI customizations selected in the settings.
         /// </summary>
-        /// <param name="apiVersions"></param>
-        /// <param name="configuration"></param>
-        /// <param name="apiOptionSettings"></param>
-        /// <param name="apiPolicyOptions"></param>
-        /// <param name="keyCloakSettings"></param>
-        /// <returns></returns>
+        /// <param name="apiVersions">The API versions to expose.</param>
+        /// <param name="configuration">The application configuration.</param>
+        /// <param name="apiOptionSettings">The settings that select the OpenAPI customizations.</param>
+        /// <param name="apiPolicyOptions">The versioning policies to describe in the documents.</param>
+        /// <param name="keyCloakSettings">The Keycloak settings used when the Keycloak authentication is enabled.</param>
+        /// <returns>The service collection, to allow chaining.</returns>
         public IServiceCollection AddVersioningApi(string[] apiVersions, IConfiguration configuration, OpenApiOptionSettings apiOptionSettings,
             List<ApiPoliciesSettings> apiPolicyOptions, KeyCloakSettings keyCloakSettings)
         {
@@ -211,9 +214,8 @@ public static class ServiceCollectionExtensions
         /// Configures Swagger UI with API version endpoints from the application settings.
         /// </summary>
         /// <param name="appSettings">The application settings containing API version information.</param>
+        /// <param name="swaggerSettings">The Swagger UI settings, including the Keycloak options.</param>
         /// <param name="routePrefixSetEmpty">Indicates whether to serve Swagger UI at the application root.</param>
-        /// <param name="useKeyCloakAuth">Indicates whether to use KeyCloak authentication.</param>
-        /// <param name="keycloakClientId">The KeyCloak client ID to use for authentication.</param>
         /// <returns>The configured WebApplication instance.</returns>
         public WebApplication MapToolSwaggerUI(AppSettings appSettings, SwaggerSettings swaggerSettings, bool routePrefixSetEmpty = false)
         {

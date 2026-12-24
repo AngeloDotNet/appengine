@@ -1,9 +1,17 @@
 ﻿namespace AppEngine.Tools.OperationResults;
 
+/// <summary>
+/// Provides extension methods to transform the content of a result.
+/// </summary>
 public static class ResultExtensions
 {
     extension<TSource>(Result<TSource> source)
     {
+        /// <summary>
+        /// Maps the content of a successful result to another type; a failed result keeps its failure information.
+        /// </summary>
+        /// <param name="mapper">The function that maps the content.</param>
+        /// <returns>A result of the destination type.</returns>
         public Result<TDestination> Map<TDestination>(Func<TSource, TDestination> mapper)
         {
             ArgumentNullException.ThrowIfNull(mapper);
@@ -19,6 +27,11 @@ public static class ResultExtensions
 
     extension<TSource>(Result<PaginatedList<TSource>> source)
     {
+        /// <summary>
+        /// Maps the items of a paginated result to another type, keeping the paging metadata; a failed result keeps its failure information.
+        /// </summary>
+        /// <param name="mapper">The function that maps each item.</param>
+        /// <returns>A paginated result of the destination type.</returns>
         public Result<PaginatedList<TDestination>> MapPaginated<TDestination>(Func<TSource, TDestination> mapper)
         {
             ArgumentNullException.ThrowIfNull(mapper);

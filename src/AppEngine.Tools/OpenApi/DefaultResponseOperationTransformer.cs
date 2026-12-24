@@ -5,11 +5,21 @@ using Microsoft.OpenApi;
 
 namespace AppEngine.Tools.OpenApi;
 
+/// <summary>
+/// OpenAPI operation transformer that adds a default error response, described by the problem details schema.
+/// </summary>
 public class DefaultResponseOperationTransformer : IOpenApiOperationTransformer
 {
+    /// <summary>
+    /// Gets or sets the key of the default response.
+    /// </summary>
     public string DefaultResponseCode { get; set; } = "default";
+    /// <summary>
+    /// Gets or sets the description of the default response.
+    /// </summary>
     public string DefaultDescription { get; set; } = "Error";
 
+    /// <inheritdoc />
     public async Task TransformAsync(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
         // Ensure ProblemDetails schema is generated.

@@ -7,10 +7,19 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace AppEngine.Tools.OperationResults.AspNetCore.Http;
 
+/// <summary>
+/// Provides extension methods that convert an operation result to an HTTP result.
+/// </summary>
 public static class OperationResultExtensions
 {
     extension(Result result)
     {
+        /// <summary>
+        /// Converts the operation result to an HTTP result.
+        /// </summary>
+        /// <param name="httpContext">The current HTTP context.</param>
+        /// <param name="successStatusCode">Status code to use on success; 204 when not specified.</param>
+        /// <returns>A status code result on success; a problem details result on failure.</returns>
         public IResult ToResponse(HttpContext httpContext, int? successStatusCode = null)
         {
             if (result.Success)
@@ -21,6 +30,13 @@ public static class OperationResultExtensions
             return Problem(httpContext, result.FailureReason, null, result.ErrorMessage, result.ErrorDetail, result.ValidationErrors);
         }
 
+        /// <summary>
+        /// Converts the operation result to an HTTP result, which on success is a 201 response that points to the named route.
+        /// </summary>
+        /// <param name="httpContext">The current HTTP context.</param>
+        /// <param name="routeName">The name of the route of the created resource.</param>
+        /// <param name="routeValues">The route values of the created resource.</param>
+        /// <returns>A created result on success; a problem details result on failure.</returns>
         public IResult ToResponse(HttpContext httpContext, string? routeName, object? routeValues = null)
         {
             if (result.Success)
@@ -34,9 +50,23 @@ public static class OperationResultExtensions
 
     extension<T>(Result<T> result)
     {
+        /// <summary>
+        /// Converts the operation result to an HTTP result.
+        /// </summary>
+        /// <param name="httpContext">The current HTTP context.</param>
+        /// <param name="successStatusCode">Status code to use on success; 200 when not specified, while a success without content returns 204.</param>
+        /// <returns>The content, a file or a status code on success; a problem details result on failure.</returns>
         public IResult ToResponse(HttpContext httpContext, int? successStatusCode = null)
             => result.ToResponse(httpContext, null, null, successStatusCode);
 
+        /// <summary>
+        /// Converts the operation result to an HTTP result, which on success is a 201 response that points to the named route when one is given.
+        /// </summary>
+        /// <param name="httpContext">The current HTTP context.</param>
+        /// <param name="routeName">The name of the route of the created resource.</param>
+        /// <param name="routeValues">The route values of the created resource.</param>
+        /// <param name="successStatusCode">Status code to use on success; 200 when not specified, while a success without content returns 204.</param>
+        /// <returns>A created, file, JSON or status code result on success; a problem details result on failure.</returns>
         public IResult ToResponse(HttpContext httpContext, string? routeName, object? routeValues = null, int? successStatusCode = null)
         {
             if (result.Success)

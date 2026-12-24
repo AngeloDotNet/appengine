@@ -5,10 +5,17 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace AppEngine.Tools;
 
+/// <summary>
+/// Provides extension methods to register and customize the problem details responses.
+/// </summary>
 public static class ProblemDetailsExtensions
 {
     extension(IServiceCollection services)
     {
+        /// <summary>
+        /// Registers the problem details services with the default customization.
+        /// </summary>
+        /// <returns>The service collection, to allow chaining.</returns>
         public IServiceCollection AddDefaultProblemDetails()
         {
             services.AddProblemDetails(options =>
@@ -22,6 +29,9 @@ public static class ProblemDetailsExtensions
 
     extension(ProblemDetailsContext context)
     {
+        /// <summary>
+        /// Fills the problem details with the default type, title, detail, instance, trace identifier and request identifier.
+        /// </summary>
         public void UseDefaults()
         {
             var statusCode = context.ProblemDetails.Status.GetValueOrDefault(StatusCodes.Status500InternalServerError);

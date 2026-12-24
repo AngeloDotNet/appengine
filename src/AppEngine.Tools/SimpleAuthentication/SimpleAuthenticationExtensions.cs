@@ -10,10 +10,20 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace AppEngine.Tools.SimpleAuthentication;
 
+/// <summary>
+/// Provides extension methods to register the JWT bearer authentication from the configuration.
+/// </summary>
 public static class SimpleAuthenticationExtensions
 {
     extension(IServiceCollection services)
     {
+        /// <summary>
+        /// Registers the authentication and the JWT bearer scheme configured in the given section.
+        /// </summary>
+        /// <param name="configuration">The application configuration.</param>
+        /// <param name="sectionName">The name of the configuration section with the authentication settings.</param>
+        /// <param name="addAuthorizationServices">Whether the authorization services are registered too.</param>
+        /// <returns>The authentication builder, to allow chaining.</returns>
         public AuthenticationBuilder AddSimpleAuthentication(IConfiguration configuration, string sectionName, bool addAuthorizationServices = true)
         {
             ArgumentNullException.ThrowIfNull(services);
@@ -39,6 +49,13 @@ public static class SimpleAuthenticationExtensions
 
     extension(AuthenticationBuilder builder)
     {
+        /// <summary>
+        /// Registers the JWT bearer scheme configured in the given section.
+        /// </summary>
+        /// <param name="configuration">The application configuration.</param>
+        /// <param name="sectionName">The name of the configuration section with the authentication settings.</param>
+        /// <param name="addAuthorizationServices">Whether the authorization services are registered too.</param>
+        /// <returns>The authentication builder, to allow chaining.</returns>
         public AuthenticationBuilder AddSimpleAuthentication(IConfiguration configuration, string sectionName, bool addAuthorizationServices = true)
         {
             ArgumentNullException.ThrowIfNull(builder);
