@@ -9,7 +9,8 @@
     <Company>Angelo Pirola</Company>
     <Product>AppEngine.EFCore</Product>
     <Title>AppEngine EFCore</Title>
-    <Description>A lightweight development engine for .NET web applications, designed to simplify and provide essential tools for developing web apps.</Description>
+    <Description>Entity Framework Core building blocks: base entities, auditing and soft delete interceptors, optional repository and unit of work, paged results and generic CRUD endpoints for minimal APIs.</Description>
+    <PackageTags>efcore;entity-framework-core;repository;unit-of-work;auditing;soft-delete;crud</PackageTags>
     <PackageId>TinyAppEngine.EFCore</PackageId>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/AngeloDotNet/AppEngine</PackageProjectUrl>

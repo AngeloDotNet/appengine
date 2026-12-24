@@ -4,6 +4,14 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-24
 
+### Descrizioni e tag dei pacchetti
+
+**Perché:** i quattro pacchetti avevano la stessa descrizione generica e nessun tag di ricerca.
+
+**Cosa / Dove:** `src/*/*.csproj`: `Description` specifica per ogni pacchetto e nuovo `PackageTags`.
+
+**Verifica:** su un clone pulito del branch, build e test, e controllo dei metadati nei pacchetti creati con `dotnet pack`.
+
 ### Icone dei pacchetti
 
 **Perché:** i quattro pacchetti usavano la stessa icona e non si distinguevano su NuGet.
