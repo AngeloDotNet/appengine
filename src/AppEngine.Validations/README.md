@@ -1,92 +1,67 @@
-# AppEngine Validations
+![AppEngine.Validations](https://raw.githubusercontent.com/AngeloDotNet/appengine/main/docs/images/banner-validations.png)
 
-## 🏷️ Introduction
+# TinyAppEngine.Validations
 
-AppEngine Validations is a lightweight development engine for .NET web applications, designed to simplify and provide essential tools for developing web apps. It offers a collection of utilities, extensions, and validation mechanisms to streamline the development process and enhance productivity.
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
 
-## 📁 Project Structure
+Validazione delle richieste delle minimal API con [FluentValidation](https://docs.fluentvalidation.net). Fa parte di [AppEngine](https://github.com/AngeloDotNet/appengine).
 
-```
-AppEngine/
-├── .github/                                    # GitHub configuration files
-│   ├── instructions/                           # Instructions for contributing and using the project
-│   └── workflows/                              # GitHub Actions workflows for CI/CD
-│
-├── src/
-│   ├── TinyAppEngine.Validations/              # Validation tools and utilities
-│   │   ├──  DependencyInjection/               # Dependency injection related classes and utilities
-│   │   ├──  FluentValidation/                  # Fluent validation rules and validators
-│   │   └──  Validation/                        # Validation logic and classes
-│   │   
-│   └── Directory.Build.props                   # Shared MSBuild properties
-│
-├── .editorconfig                               # Code style and formatting rules
-├── .gitignore                                  # Git ignore file
-├── LICENSE                                     # License information
-├── README.md                                   # Project documentation
-└── AppEngine.slnx                              # Solution file for the entire project
-```
+## Funzionalità
 
-## 🛠️ Installation
+- `WithValidation<TModel>()`: filtro che valida il corpo della richiesta prima di eseguire l'endpoint.
+- `AddValidatorsFromAssembly<T>()`: registra tutti i validatori dell'assembly che contiene `T`.
+- `ConfigureValidation(...)`: formato degli errori e titolo della risposta.
 
-### Prerequisites
+## Installazione
 
-- .NET 10.0 SDK (latest version)
-
-### Setup
-
-The libraries are available on [Baget](http://nuget.aepserver.it), just search for _TinyAppEngine.Validations_ in the Package Manager GUI or run the following command in the .NET CLI:
+Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è nel [README principale](https://github.com/AngeloDotNet/appengine#installazione).
 
 ```shell
 dotnet add package TinyAppEngine.Validations
 ```
 
-> [!NOTE]
-> It is necessary to configure nuget.config in order to be able to install nuget packages from Baget without problems, below is an example of configuration
+## Uso
 
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<configuration>
-    <packageSources>
-        <add key="Baget" value="http://nuget.aepserver.it/v3/index.json" allowInsecureConnections="true" />
-    </packageSources>
+```csharp
+using AppEngine.Validations.DependencyInjection;
+using AppEngine.Validations.Validation;
+using FluentValidation;
 
-    <!-- Opzionale: limitare quali pacchetti vengono risolti da quale sorgente -->
-    <packageSourceMapping>
-        <packageSource key="nuget.org">
-            <package pattern="*" />
-        </packageSource>
-        <packageSource key="Baget">
-            <package pattern="TinyAppEngine*" /><!-- Tutti i pacchetti che iniziano con TinyAppEngine -->
-        </packageSource>
-    </packageSourceMapping>
+var builder = WebApplication.CreateBuilder(args);
 
-    <activePackageSource>
-        <add key="All" value="(Aggregate source)" />
-    </activePackageSource>
+builder.Services.AddValidatorsFromAssembly<CreateUserValidator>();
+builder.Services.ConfigureValidation(options => options.ErrorResponseFormat = ErrorResponseFormat.List);
 
-    <config>
-        <!-- esempio: personalizzare la cartella dei pacchetti (opzionale) -->
-        <!-- <add key="globalPackagesFolder" value="%USERPROFILE%\.nuget\packages" /> -->
-    </config>
-</configuration>
+var app = builder.Build();
+
+app.MapPost("/users", (CreateUserRequest request) => TypedResults.Ok(request))
+    .WithValidation<CreateUserRequest>();
+
+app.Run();
+
+public sealed record CreateUserRequest(string Name, string Email);
+
+public sealed class CreateUserValidator : AbstractValidator<CreateUserRequest>
+{
+    public CreateUserValidator()
+    {
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.Email).NotEmpty().EmailAddress();
+    }
+}
 ```
 
-## 📜 License
+## Risposta in caso di errore
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+Stato `422` in formato ProblemDetails, con `traceId` ed `errors`. Il formato di `errors` si sceglie con `ErrorResponseFormat`:
 
-<!--
-## ⭐ Give a Star
+| Valore | Forma di `errors` |
+|---|---|
+| `Default` | oggetto con il nome del campo come chiave e l'elenco dei messaggi come valore |
+| `List` | elenco di oggetti `{ "name": "...", "message": "..." }` |
 
-Don't forget that if you find this project helpful, please give it a ⭐ on GitHub to show your support and help others discover it.
+Il titolo si personalizza con `ValidationErrorTitleMessageFactory`.
 
-## 🤝 Contributing
+## Licenza
 
-The project is constantly evolving. Contributions are always welcome. Feel free to report issues and submit pull requests to the repository, following the steps below:
-
-1. Fork the repository
-2. Create a feature branch (starting from the develop branch)
-3. Make your changes
-4. Submit a pull requests (targeting develop)
--->
+Distribuito con licenza MIT: vedi [LICENSE](https://github.com/AngeloDotNet/appengine/blob/main/LICENSE).

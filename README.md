@@ -1,99 +1,129 @@
-﻿# AppEngine
+﻿![AppEngine: librerie .NET per Web API ASP.NET Core](https://raw.githubusercontent.com/AngeloDotNet/appengine/main/docs/images/banner.png)
 
-## 🏷️ Introduction
+# AppEngine
 
-AppEngine is a lightweight development engine for .NET web applications, designed to simplify and provide essential tools for developing web apps. It offers a collection of utilities, extensions, and validation mechanisms to streamline the development process and enhance productivity.
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
 
-## 📁 Project Structure
+Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso comune, registrazione automatica degli endpoint minimal API, accesso ai dati con Entity Framework Core, infrastruttura per OpenAPI e autenticazione, validazione delle richieste.
 
+## Pacchetti
+
+I pacchetti sono indipendenti tra loro: si installano solo quelli che servono.
+
+| Pacchetto | Contenuto | Documentazione |
+|---|---|---|
+| `TinyAppEngine` | Estensioni, registrazione degli endpoint, arricchimento dei log Serilog | questa pagina |
+| `TinyAppEngine.EFCore` | Entità base, auditing, soft delete, repository, unit of work, CRUD generico | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore/README.md) |
+| `TinyAppEngine.Tools` | OpenAPI (Scalar, Swagger UI), versioning, JWT, ProblemDetails, risultati delle operazioni | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Tools/README.md) |
+| `TinyAppEngine.Validations` | Validazione delle richieste con FluentValidation | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Validations/README.md) |
+
+## Installazione
+
+Serve il **.NET 10 SDK**.
+
+I pacchetti sono pubblicati su un feed NuGet privato (BaGet), da aggiungere al file `nuget.config` della soluzione:
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <packageSources>
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+    <add key="Baget" value="http://nuget.aepserver.it/v3/index.json" allowInsecureConnections="true" />
+  </packageSources>
+  <packageSourceMapping>
+    <packageSource key="nuget.org">
+      <package pattern="*" />
+    </packageSource>
+    <packageSource key="Baget">
+      <package pattern="TinyAppEngine*" />
+    </packageSource>
+  </packageSourceMapping>
+</configuration>
 ```
-AppEngine/
-├── .github/                                    # GitHub configuration files
-│   ├── instructions/                           # Instructions for contributing and using the project
-│   └── workflows/                              # GitHub Actions workflows for CI/CD
-│
-├── src/
-│   ├── TinyAppEngine/                          # Core functionalities and utilities
-│   │   ├──  DependencyInjection/               # Dependency injection configurations and related classes
-│   │   ├──  Enums/                             # Enumeration types used across the project
-│   │   ├──  Extensions/                        # Extension methods for various classes and types
-│   │   ├──  Logging/                           # Logging utilities and configurations
-│   │   ├──  Middleware/                        # Custom middleware components
-│   │   ├──  Routing/                           # Routing configurations and related classes
-│   │   ├──  Settings/                          # Configuration classes and settings management
-│   │   └──  Versioning/                        # API versioning configurations and related classes
-│   │        ├── Options/                       # API versioning options and configuration classes
-│   │        └── Transformers/                  # API versioning transformers and related classes    
-│   │   
-│   └── Directory.Build.props                   # Shared MSBuild properties
-│
-├── .editorconfig                               # Code style and formatting rules
-├── .gitignore                                  # Git ignore file
-├── LICENSE                                     # License information
-├── README.md                                   # Project documentation
-└── AppEngine.slnx                              # Solution file for the entire project
-```
 
-## 🛠️ Installation
-
-### Prerequisites
-
-- .NET 10.0 SDK (latest version)
-
-### Setup
-
-The libraries are available on [Baget](http://nuget.aepserver.it), just search for _TinyAppEngine_ in the Package Manager GUI or run the following command in the .NET CLI:
+> [!WARNING]
+> Il feed usa HTTP, quindi la connessione non è cifrata: va usato solo da reti fidate. Il `packageSourceMapping` qui sopra limita il feed ai soli pacchetti `TinyAppEngine*`.
 
 ```shell
 dotnet add package TinyAppEngine
 ```
 
-> [!NOTE]
-> It is necessary to configure nuget.config in order to be able to install nuget packages from Baget without problems, below is an example of configuration
+## TinyAppEngine
 
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<configuration>
-    <packageSources>
-        <add key="Baget" value="http://nuget.aepserver.it/v3/index.json" allowInsecureConnections="true" />
-    </packageSources>
+### Endpoint minimal API
 
-    <!-- Opzionale: limitare quali pacchetti vengono risolti da quale sorgente -->
-    <packageSourceMapping>
-        <packageSource key="nuget.org">
-            <package pattern="*" />
-        </packageSource>
-        <packageSource key="Baget">
-            <package pattern="TinyAppEngine*" /><!-- Tutti i pacchetti che iniziano con TinyAppEngine -->
-        </packageSource>
-    </packageSourceMapping>
+Ogni gruppo di endpoint implementa `IEndpointRouteHandlerBuilder`; la registrazione avviene con una sola chiamata.
 
-    <activePackageSource>
-        <add key="All" value="(Aggregate source)" />
-    </activePackageSource>
+```csharp
+using AppEngine.Routing;
 
-    <config>
-        <!-- esempio: personalizzare la cartella dei pacchetti (opzionale) -->
-        <!-- <add key="globalPackagesFolder" value="%USERPROFILE%\.nuget\packages" /> -->
-    </config>
-</configuration>
+var builder = WebApplication.CreateBuilder(args);
+var app = builder.Build();
+
+app.MapEndpoints(); // tutte le classi dell'assembly chiamante
+app.Run();
+
+public sealed class PingEndpoints : IEndpointRouteHandlerBuilder
+{
+    public static void MapEndpoints(IEndpointRouteBuilder endpoints)
+        => endpoints.MapGet("/ping", () => TypedResults.Ok("pong"))
+            .ProducesDefaultProblem(StatusCodes.Status500InternalServerError);
+}
 ```
 
-## 📜 License
+### Estensioni
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+```csharp
+using AppEngine.Enums;
+using AppEngine.Extensions;
 
-<!--
-## ⭐ Give a Star
+var id = Guid.Empty.GetValueOrCreateNew(GuidVersion.Version7);
+var inRange = 5.IsBetween(1, 10);                          // true
+var names = new[] { "Anna", "Luca" };
+var filtered = names.WhereIf(true, n => n.StartsWith('A')); // Anna
+var hasItems = names.HasItems();                            // true
+```
 
-Don't forget that if you find this project helpful, please give it a ⭐ on GitHub to show your support and help others discover it.
+Sono disponibili estensioni per stringhe, date e orari, enum, GUID, collezioni e valori confrontabili.
 
-## 🤝 Contributing
+### Log con Serilog
 
-The project is constantly evolving. Contributions are always welcome. Feel free to report issues and submit pull requests to the repository, following the steps below:
+`HttpContextEnricher` (namespace `AppEngine.Logging`) aggiunge agli eventi le proprietà `LevelNumber`, `IsHttp`, `UserName` e `User-Agent`. Richiede `AddHttpContextAccessor()`.
 
-1. Fork the repository
-2. Create a feature branch (starting from the develop branch)
-3. Make your changes
-4. Submit a pull requests (targeting develop)
--->
+```csharp
+using AppEngine.Logging;
+using Serilog;
+
+builder.Services.AddHttpContextAccessor();
+builder.Host.UseSerilog((context, services, configuration) => configuration
+    .Enrich.With(new HttpContextEnricher(services.GetRequiredService<IHttpContextAccessor>()))
+    .WriteTo.Console());
+```
+
+> [!NOTE]
+> `UserName` è un dato personale: valutare se conservarlo nei log.
+
+## Struttura del repository
+
+```
+src/
+├── AppEngine/              # TinyAppEngine
+├── AppEngine.EFCore/       # TinyAppEngine.EFCore
+├── AppEngine.Tools/        # TinyAppEngine.Tools
+└── AppEngine.Validations/  # TinyAppEngine.Validations
+tests/                      # un progetto di test per ogni libreria
+AppEngine.slnx
+```
+
+## Sviluppo
+
+```shell
+dotnet build AppEngine.slnx -c Release
+dotnet test AppEngine.slnx
+```
+
+Il branch di integrazione è `develop`; `main` contiene il codice rilasciato. La versione dei pacchetti è calcolata da Nerdbank.GitVersioning. Le modifiche sono registrate nel [CHANGELOG](https://github.com/AngeloDotNet/appengine/blob/main/CHANGELOG.md).
+
+## Licenza
+
+Distribuito con licenza MIT: vedi [LICENSE](https://github.com/AngeloDotNet/appengine/blob/main/LICENSE).
