@@ -113,9 +113,13 @@ src/
 └── AppEngine.Validations/  # TinyAppEngine.Validations
 tests/                      # un progetto di test per ogni libreria
 AppEngine.slnx
+Directory.Packages.props    # versioni dei pacchetti NuGet
+global.json                 # versione dell'SDK
 ```
 
 ## Sviluppo
+
+`global.json` richiede un SDK .NET 10 (10.0.400 o successivo). Le versioni dei pacchetti stanno solo in `Directory.Packages.props`; dopo averne cambiata una, `dotnet restore` aggiorna i file `packages.lock.json`, che vanno committati insieme alla modifica.
 
 ```shell
 dotnet build AppEngine.slnx -c Release

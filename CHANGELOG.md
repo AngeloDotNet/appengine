@@ -4,6 +4,16 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-24
 
+### SDK fissato, versioni centralizzate e lock file
+
+**Perché:** la build usava l'SDK più recente installato (11, non LTS), le versioni dei pacchetti erano ripetute nei singoli progetti e il restore non era riproducibile.
+
+**Cosa / Dove:** `global.json` richiede un SDK .NET 10; `Directory.Packages.props` raccoglie le versioni dei pacchetti e attiva i lock file, aggiunti per i quattro pacchetti e i quattro progetti di test; i workflow `publish*.yml` ripristinano con `--locked-mode`; aggiornata `AppEngine.slnx`, che elencava ancora `PLAN.md`.
+
+**Verifica:** build Release senza errori (42 avvisi, come prima), 325 test superati, pacchetti risolti identici a prima. I workflow non sono stati eseguiti in CI.
+
+**Note:** `Directory.Packages.props` è fuori dalle cartelle dei progetti: un cambio di versione avvia la pubblicazione perché modifica i `packages.lock.json` sotto `src/`.
+
 ### Commenti XML corretti
 
 **Perché:** quattro commenti descrivevano un comportamento diverso da quello del codice.
