@@ -4,17 +4,16 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-24
 
-### Icone dei pacchetti e versione 2.0
+### Icone dei pacchetti
 
 **Perché:** i quattro pacchetti usavano la stessa icona e non si distinguevano su NuGet.
 
 **Cosa / Dove:**
 - `src/*/icon.png`: un'icona per pacchetto (ingranaggio per il core, database per EFCore, chiave inglese per Tools, scudo per Validations); i `.csproj` includono la propria al posto di `LibraryTools.png`.
-- `src/*/version.json`: versione da 1.0 a 2.0.
 
-**Verifica:** `dotnet pack -c Release`: ogni pacchetto contiene la propria `icon.png` e ha versione 2.0.
+**Verifica:** su un clone pulito del branch, test 325 su 325 superati; `dotnet pack -c Release` crea i quattro pacchetti, e ognuno contiene la propria `icon.png`.
 
-**Note:** al merge su `main` i workflow di pubblicazione pubblicano i pacchetti in versione 2.0.x (il terzo numero lo calcola Nerdbank dai commit).
+**Note:** al merge su `main` i workflow di pubblicazione pubblicano i quattro pacchetti, ancora in versione 1.0.x: la 2.0 è riservata all'engine v2.
 
 ### Aggiornamento delle dipendenze e di Dependabot
 
