@@ -9,11 +9,12 @@
         <Company>Angelo Pirola</Company>
         <Product>AppEngine.Tools</Product>
         <Title>AppEngine Tools</Title>
-        <Description>A lightweight development engine for .NET web applications, designed to simplify and provide essential tools for developing web apps.</Description>
+        <Description>Web API infrastructure for ASP.NET Core: OpenAPI with Scalar and Swagger UI, API versioning, JWT bearer authentication, exception handling with ProblemDetails, operation results, JSON converters, localization and client time zone support.</Description>
+        <PackageTags>aspnetcore;openapi;swagger;scalar;api-versioning;jwt;problemdetails</PackageTags>
         <PackageId>TinyAppEngine.Tools</PackageId>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageProjectUrl>https://github.com/AngeloDotNet/AppEngine</PackageProjectUrl>
-        <PackageIcon>LibraryTools.png</PackageIcon>
+        <PackageIcon>icon.png</PackageIcon>
         <RepositoryType>git</RepositoryType>
         <RepositoryBranch>main</RepositoryBranch>
         <PackageReadmeFile>README.md</PackageReadmeFile>
@@ -27,14 +28,16 @@
         <PackageReference Include="Asp.Versioning.OpenApi" Version="10.2.3" />
         <PackageReference Include="Asp.Versioning.Http" Version="10.2.3" />
         <PackageReference Include="Asp.Versioning.Mvc.ApiExplorer" Version="10.2.1" />
-        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.14" />
-        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
-        <PackageReference Include="Scalar.AspNetCore" Version="2.18.3" />
-        <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.3.1" />
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+        <!-- Riferimento diretto per GHSA-jhxf-6qff-p2jg: da togliere quando JwtBearer porterà una versione corretta. -->
+        <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+        <PackageReference Include="Scalar.AspNetCore" Version="2.21.0" />
+        <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
     </ItemGroup>
 
     <ItemGroup>
-        <None Include="..\..\LibraryTools.png">
+        <None Include="icon.png">
             <Pack>True</Pack>
             <PackagePath></PackagePath>
         </None>
