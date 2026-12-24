@@ -314,3 +314,22 @@ dotnet_diagnostic.CA1708.severity = none
 dotnet_diagnostic.CA1000.severity = suggestion
 dotnet_diagnostic.CA1051.severity = suggestion
 dotnet_diagnostic.CA1716.severity = suggestion
+
+# Security rules: violations break the build
+# CA5350/CA5351: weak or broken algorithms; CA5358: unsafe cipher mode; CA5379: weak key derivation
+dotnet_diagnostic.CA5350.severity = error
+dotnet_diagnostic.CA5351.severity = error
+dotnet_diagnostic.CA5358.severity = error
+dotnet_diagnostic.CA5379.severity = error
+# CA5390/CA5403: hard-coded keys and certificates; CA5394: insecure randomness
+dotnet_diagnostic.CA5390.severity = error
+dotnet_diagnostic.CA5403.severity = error
+dotnet_diagnostic.CA5394.severity = warning
+# CA2100: SQL built from input; CA5369/CA5372: XML without external entity protection
+dotnet_diagnostic.CA2100.severity = error
+dotnet_diagnostic.CA5369.severity = error
+dotnet_diagnostic.CA5372.severity = error
+# CA2300-CA2302: insecure deserialization (BinaryFormatter and similar)
+dotnet_diagnostic.CA2300.severity = error
+dotnet_diagnostic.CA2301.severity = error
+dotnet_diagnostic.CA2302.severity = error
