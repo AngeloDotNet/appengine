@@ -12,10 +12,17 @@ using Microsoft.Extensions.Hosting;
 
 namespace AppEngine.EFCore.DependencyInjection;
 
+/// <summary>
+/// Provides extension methods to register the persistence services and to apply database migrations.
+/// </summary>
 public static class ServiceCollectionExtensions
 {
     extension(IServiceCollection services)
     {
+        /// <summary>
+        /// Registers the generic repository for an entity; its asynchronous write methods save immediately, the synchronous ones do not save.
+        /// </summary>
+        /// <returns>The service collection, to allow chaining.</returns>
         public IServiceCollection AddPersistence<TEntity, TKey, TDbContext>()
         where TEntity : class, IEntity<TKey>
         where TKey : IEquatable<TKey>
@@ -26,6 +33,10 @@ public static class ServiceCollectionExtensions
             return services;
         }
 
+        /// <summary>
+        /// Registers the generic repository for an entity together with the unit of work of the database context.
+        /// </summary>
+        /// <returns>The service collection, to allow chaining.</returns>
         public IServiceCollection AddPersistenceUoW<TEntity, TKey, TDbContext>()
             where TEntity : class, IEntity<TKey>
             where TKey : IEquatable<TKey>
@@ -37,6 +48,10 @@ public static class ServiceCollectionExtensions
             return services;
         }
 
+        /// <summary>
+        /// Registers the audit and soft delete interceptors and the current user service.
+        /// </summary>
+        /// <returns>The service collection, to allow chaining.</returns>
         public IServiceCollection AddInterceptors()
         {
             services.AddScoped<AuditSaveChangesInterceptor>();
@@ -50,6 +65,9 @@ public static class ServiceCollectionExtensions
 
     extension(IHost app)
     {
+        /// <summary>
+        /// Applies the pending migrations of the database context, using a new service scope.
+        /// </summary>
         public void ApplyMigrations<TDbContext>() where TDbContext : DbContext
         {
             using var scope = app.Services.CreateScope();

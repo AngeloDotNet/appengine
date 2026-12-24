@@ -4,20 +4,26 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace AppEngine.EFCore.UoW;
 
+/// <summary>
+/// Unit of work implemented on top of an EF Core database context.
+/// </summary>
 public class UnitOfWork<TDbContext>(TDbContext dbContext) : IUnitOfWork where TDbContext : DbContext
 {
     private readonly TDbContext dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
     private IDbContextTransaction? transaction;
 
+    /// <inheritdoc />
     public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         => await dbContext.SaveChangesAsync(cancellationToken);
 
+    /// <inheritdoc />
     public async Task BeginTransactionAsync(CancellationToken cancellationToken = default)
     {
         if (transaction == null)
             transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
     }
 
+    /// <inheritdoc />
     public async Task CommitTransactionAsync(CancellationToken cancellationToken = default)
     {
         if (transaction != null)
@@ -28,6 +34,7 @@ public class UnitOfWork<TDbContext>(TDbContext dbContext) : IUnitOfWork where TD
         }
     }
 
+    /// <inheritdoc />
     public async Task RollbackTransactionAsync(CancellationToken cancellationToken = default)
     {
         if (transaction != null)
