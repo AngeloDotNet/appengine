@@ -4,6 +4,16 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-24
 
+### Aggiornamento di Scalar.AspNetCore
+
+**Perché:** la versione 2.21.0 era rimasta indietro di una versione maggiore.
+
+**Cosa / Dove:** `src/AppEngine.Tools/AppEngine.Tools.csproj`: `Scalar.AspNetCore` da 2.21.0 a 3.6.0. Nessuna modifica al codice.
+
+**Verifica:** su un clone pulito del branch, test 325 su 325 superati e nessun pacchetto vulnerabile in `AppEngine.Tools`; la pagina `/scalar`, servita da un'app di prova, risponde come con la 2.21.0.
+
+**Note:** la 3.0.0 di Scalar non supporta più .NET 8 e 9 (il progetto usa .NET 10). Nessun test del progetto copre Scalar e la pagina non è stata provata in un browser.
+
 ### Descrizioni e tag dei pacchetti
 
 **Perché:** i quattro pacchetti avevano la stessa descrizione generica e nessun tag di ricerca.
