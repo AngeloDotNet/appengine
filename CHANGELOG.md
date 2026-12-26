@@ -150,6 +150,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 **Note:** **Rottura:** le route cambiano per chi dipendeva dal bug. Con il reader per segmento di URL la versione va nel path (`/api/v1/...`) e non più nella query string. Le policy di versione emettono header solo con `ReportApiVersions` attivo, che non è impostato: la scelta è aperta.
 
+### Nuovo pacchetto AppEngine.Logging.Serilog (opzionale)
+
+**Perché:** l'arricchimento dei log con i dati HTTP era nel core, che quindi dipendeva da Serilog anche per chi non lo usa (piano, Fase H; sub-issue #136).
+
+**Cosa:** nuovo pacchetto `TinyAppEngine.Logging.Serilog` (`src/AppEngine.Logging.Serilog`, namespace `AppEngine.Logging.Serilog`) con `HttpContextEnricher`, spostato dal core senza modifiche di comportamento. `TinyAppEngine` non dipende più da `Serilog.AspNetCore`.
+
+**Dove:** `src/AppEngine.Logging.Serilog/` (nuovo, con csproj, README, icona e `version.json`), `src/AppEngine/AppEngine.csproj` (rimosso `Serilog.AspNetCore`), `tests/AppEngine.Logging.Serilog.Tests/` (nuovo; spostati i test dell'enricher da `AppEngine.Tests`), `AppEngine.slnx`, `README.md`.
+
+**Verifica:** build Release senza nuovi warning (42, baseline); tutti i test verdi (5 test dell'enricher ora nel nuovo progetto); pacchetto `TinyAppEngine.Logging.Serilog` creato con DLL, README e icona.
+
+**Note:** **Rottura:** chi usava `AppEngine.Logging.HttpContextEnricher` deve aggiungere `TinyAppEngine.Logging.Serilog` e cambiare il namespace in `AppEngine.Logging.Serilog`. Il nome della classe resta `HttpContextEnricher`. Lo user agent non è ancora sanificato da CR/LF: è la sub-issue #137.
+
 ### Rilascio 2.1.0
 
 **Aggiunto:** pacchetto `TinyAppEngine.OpenApi` (`AppEngine.OpenApi`), con documentazione OpenAPI, versionamento, interfacce Scalar e Swagger; in `AppEngine.Tools` restano le autenticazioni `AddSimpleAuthentication` e `AddKeyCloakAuthentication` su `OpenApiOptions`. La sezione `ApiDocs` è ora associata a `ApiDocsSettings`.

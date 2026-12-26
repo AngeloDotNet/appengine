@@ -1,0 +1,40 @@
+# TinyAppEngine.Logging.Serilog
+
+Arricchimento opzionale dei log [Serilog](https://serilog.net/) per ASP.NET Core. Aggiunge a ogni evento i dati della richiesta HTTP corrente.
+
+## Cosa aggiunge
+
+`HttpContextEnricher` (namespace `AppEngine.Logging.Serilog`) aggiunge agli eventi le proprietà:
+
+- `LevelNumber`: il livello del log come numero;
+- `IsHttp`: `true` quando l'evento avviene durante una richiesta HTTP;
+- `UserName`: il nome dell'utente autenticato, quando presente;
+- `User-Agent`: lo user agent della richiesta, quando presente.
+
+Richiede `AddHttpContextAccessor()`.
+
+## Installazione
+
+```bash
+dotnet add package TinyAppEngine.Logging.Serilog
+```
+
+## Utilizzo
+
+```csharp
+using AppEngine.Logging.Serilog;
+using Serilog;
+
+builder.Services.AddHttpContextAccessor();
+builder.Host.UseSerilog((context, services, configuration) => configuration
+    .Enrich.With(new HttpContextEnricher(services.GetRequiredService<IHttpContextAccessor>()))
+    .WriteTo.Console());
+```
+
+> [!NOTE]
+> `UserName` è un dato personale: valutare se conservarlo nei log.
+
+## Note
+
+- Il pacchetto è opzionale: `TinyAppEngine` non dipende più da Serilog. Chi usava `AppEngine.Logging.HttpContextEnricher` deve aggiungere questo pacchetto e cambiare il namespace in `AppEngine.Logging.Serilog`.
+- Il valore dello user agent non è ancora ripulito da ritorni a capo (CR/LF): la sanificazione è prevista dalla sub-issue #137.

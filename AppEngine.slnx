@@ -18,6 +18,7 @@
     <Project Path="tests/AppEngine.Tests/AppEngine.Tests.csproj" />
     <Project Path="tests/AppEngine.OpenApi.Tests/AppEngine.OpenApi.Tests.csproj" />
     <Project Path="tests/AppEngine.Auth.Tests/AppEngine.Auth.Tests.csproj" />
+    <Project Path="tests/AppEngine.Logging.Serilog.Tests/AppEngine.Logging.Serilog.Tests.csproj" />
     <Project Path="tests/AppEngine.Tools.Tests/AppEngine.Tools.Tests.csproj" />
     <Project Path="tests/AppEngine.Validations.Tests/AppEngine.Validations.Tests.csproj" />
   </Folder>
@@ -31,4 +32,5 @@
   <Project Path="src/AppEngine.Errors/AppEngine.Errors.csproj" />
   <Project Path="src/AppEngine.Results/AppEngine.Results.csproj" />
   <Project Path="src/AppEngine.OpenApi/AppEngine.OpenApi.csproj" />
+  <Project Path="src/AppEngine.Logging.Serilog/AppEngine.Logging.Serilog.csproj" />
 </Solution>
