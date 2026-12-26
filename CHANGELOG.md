@@ -4,6 +4,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-26
 
+### Icone e banner distinti per pacchetto
+
+**Perché:** `OpenApi` e `Tools` avevano la stessa icona, `Auth` ne usava una quasi uguale, `Results` e `Validations` usavano simboli poco pertinenti. Mancavano i banner di `Auth` e `OpenApi`, e il banner della radice mostrava otto pacchetti su dieci.
+
+**Cosa:** icone nuove per `Auth` (lucchetto), `OpenApi` (documento), `Results` (bandiera) e `Validations` (lista di controllo). Banner nuovi per `Auth` e `OpenApi`; banner di `Tools`, `Results` e `Validations` aggiornati; banner della radice con dieci pacchetti. Tutti i banner usano lo stesso schema grafico.
+
+**Dove:** `src/*/icon.png`, `docs/images/banner*.png`, `README.md`, `src/AppEngine.Auth/README.md`, `src/AppEngine.OpenApi/README.md`, `src/AppEngine.Tools/README.md`.
+
+**Verifica:** nessun doppione tra le dieci icone (hash); `dotnet pack` di `TinyAppEngine.Auth` include `icon.png` e `README.md`.
+
+**Note:** la sezione JWT del README di `Tools` rimanda a `TinyAppEngine.Auth`; il README della radice elenca `TinyAppEngine.OpenApi` e ha l'albero della struttura completo. L'issue #147 (icona unica per la famiglia) è chiusa: l'icona è una per pacchetto.
+
 ### Lunghezza minima della chiave HMAC
 
 **Perché:** la chiave di firma HS256 non aveva una lunghezza minima, quindi una chiave come `a` avviava l'applicazione. Una chiave corta si può indovinare offline da un token già ottenuto. La regola del progetto chiede almeno 256 bit per HS256 (issue #133).
