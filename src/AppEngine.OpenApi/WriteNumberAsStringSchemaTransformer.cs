@@ -48,7 +48,7 @@ internal sealed class WriteNumberAsStringSchemaTransformer : IOpenApiSchemaTrans
                 AdditionalPropertiesAllowed = originalSchema.AdditionalPropertiesAllowed,
                 AdditionalProperties = originalSchema.AdditionalProperties,
                 Discriminator = originalSchema.Discriminator,
-                Example = originalSchema.Example,
+                Examples = originalSchema.Examples,
                 ExternalDocs = originalSchema.ExternalDocs,
                 Extensions = originalSchema.Extensions
             };

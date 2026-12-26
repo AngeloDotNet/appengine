@@ -102,6 +102,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 **Note:** rottura: un progetto con impostazioni JWT incomplete non si avvia più, mentre prima falliva alla prima richiesta. I limiti sono in configurazione e i default sono quelli scelti per la v2.
 
+### Warning CS0618 e orario dal TimeProvider nel documento OpenAPI
+
+**Perché:** i transformer usavano API OpenAPI obsolete (`Example`, `AllowEmptyValue`) e `DateTime.Now`, che rendeva l'esempio di orario non deterministico (piano, Fase 6 punti 10 e 13; sub-issue #132).
+
+**Cosa:** `TimeExampleSchemaTransformer` legge l'orario dal `TimeProvider` iniettato (registrato con `TryAddSingleton` se l'app non ne fornisce uno) e scrive `Examples` al posto di `Example`; `WriteNumberAsStringSchemaTransformer` copia `Examples`; `CamelCaseQueryParametersOperationTransformer` non copia più `AllowEmptyValue`.
+
+**Dove:** `src/AppEngine.OpenApi/TimeExampleSchemaTransformer.cs`, `WriteNumberAsStringSchemaTransformer.cs`, `CamelCaseQueryParametersOperationTransformer.cs`, `DependencyInjection/ServiceCollectionExtensions.cs`, `tests/AppEngine.OpenApi.Tests/Transformers/TimeExampleSchemaTransformerTests.cs` (nuovo).
+
+**Verifica:** build Release senza warning CS0618 nel progetto OpenApi; test con orologio fisso che verificano l'esempio `10:20:30` nella proprietà `examples` e documento identico a parità di orologio.
+
+**Note:** **Modifica dell'output:** il documento OpenAPI esprime l'esempio degli orari con `examples` invece di `example`; `allowEmptyValue` non viene più generato sui parametri in camelCase (ASP.NET non lo imposta di default).
+
 ### Middleware Swagger: header malformati e confronto a tempo costante
 
 **Perché:** con un header `Authorization` malformato (base64 non valido o header non parsabile) il middleware di Swagger lanciava un'eccezione e rispondeva 500; il confronto di user name e password non era a tempo costante (piano, Fase 6 punto 5; sub-issue #130).

@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Scalar.AspNetCore;
 
 namespace AppEngine.OpenApi.DependencyInjection;
@@ -64,6 +65,9 @@ public static class ServiceCollectionExtensions
             ArgumentNullException.ThrowIfNull(apiVersions);
             ArgumentNullException.ThrowIfNull(configuration);
             ArgumentNullException.ThrowIfNull(apiOptionSettings);
+
+            // Orologio usato dai transformer OpenAPI; un'app può registrarne uno proprio prima di questa chiamata.
+            services.TryAddSingleton(TimeProvider.System);
 
             // Associa le impostazioni della documentazione alla sezione "ApiDocs" della configurazione.
             services.Configure<ApiDocsSettings>(configuration.GetSection("ApiDocs"));
