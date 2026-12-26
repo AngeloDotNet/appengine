@@ -51,8 +51,14 @@ public class ApiResultExtensionsTests
         { FailureReasons.Forbidden, 403, "ERROR_FORBIDDEN" },
         { FailureReasons.ItemNotFound, 404, "ERROR_NOT_FOUND" },
         { FailureReasons.Conflict, 409, "ERROR_CONFLICT" },
+        { FailureReasons.InvalidRequest, 406, "ERROR_INVALID_REQUEST" },
+        { FailureReasons.Timeout, 408, "ERROR_TIMEOUT" },
+        { FailureReasons.InvalidFile, 415, "ERROR_INVALID_FILE" },
         { FailureReasons.InvalidContent, 422, "ERROR_BUSINESS_RULE" },
-        { FailureReasons.GenericError, 500, "ERROR_GENERIC" }
+        { FailureReasons.DatabaseError, 500, "ERROR_GENERIC" },
+        { FailureReasons.NetworkError, 500, "ERROR_GENERIC" },
+        { FailureReasons.GenericError, 500, "ERROR_GENERIC" },
+        { FailureReasons.ServiceUnavailable, 503, "ERROR_SERVICE_UNAVAILABLE" }
     };
 
     [Theory]

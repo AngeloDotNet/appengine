@@ -16,6 +16,16 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 **Note:** la validazione dei token è solo CPU, quindi il token ha effetto solo prima dell'avvio del lavoro.
 
+### Test di mappatura HTTP completati in AppEngine.Results
+
+**Perché:** la mappatura dei motivi di errore della vecchia copia interna non era coperta per 406, 408, 415 e 503, e i due casi di errore tecnico (database e rete) non erano distinti.
+
+**Cosa:** la teoria `Mapping` copre tutti i motivi con il loro stato e la chiave di traduzione; nessun comportamento cambiato.
+
+**Dove:** `tests/AppEngine.Results.Tests/ApiResultExtensionsTests.cs`.
+
+**Verifica:** `dotnet test` su `AppEngine.Results.Tests`: 24 superati, 0 falliti.
+
 ## 2026-12-24
 
 ### Decisione sulla v2 registrata in un ADR
