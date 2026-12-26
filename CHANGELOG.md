@@ -4,6 +4,16 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-26
 
+### Rimozione di ConfigureAwait(false) dalle librerie
+
+**Perché:** il progetto è ASP.NET Core, dove il contesto di sincronizzazione non esiste; l'uso in cinque punti era l'unico caso nel codice ed era incoerente con il resto (issue #127).
+
+**Cosa:** rimossi i cinque `ConfigureAwait(false)`: tre in `ForEachAsync`, `SelectAsync` e `ToListAsync` di `CollectionExtensions`, due nel middleware `SwaggerBasicAuthenticationMiddleware`. Nessun cambio di comportamento.
+
+**Dove:** `src/AppEngine/Extensions/CollectionExtensions.cs`, `src/AppEngine.Tools/Middleware/SwaggerBasicAuthenticationMiddleware.cs`.
+
+**Verifica:** `dotnet build AppEngine.slnx -c Release`: 0 errori, 42 avvisi (stessa baseline di #176, nessuno nei file toccati); `dotnet test AppEngine.slnx -c Release --no-build`: 0 falliti su 8 progetti (118 + 76 + 45 + 29 + 21 + 16 + 18 + 16 superati).
+
 ### Test di mappatura HTTP completati in AppEngine.Results
 
 **Perché:** la mappatura dei motivi di errore della vecchia copia interna non era coperta per 406, 408, 415 e 503, e i due casi di errore tecnico (database e rete) non erano distinti.
