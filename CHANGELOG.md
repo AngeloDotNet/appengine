@@ -4,6 +4,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-26
 
+### ReplaceIgnoreCase tratta il testo sostitutivo come letterale
+
+**Perché:** `ReplaceIgnoreCase` escapava il pattern ma passava il sostitutivo a `Regex.Replace`, che interpretava `$&`, `$1` e simili: `"abc".ReplaceIgnoreCase("b", "$&$&")` dava `abbc` invece di `a$&$&c` (issue #193).
+
+**Cosa:** la sostituzione usa `string.Replace` con `StringComparison.OrdinalIgnoreCase`, senza regex. Un pattern vuoto restituisce la stringa invariata (con `string.Replace` sarebbe un'eccezione; con la regex precedente inseriva il sostitutivo tra ogni carattere). Il test che fissava il comportamento errato è stato riscritto sull'esito atteso.
+
+**Dove:** `src/AppEngine/Extensions/StringExtensions.cs`, `src/AppEngine.Tools/Extensions/StringExtensions.cs` (stessa correzione nelle due copie), `tests/AppEngine.Tests/Extensions/StringExtensionsTests.cs`, `tests/AppEngine.Tools.Tests/Extensions/StringExtensionsTests.cs` (nuovo).
+
+**Verifica:** il test del sostitutivo letterale è fallito prima della correzione (`Actual: "abbc"`) e passa dopo. `dotnet build AppEngine.slnx -c Release --no-incremental`: 0 errori, 42 avvisi (baseline di #176, nessuno nei metodi toccati). `dotnet test AppEngine.slnx -c Release --no-build`: 0 falliti su 8 progetti (`AppEngine.Tests` 119, `AppEngine.Tools.Tests` 48).
+
+**Note:** la copia in `AppEngine.Tools` non ha test precedenti; ne ha uno nuovo che copre il caso del bug.
+
 ### CancellationToken in JwtBearerService
 
 **Perché:** `ValidateTokenAsync` e `RefreshTokenAsync` erano gli unici metodi pubblici asincroni senza `CancellationToken`, in contrasto con la regola di propagarlo (issue #127).
