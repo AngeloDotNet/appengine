@@ -9,7 +9,7 @@
         <Company>Angelo Pirola</Company>
         <Product>AppEngine.Tools</Product>
         <Title>AppEngine Tools</Title>
-        <Description>Web API infrastructure for ASP.NET Core: OpenAPI with Scalar and Swagger UI, API versioning, JWT bearer authentication, exception handling with ProblemDetails, operation results, JSON converters, localization and client time zone support.</Description>
+        <Description>Web API infrastructure for ASP.NET Core: OpenAPI with Scalar and Swagger UI, API versioning and JWT bearer authentication.</Description>
         <PackageTags>aspnetcore;openapi;swagger;scalar;api-versioning;jwt;problemdetails</PackageTags>
         <PackageId>TinyAppEngine.Tools</PackageId>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -25,15 +25,15 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Asp.Versioning.OpenApi" Version="10.2.3" />
-        <PackageReference Include="Asp.Versioning.Http" Version="10.2.3" />
-        <PackageReference Include="Asp.Versioning.Mvc.ApiExplorer" Version="10.2.1" />
-        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
-        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+        <PackageReference Include="Asp.Versioning.OpenApi" />
+        <PackageReference Include="Asp.Versioning.Http" />
+        <PackageReference Include="Asp.Versioning.Mvc.ApiExplorer" />
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
         <!-- Riferimento diretto per GHSA-jhxf-6qff-p2jg: da togliere quando JwtBearer porterà una versione corretta. -->
-        <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
-        <PackageReference Include="Scalar.AspNetCore" Version="2.21.0" />
-        <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
+        <PackageReference Include="Microsoft.Bcl.Cryptography" />
+        <PackageReference Include="Scalar.AspNetCore" />
+        <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" />
     </ItemGroup>
 
     <ItemGroup>

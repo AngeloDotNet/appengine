@@ -2,10 +2,21 @@
 
 namespace AppEngine.Extensions;
 
+/// <summary>
+/// Provides range comparison extension methods for comparable values.
+/// </summary>
 public static class IComparableExtensions
 {
     extension<T>(T value) where T : struct, IComparable<T>
     {
+        /// <summary>
+        /// Determines whether the value lies between two bounds.
+        /// </summary>
+        /// <param name="lowerValue">The lower bound.</param>
+        /// <param name="upperValue">The upper bound.</param>
+        /// <param name="boundaryType">Which bounds are included in the comparison.</param>
+        /// <param name="comparer">Optional comparer; the default comparer is used when <see langword="null"/>.</param>
+        /// <returns><see langword="true"/> if the value is within the range.</returns>
         public bool IsBetween(T lowerValue, T upperValue, BoundaryType boundaryType = BoundaryType.Inclusive, Comparer<T>? comparer = default)
         {
             var valueComparer = comparer ?? Comparer<T>.Default;
@@ -23,6 +34,13 @@ public static class IComparableExtensions
 
     extension<T>(IComparable<T> value)
     {
+        /// <summary>
+        /// Determines whether the value lies between two bounds.
+        /// </summary>
+        /// <param name="lowerValue">The lower bound.</param>
+        /// <param name="upperValue">The upper bound.</param>
+        /// <param name="boundaryType">Which bounds are included in the comparison.</param>
+        /// <returns><see langword="true"/> if the value is within the range.</returns>
         public bool IsBetween(T lowerValue, T upperValue, BoundaryType boundaryType = BoundaryType.Inclusive)
         {
             return boundaryType switch

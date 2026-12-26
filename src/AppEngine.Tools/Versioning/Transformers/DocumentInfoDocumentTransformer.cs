@@ -8,8 +8,12 @@ using Microsoft.OpenApi;
 
 namespace AppEngine.Tools.Versioning.Transformers;
 
+/// <summary>
+/// OpenAPI document transformer that fills the document information from the <see cref="Settings.ApiDocsSettings"/> and the API version.
+/// </summary>
 public class DocumentInfoDocumentTransformer(IApiVersionDescriptionProvider apiVersionDescriptionProvider, IOptionsMonitor<ApiDocsSettings> options) : IOpenApiDocumentTransformer
 {
+    /// <inheritdoc />
     public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
     {
         var apiDescription = apiVersionDescriptionProvider.ApiVersionDescriptions

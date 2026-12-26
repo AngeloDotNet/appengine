@@ -1,0 +1,54 @@
+name: Publish AppEngine Localization on BaGet
+ 
+permissions:
+  contents: read
+  
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'src/AppEngine.Localization/**' ]
+  workflow_dispatch:
+      
+env:
+  NET_VERSION: '10.x'
+  PROJECT_NAME: src/AppEngine.Localization
+  PROJECT_FILE: AppEngine.Localization.csproj
+  RELEASE_NAME: AppEngine.Localization
+
+jobs:
+  build:
+    name: Publish on GitHub
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0 # avoid shallow clone so nbgv can do its work.
+
+    - name: Setup .NET SDK ${{ env.NET_VERSION }}
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: ${{ env.NET_VERSION }}
+        dotnet-quality: 'ga'
+
+    - name: Restore in locked mode
+      run: dotnet restore --locked-mode
+
+    - name: Build with dotnet
+      run: dotnet build --configuration Release --no-restore
+      
+    - name: Run unit tests
+      run: dotnet test --configuration Release --no-build
+
+    - name: Nerdbank.GitVersioning 
+      uses: dotnet/nbgv@v0.5
+      id: nbgv
+      with:        
+        path: ${{ env.PROJECT_NAME }}
+
+    - name: Package
+      run: dotnet pack -c Release -o . '${{ env.PROJECT_NAME }}/${{ env.PROJECT_FILE }}'
+
+    - name: Publish on NuGet
+      run: dotnet nuget push *.nupkg -k ${{ secrets.BAGET_API_KEY }} -s http://nuget.aepserver.it/v3/index.json --allow-insecure-connections --no-symbols --skip-duplicate

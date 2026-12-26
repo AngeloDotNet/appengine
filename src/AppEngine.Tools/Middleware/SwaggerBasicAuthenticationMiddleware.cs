@@ -9,10 +9,18 @@ using Microsoft.Net.Http.Headers;
 
 namespace AppEngine.Tools.Middleware;
 
+/// <summary>
+/// Middleware that protects the Swagger endpoints with HTTP basic authentication.
+/// </summary>
 public class SwaggerBasicAuthenticationMiddleware(RequestDelegate next, IOptions<SwaggerSettings> settingsOptions)
 {
     private readonly SwaggerSettings settings = settingsOptions.Value;
 
+    /// <summary>
+    /// Challenges the request for credentials when it targets Swagger and a user name and password are configured; otherwise invokes the next middleware.
+    /// </summary>
+    /// <param name="context">The HTTP context of the current request.</param>
+    /// <returns>A task that represents the completion of the request processing.</returns>
     public async Task InvokeAsync(HttpContext context)
     {
         var isAuthenticationRequired = (context.Request.Path == "/index.html"

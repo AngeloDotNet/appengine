@@ -74,12 +74,10 @@ public class RepositoryTests : IDisposable
 
         var page = await Repo(context).GetPagedAsync(2, 10);
 
-        Assert.Equal(10, page.Items.Count);
-        Assert.Equal(2, page.PageNumber);
+        Assert.Equal(10, page.Items!.Count());
+        Assert.Equal(1, page.PageIndex);
         Assert.Equal(10, page.PageSize);
         Assert.Equal(25, page.TotalCount);
-        Assert.Equal(3, page.TotalPages);
-        Assert.True(page.HasPreviousPage);
         Assert.True(page.HasNextPage);
     }
 
@@ -91,7 +89,19 @@ public class RepositoryTests : IDisposable
 
         var page = await Repo(context).GetPagedAsync(3, 10);
 
-        Assert.Equal(5, page.Items.Count);
+        Assert.Equal(5, page.Items!.Count());
+        Assert.False(page.HasNextPage);
+    }
+
+    [Fact]
+    public async Task GetPagedAsync_FullLastPage_HasNoNextPage()
+    {
+        await SeedAsync(20);
+        await using var context = db.CreateContext();
+
+        var page = await Repo(context).GetPagedAsync(2, 10);
+
+        Assert.Equal(10, page.Items!.Count());
         Assert.False(page.HasNextPage);
     }
 
@@ -103,7 +113,7 @@ public class RepositoryTests : IDisposable
 
         var page = await Repo(context).GetPagedAsync(10, 10);
 
-        Assert.Empty(page.Items);
+        Assert.Empty(page.Items!);
         Assert.Equal(5, page.TotalCount);
     }
 

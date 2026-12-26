@@ -1,9 +1,12 @@
 ﻿namespace AppEngine.Tools.Enums;
 
+/// <summary>
+/// Identifies the tool used to present the API documentation.
+/// </summary>
 public enum ApiDocumentationTool
 {
     /// <summary>
-    /// Represents no value or no flags set.
+    /// No documentation tool.
     /// </summary>
     None = 0,
 
@@ -13,7 +16,7 @@ public enum ApiDocumentationTool
     SwaggerUI = 1,
 
     /// <summary>
-    /// Represents a scalar value.
+    /// Scalar API reference interface.
     /// </summary>
     Scalar = 2
 }

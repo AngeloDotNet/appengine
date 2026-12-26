@@ -5,10 +5,14 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace AppEngine.EFCore.Interceptors;
 
+/// <summary>
+/// EF Core interceptor that fills the <see cref="Entities.Interfaces.IAuditable"/> properties of added and modified entities. It acts only on <c>SaveChangesAsync</c>.
+/// </summary>
 public class AuditSaveChangesInterceptor(ICurrentUserService currentUserService) : SaveChangesInterceptor
 {
     private readonly ICurrentUserService currentUserService = currentUserService ?? throw new ArgumentNullException(nameof(currentUserService));
 
+    /// <inheritdoc />
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result,
         CancellationToken cancellationToken = default)
     {

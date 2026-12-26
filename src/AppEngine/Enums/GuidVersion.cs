@@ -1,5 +1,8 @@
 ﻿namespace AppEngine.Enums;
 
+/// <summary>
+/// Specifies the version of the GUID to generate.
+/// </summary>
 public enum GuidVersion
 {
     /// <summary>

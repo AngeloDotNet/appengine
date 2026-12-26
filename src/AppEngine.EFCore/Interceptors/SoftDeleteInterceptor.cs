@@ -5,10 +5,14 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace AppEngine.EFCore.Interceptors;
 
+/// <summary>
+/// EF Core interceptor that turns the deletion of <see cref="Entities.Interfaces.ISoftDelete"/> entities into a logical deletion. It acts only on <c>SaveChangesAsync</c>.
+/// </summary>
 public class SoftDeleteInterceptor(ICurrentUserService currentUserService) : SaveChangesInterceptor
 {
     private readonly ICurrentUserService currentUserService = currentUserService ?? throw new ArgumentNullException(nameof(currentUserService));
 
+    /// <inheritdoc />
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result,
         CancellationToken cancellationToken = default)
     {

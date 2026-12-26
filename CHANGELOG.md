@@ -2,7 +2,129 @@
 
 Registro degli interventi sul progetto, uno per intervento, con i giorni più recenti in alto.
 
+## 2026-12-26
+
+### Rilascio 2.0.0
+
+**Aggiunto:** pacchetti `AppEngine.Results`, `AppEngine.Errors`, `AppEngine.Localization` e `AppEngine.Serialization`, ciascuno con test, workflow di pubblicazione e README.
+
+**Modificato:** `AppEngine.EFCore` restituisce `PaginatedList<T>` di `OperationResultTools` (`PageIndex` da zero) e rimuove `PagedResult<T>`. `AppEngine.Tools` non contiene più i tipi spostati nei nuovi pacchetti. `AppEngine.Validations` documenta in OpenAPI la validazione con 422. **Rottura:** `AppEngine.EFCore` e `AppEngine.Tools` sono alla 2.0.0; il codice che usa i tipi spostati deve referenziare i nuovi pacchetti. La guida di migrazione è in #153.
+
+**Corretto:** `DateTimeOffset.ToTimeOnly` converte l'ora nel fuso richiesto.
+
 ## 2026-12-24
+
+### Decisione sulla v2 registrata in un ADR
+
+**Perché:** le motivazioni del refactoring stavano solo in appunti non versionati.
+
+**Cosa:** nuovo ADR con contesto, decisione e conseguenze; la riga «Piano corrente» di `CLAUDE.md` rimanda all'ADR.
+
+**Dove:** `docs/adr/0001-refactoring-di-appengine-in-engine.md`, `CLAUDE.md`.
+
+**Verifica:** solo documentazione, build e test non rieseguiti.
+
+### Rimozione dell'immagine inutilizzata
+
+**Perché:** ogni pacchetto ha la sua icona e nessun progetto usava più `LibraryTools.png`.
+
+**Cosa / Dove:** rimosso `LibraryTools.png` e il suo riferimento in `AppEngine.slnx`.
+
+**Verifica:** build con 0 errori e 339 test superati.
+
+### Paginazione con PaginatedList di OperationResultTools
+
+**Perché:** un solo tipo di pagina tra `AppEngine.EFCore` e `AppEngine.Results` (decisione dell'utente).
+
+**Cosa / Dove:** `GetPagedAsync` restituisce `PaginatedList<T>`; rimosso `PagedResult<T>`; `AppEngine.EFCore` dipende da `OperationResultTools` 1.0.39 (MIT). **Rottura:** `PageNumber` diventa `PageIndex` (da zero); `TotalPages` e `HasPreviousPage` non ci sono più.
+
+**Verifica:** build con 0 errori e 42 avvisi, 339 test superati.
+
+### Rimozione della copia interna di OperationResults
+
+**Perché:** `AppEngine.Results` usa il pacchetto di Minerva; la copia in `AppEngine.Tools` riportava i messaggi delle eccezioni nella risposta.
+
+**Cosa / Dove:** rimossi `src/AppEngine.Tools/OperationResults` (con `PaginatedList<T>`) e i relativi test; aggiornati README e descrizione di Tools. **Rottura:** il namespace `AppEngine.Tools.OperationResults` non esiste più; usare `AppEngine.Results` con `ToApiResponse`.
+
+### Base di confronto del linter
+
+**Perché:** sulle pull request verso `develop` il linter confrontava con `main` e poteva controllare file non toccati dalla pull request.
+
+**Cosa / Dove:** in `.github/workflows/linter.yml`, `DEFAULT_BRANCH` è il branch di destinazione della pull request. Non ancora eseguito in CI.
+
+### Errori di validazione con stato 422
+
+**Perché:** il documento OpenAPI dichiarava `400`, ma i filtri di validazione rispondono `422`; `AppEngine.Results` rispondeva invece `400`.
+
+**Cosa:** i filtri dichiarano `422` nel documento; `ToApiResponse` risponde `422` quando un `ClientError` porta errori di validazione (senza errori per campo resta `400`). Deroga annotata in `CLAUDE.md`.
+
+**Dove:** `AppEngine.Validations`, `AppEngine.EFCore`, `AppEngine.Results` e i relativi test.
+
+**Verifica:** build con 0 errori e 42 avvisi, 373 test superati. Il documento è stato verificato sui metadati degli endpoint, non sul file OpenAPI generato.
+
+### Workflow di pubblicazione dei nuovi pacchetti
+
+**Perché:** senza workflow `Tools` sarebbe stato pubblicato senza le funzioni spostate e senza i pacchetti che le sostituiscono.
+
+**Cosa / Dove:** `.github/workflows/publish_serialization.yml`, `publish_localization.yml`, `publish_errors.yml` e `publish_results.yml`, sul modello di `publish_validation.yml`.
+
+**Verifica:** pack in locale dei pacchetti; i workflow non sono stati eseguiti in CI.
+
+### Nuovo pacchetto Results e correzione di ToTimeOnly
+
+**Perché:** la copia interna di `OperationResults` riportava i messaggi delle eccezioni nella risposta HTTP; `DateTimeOffset.ToTimeOnly` ignorava il fuso indicato.
+
+**Cosa / Dove:** creato `src/AppEngine.Results`, strato sottile sul pacchetto `OperationResultTools.AspNetCore.Http` 1.0.39: `AddApiResults`, `ToApiResponse`, chiavi di traduzione in `ErrorKeys`, eccezioni registrate nei log e mai restituite; test, README, icona e banner. Dependabot ignora le versioni major di `OperationResultTools`. In `AppEngine`, `ToTimeOnly(zone)` converte nel fuso indicato.
+
+**Rotture:** `ToTimeOnly` con un fuso restituisce l'ora in quel fuso.
+
+**Note:** la copia interna in `AppEngine.Tools` resta fino alla sua rimozione (#125) e continua a esporre i messaggi.
+
+### Nuovi pacchetti Serialization, Localization ed Errors
+
+**Perché:** `AppEngine.Tools` raccoglieva funzioni indipendenti; il gestore delle eccezioni mostrava tipo e messaggio anche in produzione e un JSON non valido poteva produrre un `500`.
+
+**Cosa / Dove:** creati `src/AppEngine.Serialization`, `src/AppEngine.Localization` e `src/AppEngine.Errors`, con test, README, icona e banner (aggiornati anche `banner.png` e `banner-tools.png`); il codice è uscito da `AppEngine.Tools`. I convertitori lanciano `JsonException`; il fuso orario è risolto una volta per richiesta e `ClientTimeProvider` accetta un `TimeProvider`; i dettagli delle eccezioni escono solo in Development, le eccezioni non gestite vengono registrate nei log e le richieste annullate rispondono `499`.
+
+**Rotture:** cambiano pacchetto e namespace (`AppEngine.Serialization`, `AppEngine.Localization`, `AppEngine.Errors`); `AddHttpJsonOptions` è in `AppEngine.Serialization`.
+
+### SDK fissato, versioni centralizzate e lock file
+
+**Perché:** la build usava l'SDK più recente installato (11, non LTS), le versioni dei pacchetti erano ripetute nei singoli progetti e il restore non era riproducibile.
+
+**Cosa / Dove:** `global.json` richiede un SDK .NET 10; `Directory.Packages.props` raccoglie le versioni dei pacchetti e attiva i lock file, aggiunti per i quattro pacchetti e i quattro progetti di test; i workflow `publish*.yml` ripristinano con `--locked-mode`; aggiornata `AppEngine.slnx`, che elencava ancora `PLAN.md`.
+
+**Verifica:** build Release senza errori (42 avvisi, come prima), 325 test superati, pacchetti risolti identici a prima. I workflow non sono stati eseguiti in CI.
+
+**Note:** `Directory.Packages.props` è fuori dalle cartelle dei progetti: un cambio di versione avvia la pubblicazione perché modifica i `packages.lock.json` sotto `src/`.
+
+### Commenti XML corretti
+
+**Perché:** quattro commenti descrivevano un comportamento diverso da quello del codice.
+
+**Cosa / Dove:** corretti `GetDescription` e `GetFlags` (`EnumExtensions.cs`), `HasValue` (`StringExtensions.cs`) e `AddPersistence` (`AppEngine.EFCore`); completati i commenti dei due interceptor e di `HttpContextEnricher`. In `AppEngine.Tools` corretti `AddHttpJsonOptions`, `ApiDocumentationTool`, `WriteNumberAsString`, `HasValue`, il middleware di Swagger, `CreateResponse`/`ToResponse`, `TryGetContent` e `ClaimExtensions.Update`.
+
+**Verifica:** build Release senza errori (42 avvisi), 325 test superati.
+
+### README riscritti e banner
+
+**Perché:** i README erano in inglese, con la stessa introduzione generica e un albero di cartelle che non esisteva più.
+
+**Cosa / Dove:** `README.md` e i README di `AppEngine.EFCore`, `AppEngine.Tools` e `AppEngine.Validations` riscritti in italiano, con esempi d'uso e note di comportamento; quattro banner in `docs/images/`. Aggiunto `.gitattributes` per la gestione delle fine riga.
+
+**Verifica:** gli esempi compilano contro i pacchetti pubblicati sul feed (TinyAppEngine 1.0.69, EFCore 1.0.35, Tools 1.0.142, Validations 1.0.21) e le app di prova rispondono come descritto. Il codice delle librerie non è cambiato.
+
+**Note:** banner e link usano URL assoluti su `main`, perché i README finiscono nei pacchetti NuGet: le immagini si vedono solo dopo il merge su `main`, e i pacchetti le mostrano dalla pubblicazione successiva. Il README di `TinyAppEngine` è quello della radice.
+
+### Aggiornamento di Scalar.AspNetCore
+
+**Perché:** la versione 2.21.0 era rimasta indietro di una versione maggiore.
+
+**Cosa / Dove:** `src/AppEngine.Tools/AppEngine.Tools.csproj`: `Scalar.AspNetCore` da 2.21.0 a 3.6.0. Nessuna modifica al codice.
+
+**Verifica:** su un clone pulito del branch, test 325 su 325 superati e nessun pacchetto vulnerabile in `AppEngine.Tools`; la pagina `/scalar`, servita da un'app di prova, risponde come con la 2.21.0.
+
+**Note:** la 3.0.0 di Scalar non supporta più .NET 8 e 9 (il progetto usa .NET 10). Nessun test del progetto copre Scalar e la pagina non è stata provata in un browser.
 
 ### Descrizioni e tag dei pacchetti
 
@@ -11,6 +133,14 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 **Cosa / Dove:** `src/*/*.csproj`: `Description` specifica per ogni pacchetto e nuovo `PackageTags`.
 
 **Verifica:** su un clone pulito del branch, build e test, e controllo dei metadati nei pacchetti creati con `dotnet pack`.
+
+### Regole Git in CLAUDE.md
+
+**Perché:** la riga sul Git non corrispondeva più alle regole del kit.
+
+**Cosa / Dove:** `CLAUDE.md`, sezione «Generale»: commit locali senza conferma; push, PR, tag e rilasci solo con il via; merge delle PR all'utente.
+
+**Verifica:** solo documentazione, nessuna build.
 
 ### Icone dei pacchetti
 
@@ -46,3 +176,30 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 **Verifica:** `dotnet build -c Release` con 0 errori e 42 avvisi, nessun `NU1903`. `dotnet list package --vulnerable --include-transitive`: nessun pacchetto vulnerabile negli 8 progetti. Test: 325 su 325 superati (Core 118, Validations 15, EFCore 73, Tools 119).
 
 **Note:** il riferimento diretto si potrà togliere quando `JwtBearer` porterà da solo una versione corretta.
+
+### Regole di sicurezza degli analyzer
+
+**Perché:** allineare il progetto alle regole di sviluppo aggiornate, che chiedono che gli usi crittografici e di deserializzazione non sicuri facciano fallire la build.
+
+**Cosa / Dove:**
+- `.editorconfig`: aggiunte le severità di `CA5350`, `CA5351`, `CA5358`, `CA5379`, `CA5390`, `CA5403`, `CA2100`, `CA5369`, `CA5372`, `CA2300`, `CA2301`, `CA2302` (errore) e `CA5394` (avviso). Le impostazioni di stile non sono cambiate.
+
+**Verifica:** `dotnet build -c Release` con 0 errori e 46 avvisi, nessuno dalle regole aggiunte. Test: 325 su 325 superati (Core 118, Validations 15, EFCore 73, Tools 119).
+
+**Note:** tra gli avvisi c'è `NU1903` sul pacchetto transitivo `Microsoft.Bcl.Cryptography` 10.0.2 (gravità alta, GHSA-jhxf-6qff-p2jg), in `AppEngine.Tools` e `AppEngine.Tools.Tests`: corretto dall'intervento sopra.
+
+## 2026-11-14
+
+### Commenti XML sull'API pubblica
+
+**Perché:** la regola di progetto richiede commenti XML in inglese su tutti i tipi e i membri pubblici; il warning `CS1591` era silenziato in attesa di questo lavoro (fase 3 del vecchio `PLAN.md`).
+
+**Cosa / Dove:**
+- Aggiunti commenti `<summary>` (e `<param>`, `<returns>` dove servono) in inglese in `AppEngine`, `AppEngine.EFCore`, `AppEngine.Tools` e `AppEngine.Validations`: entità e interfacce base, interceptor, repository e Unit of Work, servizi (utente corrente, JWT, fuso orario), estensioni di OpenAPI, risultati delle operazioni, convertitori di serializzazione, opzioni, routing e logging.
+- Rimosso il `NoWarn` di `CS1591` da `src/Directory.Build.props`: da ora un membro pubblico senza commento è segnalato dal build.
+- Rimosso un commento di codice morto in `ValidatorFilter.cs`.
+- `CLAUDE.md`: aggiunte le sezioni delle regole copiate, delle scelte di progetto (engine v2) e delle eccezioni alle regole globali; rimossi `PLAN.md` e `.github/instructions/copilot.instructions.md`, sostituiti dalle issue del piano (#101) e dalle regole in `.claude/rules/`.
+
+**Verifica:** `dotnet build -c Release` con 0 errori e 0 warning `CS1591`; restano 42 warning già presenti (analyzer `CA1304`, `CA1305`, `CA1310`, `CA1311`, `CA1805`, `CA1860`, `AD0001`, `AV0029`, `CS0618`, `CS8601`), non toccati da questo intervento. Test: 325 su 325 superati (Core 118, Validations 15, EFCore 73, Tools 119).
+
+**Note:** `README.md` non è stato modificato perché non descrive le parti toccate; il suo albero delle cartelle è però datato (cita `TinyAppEngine`). Nessun file di versione cambiato; i commit sono stati creati il 2026-12-24.

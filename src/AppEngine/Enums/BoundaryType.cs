@@ -1,5 +1,8 @@
 ﻿namespace AppEngine.Enums;
 
+/// <summary>
+/// Specifies which bounds are included when a value is compared against a range.
+/// </summary>
 public enum BoundaryType
 {
     /// <summary>

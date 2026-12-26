@@ -1,5 +1,8 @@
 ﻿namespace AppEngine.Enums;
 
+/// <summary>
+/// Identifies the environment the application is running in.
+/// </summary>
 public enum Environment
 {
     /// <summary>
