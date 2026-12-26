@@ -4,6 +4,14 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-26
 
+### Rilascio 2.1.0
+
+**Aggiunto:** pacchetto `TinyAppEngine.OpenApi` (`AppEngine.OpenApi`), con documentazione OpenAPI, versionamento, interfacce Scalar e Swagger; in `AppEngine.Tools` restano le autenticazioni `AddSimpleAuthentication` e `AddKeyCloakAuthentication` su `OpenApiOptions`. La sezione `ApiDocs` è ora associata a `ApiDocsSettings`.
+
+**Modificato:** namespace OpenAPI spostati da `AppEngine.Tools` a `AppEngine.OpenApi`; valori predefiniti neutri in `ApiDocsSettings` (niente licenza MIT né link di default); `ValidateTokenAsync` e `RefreshTokenAsync` di `JwtBearerService` accettano un `CancellationToken`; rimosso `ConfigureAwait(false)` dal codice della libreria. **Rottura:** chi usa i namespace OpenAPI o i metodi JWT citati deve aggiornare il codice; `TinyAppEngine.Tools` dipende da `TinyAppEngine.OpenApi`, quindi non va pubblicato prima del workflow di #145.
+
+**Corretto:** `ReplaceIgnoreCase` tratta il testo sostitutivo come letterale; il titolo configurato (`ApiDocs:TitleInfoApiVersion`) resta nel documento OpenAPI con il versionamento.
+
 ### Nuovo pacchetto AppEngine.OpenApi
 
 **Perché:** la documentazione OpenAPI, il versionamento delle API e le interfacce Scalar e Swagger stavano in `AppEngine.Tools`, insieme all'autenticazione JWT. Separarli permette di usare la documentazione senza portarsi dietro l'autenticazione, come previsto dalla Fase F del piano (issue #128).
