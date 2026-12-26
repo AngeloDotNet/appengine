@@ -4,6 +4,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-26
 
+### Compatibilità, avvisi di sicurezza ed esempi verificati
+
+**Perché:** il README di ogni pacchetto non diceva su quale framework e con quali dipendenze funziona, gli avvisi di sicurezza erano sparsi e non coerenti, e gli esempi non erano mai stati compilati (issue #151).
+
+**Cosa:** ogni pacchetto ha le sezioni `Compatibilità` (framework, dipendenze fissate, pacchetti AppEngine richiesti) e `Sicurezza` (rischi specifici del pacchetto). Gli esempi sono compilati e, dove possibile, avviati. Correzioni: l'esempio di `Auth` era incompleto e il JSON di configurazione non era valido; l'esempio di Swagger UI usava una firma sbagliata e non mostrava la protezione con credenziali; `Localization` dichiarava «rifiutati» i fusi orari non validi, mentre il tempo resta in UTC senza errore.
+
+**Dove:** `README.md` e `src/*/README.md`.
+
+**Verifica:** ogni esempio compilato in un progetto di prova fuori dal repository, con riferimento ai progetti locali, senza warning propri. Avvio con la configurazione del README: con chiave mancante o troppo corta l'avvio si blocca. Richieste HTTP: Swagger UI 200 aperta e 401 con la protezione attiva; `/status` di `Tools` 204; `/missing` 404 e `/duplicate` 409 in `Results`; `/boom` 500 senza messaggio in `Errors`; corpo non valido 422 in `Validations`; `+01:00` e `Mars/Olympus` danno UTC. Versioni di `OperationResultTools` lette dal feed NuGet: la 2.0.5 è `net11.0`, la 1.0.39 è `net8.0`, `net9.0` e `net10.0`. L'esempio di EF Core è compilato ma non avviato.
+
+**Note:** i warning del build sono nei sorgenti delle librerie (baseline noto), non negli esempi.
+
 ### Icone e banner distinti per pacchetto
 
 **Perché:** `OpenApi` e `Tools` avevano la stessa icona, `Auth` ne usava una quasi uguale, `Results` e `Validations` usavano simboli poco pertinenti. Mancavano i banner di `Auth` e `OpenApi`, e il banner della radice mostrava otto pacchetti su dieci.
