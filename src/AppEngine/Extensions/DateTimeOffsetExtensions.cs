@@ -19,13 +19,14 @@ public static class DateTimeOffsetExtensions
         }
 
         /// <summary>
-        /// Extracts the time part of the value.
+        /// Converts the value to the given time zone and extracts its time part.
         /// </summary>
-        /// <param name="zone">Currently ignored: the time is taken from the value's own offset.</param>
+        /// <param name="zone">The target time zone; when <see langword="null"/> the value keeps its own offset.</param>
         /// <returns>The time part as a <see cref="TimeOnly"/>.</returns>
         public TimeOnly ToTimeOnly(TimeZoneInfo? zone = null)
         {
-            return TimeOnly.FromDateTime(dateTimeOffset.DateTime);
+            var inTargetZone = zone is null ? dateTimeOffset : TimeZoneInfo.ConvertTime(dateTimeOffset, zone);
+            return TimeOnly.FromDateTime(inTargetZone.DateTime);
         }
     }
 }
