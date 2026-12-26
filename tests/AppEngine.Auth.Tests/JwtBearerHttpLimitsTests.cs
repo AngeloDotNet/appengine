@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 
 namespace AppEngine.Auth.Tests;
 
@@ -55,14 +56,29 @@ public class JwtBearerHttpLimitsTests
         Assert.Equal(HttpStatusCode.Unauthorized, status);
     }
 
+    [Fact]
+    public async Task ProtectedEndpoint_TokenWithAnotherHmacAlgorithm_IsRejectedWithUnauthorized()
+    {
+        // HS512 richiede una chiave di almeno 64 byte: la stessa chiave è usata per l'app e per il token.
+        const string longKey = "unit-test-signing-key-long-enough-for-hmac-sha512-0123456789abcdef!!";
+        await using var app = await StartAppAsync(longKey);
+
+        // Firma HS512 con la stessa chiave: la firma è valida, ma l'algoritmo non è quello configurato (HS256).
+        var token = await CreateTokenAsync([new Claim("tenant", "acme")], SecurityAlgorithms.HmacSha512, longKey);
+
+        var status = await GetSecureAsync(app, token);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, status);
+    }
+
     // Crea un'applicazione di test con un endpoint protetto e lo schema JWT configurato dalla sezione JwtSettings.
-    private static async Task<WebApplication> StartAppAsync()
+    private static async Task<WebApplication> StartAppAsync(string key = Key)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["JwtSettings:JwtBearer:SecurityKey"] = Key,
+            ["JwtSettings:JwtBearer:SecurityKey"] = key,
         });
         builder.Services.AddSimpleAuthentication(builder.Configuration, "JwtSettings");
 
@@ -77,8 +93,8 @@ public class JwtBearerHttpLimitsTests
     }
 
     // Crea un token firmato con la stessa chiave dell'applicazione di test.
-    private static Task<string> CreateTokenAsync(IList<Claim> claims) =>
-        new JwtBearerService(Options.Create(new JwtBearerSettings { SecurityKey = Key })).CreateTokenAsync("mario", claims);
+    private static Task<string> CreateTokenAsync(IList<Claim> claims, string algorithm = SecurityAlgorithms.HmacSha256, string key = Key) =>
+        new JwtBearerService(Options.Create(new JwtBearerSettings { SecurityKey = key, Algorithm = algorithm })).CreateTokenAsync("mario", claims);
 
     // Invia la richiesta protetta con il token e restituisce solo lo stato della risposta.
     private static async Task<HttpStatusCode> GetSecureAsync(WebApplication app, string token)
