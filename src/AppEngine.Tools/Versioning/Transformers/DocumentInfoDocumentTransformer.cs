@@ -25,16 +25,17 @@ public class DocumentInfoDocumentTransformer(IApiVersionDescriptionProvider apiV
         {
             document.Info = CreateInfoForApiVersion(apiDescription, settings);
 
-            if (settings.EnabledExternalDocs)
+            if (settings.EnabledExternalDocs && settings.ExternalDocsUri is not null)
             {
                 document.ExternalDocs = new OpenApiExternalDocs
                 {
-                    Description = settings.ExternalDocsText,
+                    Description = string.IsNullOrWhiteSpace(settings.ExternalDocsText) ? null : settings.ExternalDocsText,
                     Url = settings.ExternalDocsUri
                 };
             }
 
-            if (settings.EnabledLicense)
+            // La licenza è obbligatoria con un nome: senza testo configurato non si pubblica.
+            if (settings.EnabledLicense && !string.IsNullOrWhiteSpace(settings.LicenseText))
             {
                 document.Info.License = new OpenApiLicense
                 {
@@ -102,7 +103,8 @@ public class DocumentInfoDocumentTransformer(IApiVersionDescriptionProvider apiV
             }
         }
 
-        info.Description = text.ToString();
+        var descriptionText = text.ToString().Trim();
+        info.Description = descriptionText.Length > 0 ? descriptionText : null;
 
         return info;
     }
