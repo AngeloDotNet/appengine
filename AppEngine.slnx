@@ -16,6 +16,7 @@
     <Project Path="tests/AppEngine.Errors.Tests/AppEngine.Errors.Tests.csproj" />
     <Project Path="tests/AppEngine.EFCore.Tests/AppEngine.EFCore.Tests.csproj" />
     <Project Path="tests/AppEngine.Tests/AppEngine.Tests.csproj" />
+    <Project Path="tests/AppEngine.OpenApi.Tests/AppEngine.OpenApi.Tests.csproj" />
     <Project Path="tests/AppEngine.Tools.Tests/AppEngine.Tools.Tests.csproj" />
     <Project Path="tests/AppEngine.Validations.Tests/AppEngine.Validations.Tests.csproj" />
   </Folder>
@@ -27,4 +28,5 @@
   <Project Path="src/AppEngine.Localization/AppEngine.Localization.csproj" />
   <Project Path="src/AppEngine.Errors/AppEngine.Errors.csproj" />
   <Project Path="src/AppEngine.Results/AppEngine.Results.csproj" />
+  <Project Path="src/AppEngine.OpenApi/AppEngine.OpenApi.csproj" />
 </Solution>

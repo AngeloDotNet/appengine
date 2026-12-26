@@ -1,4 +1,4 @@
-﻿using AppEngine.Tools.OpenApi.Helpers;
+﻿using AppEngine.OpenApi.Helpers;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 

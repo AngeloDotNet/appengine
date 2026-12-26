@@ -1,4 +1,4 @@
-﻿using AppEngine.Tools.OpenApi.Helpers;
+﻿using AppEngine.OpenApi.Helpers;
 using AppEngine.Tools.SimpleAuthentication.JwtBearer.Settings;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.OpenApi;

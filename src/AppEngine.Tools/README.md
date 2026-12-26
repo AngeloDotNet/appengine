@@ -4,15 +4,14 @@
 
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
 
-Infrastruttura per Web API ASP.NET Core. Fa parte di [AppEngine](https://github.com/AngeloDotNet/appengine).
+Autenticazione per Web API ASP.NET Core. Fa parte di [AppEngine](https://github.com/AngeloDotNet/appengine).
 
 ## Funzionalità
 
-- OpenAPI con Scalar o Swagger UI, con trasformatori per intestazioni, risposte, parametri ed esempi.
-- API versioning.
 - Autenticazione JWT Bearer da configurazione e creazione dei token (`IJwtBearerService`).
+- Schemi di sicurezza nel documento OpenAPI: autenticazione semplice e Keycloak.
 
-Risultati delle operazioni, convertitori JSON, localizzazione e gestione delle eccezioni sono nei pacchetti [Results](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Results/README.md), [Serialization](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Serialization/README.md), [Localization](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Localization/README.md) ed [Errors](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Errors/README.md).
+La documentazione OpenAPI, Scalar, Swagger UI e il versionamento sono nel pacchetto [OpenApi](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.OpenApi/README.md). Risultati delle operazioni, convertitori JSON, localizzazione e gestione delle eccezioni sono nei pacchetti [Results](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Results/README.md), [Serialization](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Serialization/README.md), [Localization](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Localization/README.md) ed [Errors](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Errors/README.md).
 
 ## Installazione
 
@@ -25,7 +24,8 @@ dotnet add package TinyAppEngine.Tools
 ## Uso
 
 ```csharp
-using AppEngine.Tools;
+using AppEngine.OpenApi.DependencyInjection;
+using AppEngine.OpenApi.Settings;
 using AppEngine.Tools.DependencyInjection;
 using AppEngine.Tools.Settings;
 using AppEngine.Tools.SimpleAuthentication;
@@ -54,7 +54,7 @@ app.MapGet("/status", () => TypedResults.NoContent());
 app.Run();
 ```
 
-In questo esempio `/status` risponde `204` e, in Development, la documentazione è su `/scalar`.
+In questo esempio `/status` risponde `204`. `AddVersioningApi` con `KeyCloakSettings` aggiunge al documento OpenAPI gli schemi di autenticazione: il resto della configurazione OpenAPI è descritto nel [README di OpenApi](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.OpenApi/README.md).
 
 ## Autenticazione JWT
 
@@ -86,7 +86,8 @@ Impostare sempre `Issuers` e `Audiences`: se mancano, emittente e destinatario n
 | Componente | Note |
 |---|---|
 | `ClaimExtensions` | Lettura tipizzata dei claim |
-| `MapToolSwaggerUI` | Swagger UI, in alternativa a Scalar |
+| `AddSimpleAuthentication` su `OpenApiOptions` | Schema di autenticazione semplice nel documento OpenAPI |
+| `AddKeyCloakAuthentication` su `OpenApiOptions` | Schema OAuth2 di Keycloak nel documento OpenAPI |
 
 > [!IMPORTANT]
 > Esporre OpenAPI, Scalar e Swagger UI solo in Development, come nell'esempio.

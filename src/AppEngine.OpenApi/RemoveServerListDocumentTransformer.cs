@@ -1,0 +1,13 @@
+﻿using Microsoft.AspNetCore.OpenApi;
+using Microsoft.OpenApi;
+
+namespace AppEngine.OpenApi;
+
+internal sealed class RemoveServerListDocumentTransformer : IOpenApiDocumentTransformer
+{
+    public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
+    {
+        document.Servers?.Clear();
+        return Task.CompletedTask;
+    }
+}
