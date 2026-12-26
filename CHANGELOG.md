@@ -16,6 +16,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 **Note:** rottura voluta: il namespace passa da `AppEngine.Tools.SimpleAuthentication` ad `AppEngine.Auth`, e chi usa il JWT deve aggiungere il pacchetto `TinyAppEngine.Auth`. Il pacchetto `TinyAppEngine.Tools` lo porta comunque come dipendenza, quindi l'installazione esistente continua a compilare dopo il cambio di `using`.
 
+### Validazione e limiti dei token JWT
+
+**Perché:** un token molto grande o con troppi claim consuma risorse durante la validazione, e le impostazioni JWT sbagliate venivano scoperte solo alla prima richiesta, o non venivano scoperte affatto (issue #133).
+
+**Cosa:** `JwtBearerService` rifiuta i token oltre `MaxTokenSizeBytes` (default 8192 byte) e con più di `MaxClaims` claim (default 64), prima della verifica della firma. Le impostazioni JWT si validano con `JwtBearerSettingsValidator` alla registrazione e all'avvio dell'host (`ValidateOnStart`). La chiave di firma si costruisce una sola volta. I due controlli su `Issuers` e `Audiences` usano `Length > 0` al posto di `Any()`, senza cambiare comportamento.
+
+**Dove:** `src/AppEngine.Auth/JwtBearer/JwtBearerService.cs`, `src/AppEngine.Auth/JwtBearer/Settings/JwtBearerSettings.cs`, `src/AppEngine.Auth/JwtBearer/Settings/JwtBearerSettingsValidator.cs` (nuovo), `src/AppEngine.Auth/SimpleAuthenticationExtensions.cs`, `tests/AppEngine.Auth.Tests/JwtBearerServiceTests.cs`, `tests/AppEngine.Auth.Tests/JwtBearerSettingsValidatorTests.cs` (nuovo), `src/AppEngine.Auth/README.md`.
+
+**Verifica:** `dotnet build AppEngine.slnx -c Release --no-incremental`: 0 errori, 40 avvisi (erano 42: i 2 CA1860 di `Issuers`/`Audiences` sono corretti). Test: `AppEngine.Auth.Tests` 38 superati (15 nuovi: token oltre il limite di dimensione, oltre il limite di claim, con i default e con valori configurati; validazione di ogni campo; registrazione con e senza chiave); in totale 368 superati su 10 progetti.
+
+**Note:** rottura: un progetto con impostazioni JWT incomplete non si avvia più, mentre prima falliva alla prima richiesta. I limiti sono in configurazione e i default sono quelli scelti per la v2.
+
 ### Rilascio 2.1.0
 
 **Aggiunto:** pacchetto `TinyAppEngine.OpenApi` (`AppEngine.OpenApi`), con documentazione OpenAPI, versionamento, interfacce Scalar e Swagger; in `AppEngine.Tools` restano le autenticazioni `AddSimpleAuthentication` e `AddKeyCloakAuthentication` su `OpenApiOptions`. La sezione `ApiDocs` è ora associata a `ApiDocsSettings`.

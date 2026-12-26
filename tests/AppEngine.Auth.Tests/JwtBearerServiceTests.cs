@@ -215,6 +215,50 @@ public class JwtBearerServiceTests
     }
 
     [Fact]
+    public async Task ValidateToken_LargerThanDefaultSize_IsRejected()
+    {
+        var service = CreateService();
+        var token = await service.CreateTokenAsync("mario", [new Claim("payload", new string('x', 9000))]);
+
+        var exception = await Assert.ThrowsAsync<SecurityTokenException>(() => service.ValidateTokenAsync(token));
+
+        Assert.Contains("size", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ValidateToken_LargerThanConfiguredSize_IsRejected()
+    {
+        var service = CreateService(s => s.MaxTokenSizeBytes = 300);
+        var token = await service.CreateTokenAsync("mario", [new Claim("payload", new string('x', 400))]);
+
+        var exception = await Assert.ThrowsAsync<SecurityTokenException>(() => service.ValidateTokenAsync(token));
+
+        Assert.Contains("size", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ValidateToken_MoreClaimsThanDefault_IsRejected()
+    {
+        var service = CreateService();
+        IList<Claim> claims = [.. Enumerable.Range(0, 70).Select(i => new Claim($"claim-{i}", "value"))];
+        var token = await service.CreateTokenAsync("mario", claims);
+
+        var exception = await Assert.ThrowsAsync<SecurityTokenException>(() => service.ValidateTokenAsync(token));
+
+        Assert.Contains("claims", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ValidateToken_MoreClaimsThanConfigured_IsRejected()
+    {
+        var service = CreateService(s => s.MaxClaims = 5);
+        IList<Claim> claims = [.. Enumerable.Range(0, 10).Select(i => new Claim($"claim-{i}", "value"))];
+        var token = await service.CreateTokenAsync("mario", claims);
+
+        await Assert.ThrowsAsync<SecurityTokenException>(() => service.ValidateTokenAsync(token));
+    }
+
+    [Fact]
     public async Task ValidateToken_CancelledToken_ThrowsOperationCanceledException()
     {
         var service = CreateService();

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 namespace AppEngine.Auth;
@@ -82,13 +83,17 @@ public static class SimpleAuthenticationExtensions
             return;
         }
 
-        ArgumentException.ThrowIfNullOrWhiteSpace(settings.SchemeName, nameof(JwtBearerSettings.SchemeName));
-        ArgumentException.ThrowIfNullOrWhiteSpace(settings.SecurityKey, nameof(JwtBearerSettings.SecurityKey));
-        ArgumentException.ThrowIfNullOrWhiteSpace(settings.Algorithm, nameof(JwtBearerSettings.Algorithm));
-        ArgumentException.ThrowIfNullOrWhiteSpace(settings.NameClaimType, nameof(JwtBearerSettings.NameClaimType));
-        ArgumentException.ThrowIfNullOrWhiteSpace(settings.RoleClaimType, nameof(JwtBearerSettings.RoleClaimType));
+        // Un valore mancante o non valido impedisce la registrazione, prima ancora dell'avvio
+        var validation = new JwtBearerSettingsValidator().Validate(null, settings);
 
-        builder.Services.Configure<JwtBearerSettings>(section);
+        if (validation.Failed)
+        {
+            throw new OptionsValidationException(nameof(JwtBearerSettings), typeof(JwtBearerSettings), validation.Failures);
+        }
+
+        // Le stesse regole si ripetono all'avvio dell'host, per chi legge le opzioni da IOptions
+        builder.Services.AddOptions<JwtBearerSettings>().Bind(section).ValidateOnStart();
+        builder.Services.TryAddSingleton<IValidateOptions<JwtBearerSettings>, JwtBearerSettingsValidator>();
 
         builder.AddJwtBearer(settings.SchemeName, options =>
         {
