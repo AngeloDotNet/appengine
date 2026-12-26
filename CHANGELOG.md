@@ -4,6 +4,16 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-26
 
+### Limiti dei token anche sulle richieste HTTP
+
+**Perché:** i limiti di dimensione e di numero di claim valevano solo per le chiamate dirette a `IJwtBearerService`. Le richieste HTTP autenticate passano dal middleware JWT e non li applicavano.
+
+**Cosa:** il middleware controlla gli stessi limiti (`MaxTokenSizeBytes`, `MaxClaims`) in `OnMessageReceived`, prima della verifica della firma: un token che li supera riceve `401`. Un token non leggibile passa a validazione, che lo rifiuta come prima.
+
+**Dove:** `src/AppEngine.Auth/SimpleAuthenticationExtensions.cs`.
+
+**Verifica:** `tests/AppEngine.Auth.Tests/JwtBearerHttpLimitsTests.cs`: un token piccolo valido riceve `200`; un token oltre 8192 byte e uno con 70 claim ricevono `401`. I due test di rifiuto falliscono senza la correzione.
+
 ### Utente corrente basato sui claim
 
 **Perché:** `ICurrentUserService` esponeva solo il nome utente, quindi chi serve l'identificativo o lo stato di autenticazione doveva leggere `HttpContext` a mano (issue #134).

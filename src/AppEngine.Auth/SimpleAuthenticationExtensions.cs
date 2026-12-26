@@ -3,10 +3,13 @@ using AppEngine.Auth.JwtBearer;
 using AppEngine.Auth.JwtBearer.Interfaces;
 using AppEngine.Auth.JwtBearer.Settings;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
 namespace AppEngine.Auth;
@@ -112,8 +115,52 @@ public static class SimpleAuthenticationExtensions
                 ValidateLifetime = true,
                 ClockSkew = settings.ClockSkew
             };
+
+            // I limiti sono applicati anche alle richieste HTTP, prima della verifica della firma, come in JwtBearerService.
+            options.Events = new JwtBearerEvents
+            {
+                OnMessageReceived = context =>
+                {
+                    // Il middleware legge l'header solo dopo questo evento: il token va letto qui per poterlo controllare prima della firma.
+                    var token = context.Token ?? ReadBearerToken(context.Request);
+
+                    if (token is not null && !IsWithinTokenLimits(token, settings))
+                    {
+                        context.Fail("Token exceeds the configured limits");
+                    }
+
+                    return Task.CompletedTask;
+                }
+            };
         });
 
         builder.Services.TryAddSingleton<IJwtBearerService, JwtBearerService>();
+    }
+
+    // Legge il token dall'header Authorization con lo schema Bearer, senza validarlo.
+    private static string? ReadBearerToken(HttpRequest request)
+    {
+        var authorization = request.Headers.Authorization.ToString();
+        const string prefix = "Bearer ";
+
+        return authorization.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? authorization[prefix.Length..] : null;
+    }
+
+    // Controlla dimensione e numero di claim di un token prima della firma; un token non leggibile non supera i limiti, e la validazione lo rifiuta dopo.
+    private static bool IsWithinTokenLimits(string token, JwtBearerSettings settings)
+    {
+        if (Encoding.UTF8.GetByteCount(token) > settings.MaxTokenSizeBytes)
+        {
+            return false;
+        }
+
+        try
+        {
+            return new JsonWebTokenHandler().ReadJsonWebToken(token).Claims.Count() <= settings.MaxClaims;
+        }
+        catch (ArgumentException)
+        {
+            return true;
+        }
     }
 }
