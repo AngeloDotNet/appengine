@@ -53,8 +53,11 @@ public class JwtBearerService(IOptions<JwtBearerSettings> jwtBearerSettingsOptio
     }
 
     /// <inheritdoc />
-    public virtual async Task<ClaimsPrincipal> ValidateTokenAsync(string token, bool validateLifetime = true)
+    public virtual async Task<ClaimsPrincipal> ValidateTokenAsync(string token, bool validateLifetime = true, CancellationToken cancellationToken = default)
     {
+        // La validazione è solo CPU: l'annullamento si controlla prima di iniziare
+        cancellationToken.ThrowIfCancellationRequested();
+
         var tokenHandler = new JsonWebTokenHandler();
 
         if (!tokenHandler.CanReadToken(token))
@@ -90,9 +93,9 @@ public class JwtBearerService(IOptions<JwtBearerSettings> jwtBearerSettingsOptio
     }
 
     /// <inheritdoc />
-    public virtual async Task<string> RefreshTokenAsync(string token, bool validateLifetime, DateTime? absoluteExpiration = null)
+    public virtual async Task<string> RefreshTokenAsync(string token, bool validateLifetime, DateTime? absoluteExpiration = null, CancellationToken cancellationToken = default)
     {
-        var principal = await ValidateTokenAsync(token, validateLifetime);
+        var principal = await ValidateTokenAsync(token, validateLifetime, cancellationToken);
         var claims = (principal.Identity as ClaimsIdentity)!.Claims.ToList();
 
         var userName = claims.First(c => c.Type == JwtBearerSettings.NameClaimType).Value;

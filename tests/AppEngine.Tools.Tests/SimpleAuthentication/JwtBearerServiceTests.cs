@@ -213,4 +213,26 @@ public class JwtBearerServiceTests
 
         await Assert.ThrowsAsync<SecurityTokenException>(() => service.RefreshTokenAsync("garbage", validateLifetime: true));
     }
+
+    [Fact]
+    public async Task ValidateToken_CancelledToken_ThrowsOperationCanceledException()
+    {
+        var service = CreateService();
+        var token = await service.CreateTokenAsync("mario");
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => service.ValidateTokenAsync(token, cancellationToken: cts.Token));
+    }
+
+    [Fact]
+    public async Task RefreshToken_CancelledToken_ThrowsOperationCanceledException()
+    {
+        var service = CreateService();
+        var token = await service.CreateTokenAsync("mario");
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => service.RefreshTokenAsync(token, validateLifetime: true, cancellationToken: cts.Token));
+    }
 }
