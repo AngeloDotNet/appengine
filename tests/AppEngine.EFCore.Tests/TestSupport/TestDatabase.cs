@@ -8,6 +8,10 @@ namespace AppEngine.EFCore.Tests.TestSupport;
 public sealed class FakeCurrentUser(string? userName) : ICurrentUserService
 {
     public string? UserName { get; set; } = userName;
+
+    public string? UserId => UserName;
+
+    public bool IsAuthenticated => UserName is not null;
 }
 
 /// <summary>SQLite in-memory database kept alive by an open connection.</summary>

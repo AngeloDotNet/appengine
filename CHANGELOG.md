@@ -4,6 +4,26 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-26
 
+### Utente corrente basato sui claim
+
+**Perché:** `ICurrentUserService` esponeva solo il nome utente, quindi chi serve l'identificativo o lo stato di autenticazione doveva leggere `HttpContext` a mano (issue #134).
+
+**Cosa:** `ICurrentUserService` (`AppEngine.EFCore`) aggiunge `UserId`, letto dal claim `sub` o, se manca, da `ClaimTypes.NameIdentifier`, e `IsAuthenticated`. `UserName` non cambia. Chi implementa l'interfaccia a mano deve aggiungere i due membri.
+
+**Dove:** `src/AppEngine.EFCore/Services/CurrentUserService.cs`, `src/AppEngine.EFCore/Services/Interfaces/ICurrentUserService.cs`.
+
+**Verifica:** `tests/AppEngine.EFCore.Tests/Services/CurrentUserServiceTests.cs` copre utente anonimo, assenza di contesto HTTP, precedenza di `sub` su `NameIdentifier` e utente autenticato.
+
+### Test del percorso Keycloak
+
+**Perché:** il percorso Keycloak (`KeyCloakSettings`, schema OAuth2 nella documentazione) non aveva test, e il refactoring di `AppEngine.Auth` doveva lasciarlo invariato (issue #135).
+
+**Cosa:** nessun cambio di comportamento e nessun adattatore nuovo: si aggiungono test sulle impostazioni, che leggono la sezione `Keycloak` e costruiscono gli endpoint OpenID Connect del realm.
+
+**Dove:** `tests/AppEngine.Tools.Tests/Settings/KeyCloakSettingsTests.cs`.
+
+**Verifica:** i test coprono lettura della sezione, URL di autorizzazione e di token, e argomenti nulli.
+
 ### Nuovo pacchetto AppEngine.Auth
 
 **Perché:** l'autenticazione JWT Bearer stava in `AppEngine.Tools`, insieme agli schemi OpenAPI. Un progetto che usa solo il JWT non deve portarsi dietro OpenAPI, e viceversa (issue #133).
