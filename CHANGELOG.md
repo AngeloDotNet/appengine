@@ -4,6 +4,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-26
 
+### Nuovo pacchetto AppEngine.OpenApi
+
+**Perché:** la documentazione OpenAPI, il versionamento delle API e le interfacce Scalar e Swagger stavano in `AppEngine.Tools`, insieme all'autenticazione JWT. Separarli permette di usare la documentazione senza portarsi dietro l'autenticazione, come previsto dalla Fase F del piano (issue #128).
+
+**Cosa:** nuovo pacchetto `TinyAppEngine.OpenApi` (`src/AppEngine.OpenApi`, namespace `AppEngine.OpenApi.*`) con i trasformatori OpenAPI, le impostazioni `ApiDocs`, `OpenApi`, `Scalar` e `Swagger`, il middleware di autenticazione di Swagger, `AddVersioningApi`, `MapDocumentationTool`, `MapToolSwaggerUI` e `MapToolScalar`. In `AppEngine.Tools` restano l'autenticazione JWT, `KeyCloakSettings`, i trasformatori di autenticazione OpenAPI e `ConfigureAndGet`. `AddVersioningApi` di Tools mantiene la firma precedente e passa al pacchetto OpenApi la descrizione dell'autenticazione. Il comportamento e l'ordine dei trasformatori non cambiano.
+
+**Dove:** `src/AppEngine.OpenApi/` (nuovo, con csproj, README, icona e `version.json`), `src/AppEngine.Tools/AppEngine.Tools.csproj` (dipende da OpenApi), `src/AppEngine.Tools/DependencyInjection/ServiceCollectionExtensions.cs`, `src/AppEngine.Tools/Extensions/OpenApiAuthenticationExtensions.cs` (nuovo), `tests/AppEngine.OpenApi.Tests/` (nuovo; spostati i test di versionamento e del middleware Swagger), `AppEngine.slnx`.
+
+**Verifica:** `dotnet build AppEngine.slnx -c Release --no-incremental`: 0 errori, 42 avvisi (baseline). `dotnet test AppEngine.slnx -c Release --no-build`: 0 falliti su 9 progetti; OpenApi 27, Tools 25, altri invariati (353 in totale come prima). `dotnet list package --vulnerable --include-transitive` su `AppEngine.OpenApi` e `AppEngine.Tools`: nessun pacchetto vulnerabile.
+
+**Note:** rottura voluta dei namespace (`AppEngine.Tools.OpenApi`, `AppEngine.Tools.Settings` per le impostazioni OpenAPI, `AppEngine.Tools.Versioning`, `AppEngine.Tools.Middleware`, `AppEngine.Tools.Enums`), come da piano. `OpenApiHelpers` resta interno e visibile solo a Tools (`InternalsVisibleTo`). Il pacchetto `TinyAppEngine.OpenApi` non è ancora pubblicato: il workflow di pubblicazione è nella sub-issue #145 (K2); fino ad allora non si pubblica `TinyAppEngine.Tools`, che ora ne dipende.
+
 ### La sezione ApiDocs è associata a ApiDocsSettings
 
 **Perché:** `ApiDocsSettings` non era associato a nessuna sezione di configurazione: i valori scritti nel file non avevano effetto e il documento OpenAPI usava sempre i predefiniti (issue #201).
