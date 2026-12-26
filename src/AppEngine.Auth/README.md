@@ -87,6 +87,7 @@ Il pacchetto `TinyAppEngine.Tools` dipende da questo pacchetto per gli schemi di
 
 - La chiave di firma è un segreto: va in una variabile d'ambiente o nei User Secrets, mai nel repository. Chi la conosce può firmare token accettati dall'applicazione, quindi va sostituita se esposta.
 - Un token senza firma (`alg: none`) non è mai accettato.
+- Il middleware HTTP accetta solo l'algoritmo configurato: un token firmato con un altro algoritmo HMAC, anche se la chiave è la stessa, è rifiutato con 401.
 - Un token oltre `MaxTokenSizeBytes` o con più di `MaxClaims` claim viene rifiutato prima della verifica della firma.
 - Una configurazione non valida (chiave mancante o troppo corta, `ClockSkew` negativo, limiti non positivi) blocca l'avvio: l'applicazione non parte con impostazioni deboli.
 
