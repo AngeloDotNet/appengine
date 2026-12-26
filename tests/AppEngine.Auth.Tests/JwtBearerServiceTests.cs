@@ -1,15 +1,15 @@
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
-using AppEngine.Tools.SimpleAuthentication.Abstractions;
-using AppEngine.Tools.SimpleAuthentication.JwtBearer;
-using AppEngine.Tools.SimpleAuthentication.JwtBearer.Settings;
+using AppEngine.Auth.Abstractions;
+using AppEngine.Auth.JwtBearer;
+using AppEngine.Auth.JwtBearer.Settings;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
-namespace AppEngine.Tools.Tests.SimpleAuthentication;
+namespace AppEngine.Auth.Tests;
 
 public class JwtBearerServiceTests
 {

@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 
-namespace AppEngine.Tools.SimpleAuthentication.JwtBearer.Settings;
+namespace AppEngine.Auth.JwtBearer.Settings;
 
 /// <summary>
 /// Settings used to create and validate JWT bearer tokens.

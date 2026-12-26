@@ -1,0 +1,54 @@
+# TinyAppEngine.Auth
+
+Autenticazione JWT Bearer per ASP.NET Core, configurata da `appsettings.json`: creazione, validazione e rinnovo dei token.
+
+## Cosa fa
+
+- Registra lo schema JWT Bearer dalla sezione di configurazione indicata.
+- Valida firma, `exp` e, quando configurati, `iss` e `aud`; accetta solo l'algoritmo configurato (mai `none`).
+- Fornisce `IJwtBearerService` per creare, validare e rinnovare i token.
+- Fornisce `ClaimExtensions` per leggere i claim in modo tipizzato.
+
+## Installazione
+
+```bash
+dotnet add package TinyAppEngine.Auth
+```
+
+## Configurazione
+
+```json
+"JwtSettings": {
+  "JwtBearer": {
+    "SchemeName": "Bearer",
+    "Algorithm": "HS256",
+    "SecurityKey": "CHANGE-ME-placeholder-not-a-real-key",
+    "Issuers": [ "https://auth.example.test" ],
+    "Audiences": [ "api.example.test" ],
+    "ExpirationTime": "00:15:00",
+    "ClockSkew": "00:05:00"
+  }
+}
+```
+
+- `SecurityKey` è un segnaposto: il valore reale arriva da una variabile d'ambiente (`JwtSettings__JwtBearer__SecurityKey`), mai dal repository.
+- `ClockSkew` ha come default 5 minuti, la tolleranza di ASP.NET Core.
+- `Issuers` e `Audiences`, se presenti, sono verificati; se assenti non lo sono.
+
+## Uso
+
+```csharp
+using AppEngine.Auth;
+
+builder.Services.AddSimpleAuthentication(builder.Configuration, "JwtSettings");
+```
+
+## Struttura
+
+| Cartella | Contenuto |
+|---|---|
+| `JwtBearer/` | `IJwtBearerService`, `JwtBearerService`, `JwtBearerSettings` |
+| `Abstractions/` | `ClaimExtensions` |
+| radice | `SimpleAuthenticationExtensions` (registrazione) |
+
+Il pacchetto `TinyAppEngine.Tools` dipende da questo pacchetto per gli schemi di sicurezza di OpenAPI.

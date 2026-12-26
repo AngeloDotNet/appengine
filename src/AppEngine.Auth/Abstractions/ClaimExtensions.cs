@@ -1,7 +1,7 @@
 ﻿using System.ComponentModel;
 using System.Security.Claims;
 
-namespace AppEngine.Tools.SimpleAuthentication.Abstractions;
+namespace AppEngine.Auth.Abstractions;
 
 /// <summary>
 /// Provides extension methods to work with claims.

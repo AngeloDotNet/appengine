@@ -1,14 +1,14 @@
 ﻿using System.Text;
-using AppEngine.Tools.SimpleAuthentication.JwtBearer;
-using AppEngine.Tools.SimpleAuthentication.JwtBearer.Interfaces;
-using AppEngine.Tools.SimpleAuthentication.JwtBearer.Settings;
+using AppEngine.Auth.JwtBearer;
+using AppEngine.Auth.JwtBearer.Interfaces;
+using AppEngine.Auth.JwtBearer.Settings;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
 
-namespace AppEngine.Tools.SimpleAuthentication;
+namespace AppEngine.Auth;
 
 /// <summary>
 /// Provides extension methods to register the JWT bearer authentication from the configuration.

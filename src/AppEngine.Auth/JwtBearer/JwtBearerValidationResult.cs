@@ -1,7 +1,7 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using System.Security.Claims;
 
-namespace AppEngine.Tools.SimpleAuthentication.JwtBearer;
+namespace AppEngine.Auth.JwtBearer;
 
 /// <summary>
 /// Represents the outcome of a token validation.

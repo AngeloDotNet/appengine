@@ -4,6 +4,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-26
 
+### Nuovo pacchetto AppEngine.Auth
+
+**Perché:** l'autenticazione JWT Bearer stava in `AppEngine.Tools`, insieme agli schemi OpenAPI. Un progetto che usa solo il JWT non deve portarsi dietro OpenAPI, e viceversa (issue #133).
+
+**Cosa:** nuovo pacchetto `TinyAppEngine.Auth` (`src/AppEngine.Auth`, namespace `AppEngine.Auth.*`) con `JwtBearerService`, `IJwtBearerService`, `JwtBearerSettings`, `ClaimExtensions` e `AddSimpleAuthentication`, spostati da `AppEngine.Tools.SimpleAuthentication`. Il codice non cambia comportamento: `ClockSkew` resta a 5 minuti e `iss` e `aud` restano verificati solo se configurati.
+
+**Dove:** `src/AppEngine.Auth/` (nuovo, con csproj, README, icona e `version.json`), `src/AppEngine.Tools/AppEngine.Tools.csproj` (dipende da Auth e non più da `Microsoft.AspNetCore.Authentication.JwtBearer`), `src/AppEngine.Tools/OpenApi/SimpleAuthentication/AuthenticationDocumentTransformer.cs` (namespace di `JwtBearerSettings`), `tests/AppEngine.Auth.Tests/` (nuovo, con i 23 test JWT spostati da `AppEngine.Tools.Tests`), `AppEngine.slnx`, `README.md`, `src/AppEngine.Tools/README.md`.
+
+**Verifica:** `dotnet build AppEngine.slnx -c Release --no-incremental`: 0 errori, 42 avvisi (baseline). Test: `AppEngine.Auth.Tests` 23 superati, `AppEngine.Tools.Tests` 2 superati, `AppEngine.OpenApi.Tests` 27 superati.
+
+**Note:** rottura voluta: il namespace passa da `AppEngine.Tools.SimpleAuthentication` ad `AppEngine.Auth`, e chi usa il JWT deve aggiungere il pacchetto `TinyAppEngine.Auth`. Il pacchetto `TinyAppEngine.Tools` lo porta comunque come dipendenza, quindi l'installazione esistente continua a compilare dopo il cambio di `using`.
+
 ### Rilascio 2.1.0
 
 **Aggiunto:** pacchetto `TinyAppEngine.OpenApi` (`AppEngine.OpenApi`), con documentazione OpenAPI, versionamento, interfacce Scalar e Swagger; in `AppEngine.Tools` restano le autenticazioni `AddSimpleAuthentication` e `AddKeyCloakAuthentication` su `OpenApiOptions`. La sezione `ApiDocs` è ora associata a `ApiDocsSettings`.

@@ -8,7 +8,7 @@ Autenticazione per Web API ASP.NET Core. Fa parte di [AppEngine](https://github.
 
 ## Funzionalità
 
-- Autenticazione JWT Bearer da configurazione e creazione dei token (`IJwtBearerService`).
+- Autenticazione JWT Bearer: dalla versione 2.0 sta nel pacchetto [TinyAppEngine.Auth](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth/README.md).
 - Schemi di sicurezza nel documento OpenAPI: autenticazione semplice e Keycloak.
 
 La documentazione OpenAPI, Scalar, Swagger UI e il versionamento sono nel pacchetto [OpenApi](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.OpenApi/README.md). Risultati delle operazioni, convertitori JSON, localizzazione e gestione delle eccezioni sono nei pacchetti [Results](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Results/README.md), [Serialization](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Serialization/README.md), [Localization](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Localization/README.md) ed [Errors](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Errors/README.md).
@@ -24,11 +24,11 @@ dotnet add package TinyAppEngine.Tools
 ## Uso
 
 ```csharp
+using AppEngine.Auth;
 using AppEngine.OpenApi.DependencyInjection;
 using AppEngine.OpenApi.Settings;
 using AppEngine.Tools.DependencyInjection;
 using AppEngine.Tools.Settings;
-using AppEngine.Tools.SimpleAuthentication;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -85,7 +85,6 @@ Impostare sempre `Issuers` e `Audiences`: se mancano, emittente e destinatario n
 
 | Componente | Note |
 |---|---|
-| `ClaimExtensions` | Lettura tipizzata dei claim |
 | `AddSimpleAuthentication` su `OpenApiOptions` | Schema di autenticazione semplice nel documento OpenAPI |
 | `AddKeyCloakAuthentication` su `OpenApiOptions` | Schema OAuth2 di Keycloak nel documento OpenAPI |
 

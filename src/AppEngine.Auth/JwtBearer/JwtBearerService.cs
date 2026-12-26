@@ -1,13 +1,13 @@
 ﻿using System.Security.Claims;
 using System.Text;
-using AppEngine.Tools.SimpleAuthentication.Abstractions;
-using AppEngine.Tools.SimpleAuthentication.JwtBearer.Interfaces;
-using AppEngine.Tools.SimpleAuthentication.JwtBearer.Settings;
+using AppEngine.Auth.Abstractions;
+using AppEngine.Auth.JwtBearer.Interfaces;
+using AppEngine.Auth.JwtBearer.Settings;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
-namespace AppEngine.Tools.SimpleAuthentication.JwtBearer;
+namespace AppEngine.Auth.JwtBearer;
 
 /// <summary>
 /// Default implementation of <see cref="IJwtBearerService"/>, based on the configured <see cref="JwtBearerSettings"/>.
