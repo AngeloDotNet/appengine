@@ -2,6 +2,16 @@
 
 Registro degli interventi sul progetto, uno per intervento, con i giorni più recenti in alto.
 
+## 2026-12-26
+
+### Rilascio 2.0.0
+
+**Aggiunto:** pacchetti `AppEngine.Results`, `AppEngine.Errors`, `AppEngine.Localization` e `AppEngine.Serialization`, ciascuno con test, workflow di pubblicazione e README.
+
+**Modificato:** `AppEngine.EFCore` restituisce `PaginatedList<T>` di `OperationResultTools` (`PageIndex` da zero) e rimuove `PagedResult<T>`. `AppEngine.Tools` non contiene più i tipi spostati nei nuovi pacchetti. `AppEngine.Validations` documenta in OpenAPI la validazione con 422. **Rottura:** `AppEngine.EFCore` e `AppEngine.Tools` sono alla 2.0.0; il codice che usa i tipi spostati deve referenziare i nuovi pacchetti. La guida di migrazione è in #153.
+
+**Corretto:** `DateTimeOffset.ToTimeOnly` converte l'ora nel fuso richiesto.
+
 ## 2026-12-24
 
 ### Decisione sulla v2 registrata in un ADR
