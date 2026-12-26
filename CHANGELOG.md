@@ -2,6 +2,20 @@
 
 Registro degli interventi sul progetto, uno per intervento, con i giorni più recenti in alto.
 
+## 2026-12-26
+
+### CancellationToken in JwtBearerService
+
+**Perché:** `ValidateTokenAsync` e `RefreshTokenAsync` erano gli unici metodi pubblici asincroni senza `CancellationToken`, in contrasto con la regola di propagarlo (issue #127).
+
+**Cosa:** aggiunto `CancellationToken cancellationToken = default` come ultimo parametro di `ValidateTokenAsync` e di `RefreshTokenAsync` (interfaccia e implementazione). La validazione controlla l'annullamento prima di iniziare. **Rottura:** chi ha compilato contro la versione precedente va ricompilato, perché la firma dei due metodi è cambiata; il codice sorgente che non passa il token resta compatibile.
+
+**Dove:** `src/AppEngine.Tools/SimpleAuthentication/JwtBearer/Interfaces/IJwtBearerService.cs`, `src/AppEngine.Tools/SimpleAuthentication/JwtBearer/JwtBearerService.cs`, `tests/AppEngine.Tools.Tests/SimpleAuthentication/JwtBearerServiceTests.cs`.
+
+**Verifica:** `dotnet build AppEngine.slnx -c Release --no-incremental`: 0 errori, 42 avvisi (stessa baseline di #176, nessuno nuovo nei file toccati); `dotnet test AppEngine.slnx -c Release --no-build`: 0 falliti su 8 progetti (47 in `AppEngine.Tools.Tests`, con i due test di annullamento).
+
+**Note:** la validazione dei token è solo CPU, quindi il token ha effetto solo prima dell'avvio del lavoro.
+
 ## 2026-12-24
 
 ### Decisione sulla v2 registrata in un ADR
