@@ -4,6 +4,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-26
 
+### La sezione ApiDocs è associata a ApiDocsSettings
+
+**Perché:** `ApiDocsSettings` non era associato a nessuna sezione di configurazione: i valori scritti nel file non avevano effetto e il documento OpenAPI usava sempre i predefiniti (issue #201).
+
+**Cosa:** `AddVersioningApi` associa la sezione `ApiDocs` a `ApiDocsSettings` con `services.Configure<ApiDocsSettings>(configuration.GetSection("ApiDocs"))`, lo stesso schema usato per l'autenticazione semplice.
+
+**Dove:** `src/AppEngine.Tools/DependencyInjection/ServiceCollectionExtensions.cs`, `tests/AppEngine.Tools.Tests/Versioning/ApiDocsSettingsBindingTests.cs` (nuovo).
+
+**Verifica:** il test di associazione è fallito prima della correzione (`Expected "Orders API" Actual "API"`) e passa dopo. `dotnet build AppEngine.slnx -c Release --no-incremental`: 0 errori, 42 avvisi (baseline). `AppEngine.Tools.Tests`: 51 superati, 0 falliti.
+
+**Note:** il titolo configurato non compare ancora nel documento quando si usa `AddVersioningApi`, perché il titolo è sovrascritto dal versionamento: è il passo 3 di #201.
+
 ### Valori predefiniti neutri in ApiDocsSettings
 
 **Perché:** i valori predefiniti di `ApiDocsSettings` erano testi di esempio («MinimalApi.Template project», `https://www.yourwebsite.com/api-docs`, licenza MIT) che finivano nel documento OpenAPI di chi non configurava la sezione (issue #192). La licenza MIT, in particolare, descriveva la libreria e non l'API di chi la usa.

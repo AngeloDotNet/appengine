@@ -99,6 +99,9 @@ public static class ServiceCollectionExtensions
                 }
             }
 
+            // Associa le impostazioni della documentazione alla sezione "ApiDocs" della configurazione.
+            services.Configure<ApiDocsSettings>(configuration.GetSection("ApiDocs"));
+
             services.AddApiVersioning(options => options = apiVersionOptions)
                 .AddApiExplorer(options =>
                 {
