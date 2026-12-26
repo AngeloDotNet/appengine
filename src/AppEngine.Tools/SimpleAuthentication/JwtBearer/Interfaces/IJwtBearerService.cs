@@ -22,8 +22,9 @@ public interface IJwtBearerService
     /// </summary>
     /// <param name="token">The token to validate.</param>
     /// <param name="validateLifetime">Whether the expiration of the token is checked.</param>
+    /// <param name="cancellationToken">Token used to cancel the validation before it starts.</param>
     /// <returns>The principal that is described by the token.</returns>
-    Task<ClaimsPrincipal> ValidateTokenAsync(string token, bool validateLifetime = true);
+    Task<ClaimsPrincipal> ValidateTokenAsync(string token, bool validateLifetime = true, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Validates a JWT bearer token without throwing.
@@ -53,9 +54,10 @@ public interface IJwtBearerService
     /// </summary>
     /// <param name="token">The token to refresh.</param>
     /// <param name="absoluteExpiration">The expiration of the new token; the configured expiration time is used when not specified.</param>
+    /// <param name="cancellationToken">Token used to cancel the refresh before it starts.</param>
     /// <returns>The new serialized token.</returns>
-    Task<string> RefreshTokenAsync(string token, DateTime? absoluteExpiration = null)
-        => RefreshTokenAsync(token, true, absoluteExpiration);
+    Task<string> RefreshTokenAsync(string token, DateTime? absoluteExpiration = null, CancellationToken cancellationToken = default)
+        => RefreshTokenAsync(token, true, absoluteExpiration, cancellationToken);
 
     /// <summary>
     /// Issues a new token with the claims of an existing one.
@@ -63,6 +65,7 @@ public interface IJwtBearerService
     /// <param name="token">The token to refresh.</param>
     /// <param name="validateLifetime">Whether the expiration of the existing token is checked.</param>
     /// <param name="absoluteExpiration">The expiration of the new token; the configured expiration time is used when not specified.</param>
+    /// <param name="cancellationToken">Token used to cancel the refresh before it starts.</param>
     /// <returns>The new serialized token.</returns>
-    Task<string> RefreshTokenAsync(string token, bool validateLifetime, DateTime? absoluteExpiration = null);
+    Task<string> RefreshTokenAsync(string token, bool validateLifetime, DateTime? absoluteExpiration = null, CancellationToken cancellationToken = default);
 }
