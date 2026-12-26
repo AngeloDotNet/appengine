@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics.CodeAnalysis;
-using System.Text.RegularExpressions;
 
 namespace AppEngine.Extensions;
 
@@ -78,7 +77,8 @@ public static class StringExtensions
         /// <param name="replacement">The replacement text.</param>
         /// <returns>The string with the replacements applied.</returns>
         public string ReplaceIgnoreCase(string pattern, string replacement)
-            => Regex.Replace(input, Regex.Escape(pattern), replacement, RegexOptions.IgnoreCase);
+            // Un pattern vuoto non sostituisce nulla: string.Replace lancerebbe un'eccezione.
+            => string.IsNullOrEmpty(pattern) ? input : input.Replace(pattern, replacement, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// Converts the first character to upper case.
