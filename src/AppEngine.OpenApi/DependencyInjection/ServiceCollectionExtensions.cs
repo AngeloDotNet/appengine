@@ -65,23 +65,10 @@ public static class ServiceCollectionExtensions
             ArgumentNullException.ThrowIfNull(configuration);
             ArgumentNullException.ThrowIfNull(apiOptionSettings);
 
-            var apiVersionOptions = new ApiVersioningOptions();
-            apiVersionOptions = SetApiVersioningOptions();
-
-            if (apiPolicyOptions != null)
-            {
-                foreach (var policy in apiPolicyOptions)
-                {
-                    apiVersionOptions.Policies.Sunset(policy.MajorVersion)
-                        .Effective(policy.EffectiveDate)
-                        .Link(policy.Link).Title(policy.Title).Type(policy.Type);
-                }
-            }
-
             // Associa le impostazioni della documentazione alla sezione "ApiDocs" della configurazione.
             services.Configure<ApiDocsSettings>(configuration.GetSection("ApiDocs"));
 
-            services.AddApiVersioning(options => options = apiVersionOptions)
+            services.AddApiVersioning(options => ApplyApiVersioningOptions(options, apiPolicyOptions))
                 .AddApiExplorer(options =>
                 {
                     options.GroupNameFormat = "'v'VVV";
@@ -149,14 +136,26 @@ public static class ServiceCollectionExtensions
             return services;
         }
 
-        internal static ApiVersioningOptions SetApiVersioningOptions()
+        /// <summary>
+        /// Applies the URL segment version reader and the versioning policies to the Asp.Versioning options.
+        /// </summary>
+        /// <param name="options">The Asp.Versioning options to configure.</param>
+        /// <param name="apiPolicyOptions">The versioning policies to apply; may be null.</param>
+        internal static void ApplyApiVersioningOptions(ApiVersioningOptions options, List<ApiPoliciesSettings>? apiPolicyOptions)
         {
-            var options = new ApiVersioningOptions
-            {
-                ApiVersionReader = new UrlSegmentApiVersionReader(),
-            };
+            options.ApiVersionReader = new UrlSegmentApiVersionReader();
 
-            return options;
+            if (apiPolicyOptions is null)
+            {
+                return;
+            }
+
+            foreach (var policy in apiPolicyOptions)
+            {
+                options.Policies.Sunset(policy.MajorVersion)
+                    .Effective(policy.EffectiveDate)
+                    .Link(policy.Link).Title(policy.Title).Type(policy.Type);
+            }
         }
     }
 

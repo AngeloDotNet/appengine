@@ -102,6 +102,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 **Note:** rottura: un progetto con impostazioni JWT incomplete non si avvia più, mentre prima falliva alla prima richiesta. I limiti sono in configurazione e i default sono quelli scelti per la v2.
 
+### Il versionamento applica la sua configurazione
+
+**Perché:** `AddApiVersioning(options => options = apiVersionOptions)` riassegnava solo il parametro della lambda, quindi il reader per segmento di URL e le policy di versione non arrivavano mai ad Asp.Versioning (piano, Fase 6, punto 1; sub-issue #129).
+
+**Cosa:** `AddVersioningApi` applica direttamente alle opzioni di `AddApiVersioning` il reader per segmento di URL e le policy di versione tramite `ApplyApiVersioningOptions`; rimosso `SetApiVersioningOptions`, che non era usato altrove.
+
+**Dove:** `src/AppEngine.OpenApi/DependencyInjection/ServiceCollectionExtensions.cs`, `tests/AppEngine.OpenApi.Tests/Versioning/ApiVersioningConfigurationTests.cs` (nuovo).
+
+**Verifica:** i test `ApiVersioningConfigurationTests` passano con la correzione e il test sul query string fallisce con il codice precedente.
+
+**Note:** **Rottura:** le route cambiano per chi dipendeva dal bug. Con il reader per segmento di URL la versione va nel path (`/api/v1/...`) e non più nella query string. Le policy di versione emettono header solo con `ReportApiVersions` attivo, che non è impostato: la scelta è aperta.
+
 ### Rilascio 2.1.0
 
 **Aggiunto:** pacchetto `TinyAppEngine.OpenApi` (`AppEngine.OpenApi`), con documentazione OpenAPI, versionamento, interfacce Scalar e Swagger; in `AppEngine.Tools` restano le autenticazioni `AddSimpleAuthentication` e `AddKeyCloakAuthentication` su `OpenApiOptions`. La sezione `ApiDocs` è ora associata a `ApiDocsSettings`.
