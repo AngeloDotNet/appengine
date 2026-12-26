@@ -11,9 +11,8 @@ Infrastruttura per Web API ASP.NET Core. Fa parte di [AppEngine](https://github.
 - OpenAPI con Scalar o Swagger UI, con trasformatori per intestazioni, risposte, parametri ed esempi.
 - API versioning.
 - Autenticazione JWT Bearer da configurazione e creazione dei token (`IJwtBearerService`).
-- ProblemDetails e gestione predefinita delle eccezioni.
-- Risultati delle operazioni (`Result`, `Result<T>`) convertiti in risposte HTTP.
-- Convertitori JSON, localizzazione e fuso orario del client.
+
+Risultati delle operazioni, convertitori JSON, localizzazione e gestione delle eccezioni sono nei pacchetti [Results](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Results/README.md), [Serialization](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Serialization/README.md), [Localization](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Localization/README.md) ed [Errors](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Errors/README.md).
 
 ## Installazione
 
@@ -28,18 +27,12 @@ dotnet add package TinyAppEngine.Tools
 ```csharp
 using AppEngine.Tools;
 using AppEngine.Tools.DependencyInjection;
-using AppEngine.Tools.OperationResults;
-using AppEngine.Tools.OperationResults.AspNetCore.Http;
 using AppEngine.Tools.Settings;
 using AppEngine.Tools.SimpleAuthentication;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDefaultProblemDetails();
-builder.Services.AddDefaultExceptionHandler();
-builder.Services.AddHttpJsonOptions();
-builder.Services.AddRequestLocalization("it", "en");
-builder.Services.AddOperationResult();
+builder.Services.AddProblemDetails();
 builder.Services.AddSimpleAuthentication(builder.Configuration, "JwtSettings");
 builder.Services.AddVersioningApi(["v1"], builder.Configuration, new OpenApiOptionSettings(), [], new KeyCloakSettings());
 
@@ -47,7 +40,6 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
-app.UseRequestLocalization();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -57,13 +49,12 @@ if (app.Environment.IsDevelopment())
     app.MapToolScalar(new ScalarSettings { Title = "La mia API" });
 }
 
-app.MapGet("/status", (HttpContext http) => http.CreateResponse(Result.Ok()));
-app.MapGet("/missing", (HttpContext http) => Result.Fail(FailureReasons.ItemNotFound).ToResponse(http));
+app.MapGet("/status", () => TypedResults.NoContent());
 
 app.Run();
 ```
 
-In questo esempio `/status` risponde `204`, `/missing` risponde `404` in formato ProblemDetails e, in Development, la documentazione è su `/scalar`.
+In questo esempio `/status` risponde `204` e, in Development, la documentazione è su `/scalar`.
 
 ## Autenticazione JWT
 
@@ -94,8 +85,6 @@ Impostare sempre `Issuers` e `Audiences`: se mancano, emittente e destinatario n
 
 | Componente | Note |
 |---|---|
-| `UtcDateTimeConverter`, `ShortDateConverter`, `TimeSpanTicksConverter`, `StringTrimmingConverter` | Convertitori `System.Text.Json`; `AddHttpJsonOptions()` registra quello UTC |
-| `TimeZoneService`, `ClientTimeProvider` | Fuso orario dall'intestazione `x-time-zone`; vanno registrati a mano nel contenitore DI |
 | `ClaimExtensions` | Lettura tipizzata dei claim |
 | `MapToolSwaggerUI` | Swagger UI, in alternativa a Scalar |
 

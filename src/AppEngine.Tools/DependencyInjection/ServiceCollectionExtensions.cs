@@ -1,9 +1,6 @@
-﻿using System.Text.Encodings.Web;
-using System.Text.Json.Serialization;
-using AppEngine.Tools.Enums;
+﻿using AppEngine.Tools.Enums;
 using AppEngine.Tools.Extensions;
 using AppEngine.Tools.Middleware;
-using AppEngine.Tools.Serialization;
 using AppEngine.Tools.Settings;
 using AppEngine.Tools.Versioning.Transformers;
 using AppEngine.Versioning.Options;
@@ -50,26 +47,6 @@ public static class ServiceCollectionExtensions
 
     extension(IServiceCollection services)
     {
-        /// <summary>
-        /// Configures HTTP JSON options to omit default values during serialization, convert enums to strings, and use
-        /// UTC date time format.
-        /// </summary>
-        /// <returns>The service collection.</returns>
-        public IServiceCollection AddHttpJsonOptions()
-        {
-            services.ConfigureHttpJsonOptions(options =>
-            {
-                options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault;
-
-                options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
-                options.SerializerOptions.Converters.Add(new UtcDateTimeConverter());
-
-                options.SerializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
-            });
-
-            return services;
-        }
-
         /// <summary>
         /// Configures services with a configuration section and returns a bound instance of the configuration object.
         /// </summary>
