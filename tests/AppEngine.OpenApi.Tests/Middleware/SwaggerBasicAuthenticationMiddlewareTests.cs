@@ -7,8 +7,7 @@ using Microsoft.Extensions.Options;
 namespace AppEngine.OpenApi.Tests.Middleware;
 
 /// <summary>
-/// Characterization tests of the current behavior. Tests named "Current_*" document behavior
-/// that is planned to change in Phase 6 of PLAN.md (security priority) and must be updated then.
+/// Test del middleware di autenticazione Basic di Swagger: percorsi protetti, credenziali valide e non valide, header malformati.
 /// </summary>
 public class SwaggerBasicAuthenticationMiddlewareTests
 {
@@ -139,16 +138,46 @@ public class SwaggerBasicAuthenticationMiddlewareTests
         Assert.True(nextCalled());
     }
 
-    [Fact]
-    public async Task Current_MalformedBase64_ThrowsFormatException_InsteadOfReturning401()
+    [Theory]
+    [InlineData("Basic !!!not-base64!!!")]
+    [InlineData("Basic ")]
+    [InlineData("Basic")]
+    [InlineData("Basic a b")]
+    [InlineData("Basic abc")]
+    [InlineData("Basic \u0001")]
+    public async Task MalformedAuthorization_Returns401_NeverThrows(string authorization)
     {
-        // Security finding (PLAN.md, Phase 6 point 5): a malformed header must produce 401, not an unhandled exception (500).
+        // Piano, Fase 6 punto 5: un header malformato produce 401, non un'eccezione (500).
         var (middleware, nextCalled) = Create();
-        var context = CreateContext("/swagger", "Basic !!!not-base64!!!");
+        var context = CreateContext("/swagger", authorization);
 
-        await Assert.ThrowsAsync<FormatException>(() => middleware.InvokeAsync(context));
+        await middleware.InvokeAsync(context);
 
         Assert.False(nextCalled());
+        Assert.Equal(StatusCodes.Status401Unauthorized, context.Response.StatusCode);
+    }
+
+    [Fact]
+    public async Task NonAsciiCredentials_WithMatchingValues_CallsNext()
+    {
+        var (middleware, nextCalled) = Create("amministratore-è", "pässwörd");
+        var context = CreateContext("/swagger", Basic("amministratore-è", "pässwörd"));
+
+        await middleware.InvokeAsync(context);
+
+        Assert.True(nextCalled());
+    }
+
+    [Fact]
+    public async Task EmptyCredentialsAgainstConfigured_Returns401()
+    {
+        var (middleware, nextCalled) = Create();
+        var context = CreateContext("/swagger", "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes(":")));
+
+        await middleware.InvokeAsync(context);
+
+        Assert.False(nextCalled());
+        Assert.Equal(StatusCodes.Status401Unauthorized, context.Response.StatusCode);
     }
 
     [Theory]

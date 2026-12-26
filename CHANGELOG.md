@@ -102,6 +102,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 **Note:** rottura: un progetto con impostazioni JWT incomplete non si avvia più, mentre prima falliva alla prima richiesta. I limiti sono in configurazione e i default sono quelli scelti per la v2.
 
+### Middleware Swagger: header malformati e confronto a tempo costante
+
+**Perché:** con un header `Authorization` malformato (base64 non valido o header non parsabile) il middleware di Swagger lanciava un'eccezione e rispondeva 500; il confronto di user name e password non era a tempo costante (piano, Fase 6 punto 5; sub-issue #130).
+
+**Cosa:** il middleware legge le credenziali senza eccezioni (`AuthenticationHeaderValue.TryParse`, `Convert.TryFromBase64String`) e confronta user name e password con `CryptographicOperations.FixedTimeEquals`, valutando entrambi i confronti. Lo schema `Basic` è riconosciuto senza distinguere maiuscole e minuscole, come da RFC 7235. Un header non valido risponde 401 con la challenge `WWW-Authenticate: Basic`.
+
+**Dove:** `src/AppEngine.OpenApi/Middleware/SwaggerBasicAuthenticationMiddleware.cs`, `tests/AppEngine.OpenApi.Tests/Middleware/SwaggerBasicAuthenticationMiddlewareTests.cs`.
+
+**Verifica:** test su header malformati (base64 non valido, parametro vuoto, un solo segmento, caratteri di controllo), credenziali vuote e non ASCII. Con il codice precedente cinque casi malformati falliscono; con la correzione tutti i test passano.
+
+**Note:** `FixedTimeEquals` restituisce `false` subito se le lunghezze differiscono: la lunghezza di user name e password resta osservabile, come negli altri confronti dell'engine.
+
 ### Il versionamento applica la sua configurazione
 
 **Perché:** `AddApiVersioning(options => options = apiVersionOptions)` riassegnava solo il parametro della lambda, quindi il reader per segmento di URL e le policy di versione non arrivavano mai ad Asp.Versioning (piano, Fase 6, punto 1; sub-issue #129).
