@@ -63,7 +63,7 @@ public static class CollectionExtensions
             foreach (var item in source)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                await action.Invoke(item).ConfigureAwait(false);
+                await action.Invoke(item);
             }
 
             return source;
@@ -82,7 +82,7 @@ public static class CollectionExtensions
             foreach (var item in source)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                result.Add(await selector(item).ConfigureAwait(false));
+                result.Add(await selector(item));
             }
 
             return result;
@@ -134,7 +134,7 @@ public static class CollectionExtensions
     {
         var list = new List<TSource>();
 
-        await foreach (var item in source.WithCancellation(cancellationToken).ConfigureAwait(false))
+        await foreach (var item in source.WithCancellation(cancellationToken))
         {
             list.Add(item);
         }

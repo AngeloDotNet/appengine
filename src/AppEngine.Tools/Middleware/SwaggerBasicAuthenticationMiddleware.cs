@@ -28,7 +28,7 @@ public class SwaggerBasicAuthenticationMiddleware(RequestDelegate next, IOptions
 
         if (!isAuthenticationRequired)
         {
-            await next.Invoke(context).ConfigureAwait(false);
+            await next.Invoke(context);
             return;
         }
 
@@ -46,7 +46,7 @@ public class SwaggerBasicAuthenticationMiddleware(RequestDelegate next, IOptions
             // validate credentials
             if (userName == settings.UserName && password == settings.Password)
             {
-                await next.Invoke(context).ConfigureAwait(false);
+                await next.Invoke(context);
                 return;
             }
         }
