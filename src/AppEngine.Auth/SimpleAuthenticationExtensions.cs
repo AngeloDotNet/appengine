@@ -110,6 +110,8 @@ public static class SimpleAuthenticationExtensions
                 ValidateAudience = settings.Audiences?.Length > 0,
                 ValidAudiences = settings.Audiences,
                 ValidateIssuerSigningKey = true,
+                // Accetta solo l'algoritmo configurato, come JwtBearerService: senza questo, ogni HMAC compatibile con la chiave passa.
+                ValidAlgorithms = [settings.Algorithm],
                 IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(settings.SecurityKey)),
                 RequireExpirationTime = true,
                 ValidateLifetime = true,

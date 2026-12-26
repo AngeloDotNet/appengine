@@ -4,6 +4,16 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-26
 
+### Algoritmo JWT accettato anche sulle richieste HTTP
+
+**Perché:** il servizio `JwtBearerService` accettava solo l'algoritmo configurato, ma il middleware HTTP no: con una chiave HMAC, un token firmato con un altro algoritmo HMAC (HS384, HS512) era accettato sulle richieste protette. Non è sfruttabile con una chiave segreta condivisa, ma è una difesa mancante.
+
+**Cosa:** il middleware imposta `ValidAlgorithms` con l'algoritmo configurato in `JwtBearerSettings.Algorithm`. Un token con un altro algoritmo riceve 401.
+
+**Dove:** `src/AppEngine.Auth/SimpleAuthenticationExtensions.cs`; test in `tests/AppEngine.Auth.Tests/JwtBearerHttpLimitsTests.cs` (il test fallisce senza la correzione, con 200 al posto di 401); `src/AppEngine.Auth/README.md`.
+
+**Verifica:** build Release senza errori; test di tutta la soluzione verdi.
+
 ### Compatibilità, avvisi di sicurezza ed esempi verificati
 
 **Perché:** il README di ogni pacchetto non diceva su quale framework e con quali dipendenze funziona, gli avvisi di sicurezza erano sparsi e non coerenti, e gli esempi non erano mai stati compilati (issue #151).
