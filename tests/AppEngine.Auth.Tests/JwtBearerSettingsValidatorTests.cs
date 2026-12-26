@@ -2,6 +2,7 @@ using AppEngine.Auth.JwtBearer.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 
 namespace AppEngine.Auth.Tests;
 
@@ -68,6 +69,48 @@ public class JwtBearerSettingsValidatorTests
         settings.MaxClaims = claims;
 
         AssertFailed(settings, nameof(JwtBearerSettings.MaxClaims));
+    }
+
+    [Theory]
+    [InlineData(SecurityAlgorithms.HmacSha256, 31, false)]
+    [InlineData(SecurityAlgorithms.HmacSha256, 32, true)]
+    [InlineData(SecurityAlgorithms.HmacSha384, 47, false)]
+    [InlineData(SecurityAlgorithms.HmacSha384, 48, true)]
+    [InlineData(SecurityAlgorithms.HmacSha512, 63, false)]
+    [InlineData(SecurityAlgorithms.HmacSha512, 64, true)]
+    public void Validate_HmacKeyLength_FollowsAlgorithmMinimum(string algorithm, int keyBytes, bool expectedValid)
+    {
+        var settings = new JwtBearerSettings { Algorithm = algorithm, SecurityKey = new string('k', keyBytes) };
+
+        var result = new JwtBearerSettingsValidator().Validate(null, settings);
+
+        Assert.Equal(expectedValid, result.Succeeded);
+    }
+
+    [Fact]
+    public void Validate_ShortHmacKey_MessageDoesNotContainTheKey()
+    {
+        // Una chiave riconoscibile: se finisse nel messaggio, il test lo troverebbe.
+        const string shortKey = "secret-short-key";
+        var settings = new JwtBearerSettings { SecurityKey = shortKey };
+
+        var result = new JwtBearerSettingsValidator().Validate(null, settings);
+
+        Assert.True(result.Failed);
+        Assert.Contains(result.Failures, failure => failure.Contains(nameof(JwtBearerSettings.SecurityKey), StringComparison.Ordinal));
+        Assert.DoesNotContain(result.Failures, failure => failure.Contains(shortKey, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AddSimpleAuthentication_ShortHmacKey_ThrowsOptionsValidationException()
+    {
+        // Una chiave di un byte non deve avviare l'applicazione.
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["JwtSettings:JwtBearer:SecurityKey"] = "a" })
+            .Build();
+        var services = new ServiceCollection();
+
+        Assert.Throws<OptionsValidationException>(() => services.AddSimpleAuthentication(configuration, "JwtSettings"));
     }
 
     [Fact]

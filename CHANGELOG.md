@@ -4,6 +4,16 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-26
 
+### Lunghezza minima della chiave HMAC
+
+**Perché:** la chiave di firma HS256 non aveva una lunghezza minima, quindi una chiave come `a` avviava l'applicazione. Una chiave corta si può indovinare offline da un token già ottenuto. La regola del progetto chiede almeno 256 bit per HS256 (issue #133).
+
+**Cosa:** `JwtBearerSettingsValidator` rifiuta una `SecurityKey` più corta del minimo dell'algoritmo: 32 byte per `HS256`, 48 per `HS384`, 64 per `HS512` (la lunghezza dell'hash, RFC 7518). Il controllo avviene alla registrazione e all'avvio. Il messaggio non riporta il valore della chiave.
+
+**Dove:** `src/AppEngine.Auth/JwtBearer/Settings/JwtBearerSettingsValidator.cs`, README di `AppEngine.Auth`.
+
+**Verifica:** `tests/AppEngine.Auth.Tests/JwtBearerSettingsValidatorTests.cs`: matrice lunghezza e algoritmo ai limiti, messaggio senza chiave, avvio rifiutato con chiave di un byte.
+
 ### Limiti dei token anche sulle richieste HTTP
 
 **Perché:** i limiti di dimensione e di numero di claim valevano solo per le chiamate dirette a `IJwtBearerService`. Le richieste HTTP autenticate passano dal middleware JWT e non li applicavano.

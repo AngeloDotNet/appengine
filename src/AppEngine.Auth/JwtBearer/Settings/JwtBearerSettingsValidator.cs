@@ -1,4 +1,6 @@
+using System.Text;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 
 namespace AppEngine.Auth.JwtBearer.Settings;
 
@@ -54,6 +56,23 @@ public sealed class JwtBearerSettingsValidator : IValidateOptions<JwtBearerSetti
             failures.Add($"{nameof(JwtBearerSettings.MaxClaims)} must be greater than zero.");
         }
 
+        // Una chiave HMAC corta si indovina offline: la lunghezza minima segue l'algoritmo. Il messaggio non riporta mai il valore della chiave.
+        var minimumKeyBytes = MinimumHmacKeyBytes(options.Algorithm);
+
+        if (minimumKeyBytes > 0 && !string.IsNullOrWhiteSpace(options.SecurityKey) && Encoding.UTF8.GetByteCount(options.SecurityKey) < minimumKeyBytes)
+        {
+            failures.Add($"{nameof(JwtBearerSettings.SecurityKey)} must be at least {minimumKeyBytes} bytes for {options.Algorithm}.");
+        }
+
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
+
+    // Lunghezza minima in byte per gli algoritmi HMAC (RFC 7518, sezione 3.2): 32 per HS256 come minimo del progetto, più lunga per HS384 e HS512. Zero per gli altri algoritmi.
+    private static int MinimumHmacKeyBytes(string? algorithm) => algorithm switch
+    {
+        SecurityAlgorithms.HmacSha256 => 32,
+        SecurityAlgorithms.HmacSha384 => 48,
+        SecurityAlgorithms.HmacSha512 => 64,
+        _ => 0,
+    };
 }
