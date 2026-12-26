@@ -90,11 +90,16 @@ public class StringExtensionsTests
         Assert.Equal(expected, input.ReplaceIgnoreCase(pattern, replacement));
 
     [Fact]
-    public void Current_ReplaceIgnoreCase_ReplacementIsInterpretedAsRegexSubstitution()
+    public void ReplaceIgnoreCase_ReplacementIsLiteral_DollarSignsAreNotSubstitutions()
     {
-        // Documents current behavior: the replacement goes through Regex.Replace, so "$&" is the matched text, not a literal.
-        // Switching to string.Replace(..., OrdinalIgnoreCase) (Phase 4) would change this.
-        Assert.Equal("abbc", "abc".ReplaceIgnoreCase("b", "$&$&"));
+        // Il testo sostitutivo è letterale: "$&" non deve essere interpretato come il testo trovato (issue #193).
+        Assert.Equal("a$&$&c", "abc".ReplaceIgnoreCase("b", "$&$&"));
+    }
+
+    [Fact]
+    public void ReplaceIgnoreCase_EmptyPattern_ReturnsInputUnchanged()
+    {
+        Assert.Equal("abc", "abc".ReplaceIgnoreCase("", "x"));
     }
 
     [Fact]
