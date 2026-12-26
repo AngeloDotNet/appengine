@@ -1,6 +1,6 @@
 ﻿using System.Security.Claims;
 
-namespace AppEngine.Tools.SimpleAuthentication.JwtBearer.Interfaces;
+namespace AppEngine.Auth.JwtBearer.Interfaces;
 
 /// <summary>
 /// Creates, validates and refreshes JWT bearer tokens.

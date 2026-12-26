@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 
-namespace AppEngine.Tools.SimpleAuthentication.JwtBearer.Settings;
+namespace AppEngine.Auth.JwtBearer.Settings;
 
 /// <summary>
 /// Settings used to create and validate JWT bearer tokens.
@@ -37,6 +37,14 @@ public class JwtBearerSettings
     /// Gets or sets the tolerance applied when the expiration of a token is checked.
     /// </summary>
     public TimeSpan ClockSkew { get; set; } = TokenValidationParameters.DefaultClockSkew;
+    /// <summary>
+    /// Gets or sets the maximum size, in bytes, of a token accepted for validation.
+    /// </summary>
+    public int MaxTokenSizeBytes { get; set; } = 8192;
+    /// <summary>
+    /// Gets or sets the maximum number of claims accepted in a token.
+    /// </summary>
+    public int MaxClaims { get; set; } = 64;
     /// <summary>
     /// Gets or sets the claim type used for the name of the user.
     /// </summary>

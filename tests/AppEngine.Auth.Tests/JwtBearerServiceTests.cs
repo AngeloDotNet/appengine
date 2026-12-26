@@ -1,15 +1,15 @@
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
-using AppEngine.Tools.SimpleAuthentication.Abstractions;
-using AppEngine.Tools.SimpleAuthentication.JwtBearer;
-using AppEngine.Tools.SimpleAuthentication.JwtBearer.Settings;
+using AppEngine.Auth.Abstractions;
+using AppEngine.Auth.JwtBearer;
+using AppEngine.Auth.JwtBearer.Settings;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
-namespace AppEngine.Tools.Tests.SimpleAuthentication;
+namespace AppEngine.Auth.Tests;
 
 public class JwtBearerServiceTests
 {
@@ -212,6 +212,50 @@ public class JwtBearerServiceTests
         var service = CreateService();
 
         await Assert.ThrowsAsync<SecurityTokenException>(() => service.RefreshTokenAsync("garbage", validateLifetime: true));
+    }
+
+    [Fact]
+    public async Task ValidateToken_LargerThanDefaultSize_IsRejected()
+    {
+        var service = CreateService();
+        var token = await service.CreateTokenAsync("mario", [new Claim("payload", new string('x', 9000))]);
+
+        var exception = await Assert.ThrowsAsync<SecurityTokenException>(() => service.ValidateTokenAsync(token));
+
+        Assert.Contains("size", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ValidateToken_LargerThanConfiguredSize_IsRejected()
+    {
+        var service = CreateService(s => s.MaxTokenSizeBytes = 300);
+        var token = await service.CreateTokenAsync("mario", [new Claim("payload", new string('x', 400))]);
+
+        var exception = await Assert.ThrowsAsync<SecurityTokenException>(() => service.ValidateTokenAsync(token));
+
+        Assert.Contains("size", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ValidateToken_MoreClaimsThanDefault_IsRejected()
+    {
+        var service = CreateService();
+        IList<Claim> claims = [.. Enumerable.Range(0, 70).Select(i => new Claim($"claim-{i}", "value"))];
+        var token = await service.CreateTokenAsync("mario", claims);
+
+        var exception = await Assert.ThrowsAsync<SecurityTokenException>(() => service.ValidateTokenAsync(token));
+
+        Assert.Contains("claims", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ValidateToken_MoreClaimsThanConfigured_IsRejected()
+    {
+        var service = CreateService(s => s.MaxClaims = 5);
+        IList<Claim> claims = [.. Enumerable.Range(0, 10).Select(i => new Claim($"claim-{i}", "value"))];
+        var token = await service.CreateTokenAsync("mario", claims);
+
+        await Assert.ThrowsAsync<SecurityTokenException>(() => service.ValidateTokenAsync(token));
     }
 
     [Fact]

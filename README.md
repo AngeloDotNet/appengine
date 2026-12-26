@@ -14,7 +14,9 @@ I pacchetti sono indipendenti tra loro: si installano solo quelli che servono.
 |---|---|---|
 | `TinyAppEngine` | Estensioni, registrazione degli endpoint, arricchimento dei log Serilog | questa pagina |
 | `TinyAppEngine.EFCore` | Entità base, auditing, soft delete, repository, unit of work, CRUD generico | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore/README.md) |
-| `TinyAppEngine.Tools` | OpenAPI (Scalar, Swagger UI), versioning, JWT | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Tools/README.md) |
+| `TinyAppEngine.OpenApi` | Documento OpenAPI per ogni versione, Scalar, Swagger UI, versioning | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.OpenApi/README.md) |
+| `TinyAppEngine.Tools` | Schemi di sicurezza OpenAPI: autenticazione semplice e Keycloak | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Tools/README.md) |
+| `TinyAppEngine.Auth` | Autenticazione JWT Bearer da configurazione | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth/README.md) |
 | `TinyAppEngine.Serialization` | Convertitori JSON e opzioni HTTP | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Serialization/README.md) |
 | `TinyAppEngine.Localization` | Localizzazione e fuso orario del client | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Localization/README.md) |
 | `TinyAppEngine.Errors` | Gestione delle eccezioni e ProblemDetails | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Errors/README.md) |
@@ -98,6 +100,8 @@ Sono disponibili estensioni per stringhe, date e orari, enum, GUID, collezioni e
 using AppEngine.Logging;
 using Serilog;
 
+var builder = WebApplication.CreateBuilder(args);
+
 builder.Services.AddHttpContextAccessor();
 builder.Host.UseSerilog((context, services, configuration) => configuration
     .Enrich.With(new HttpContextEnricher(services.GetRequiredService<IHttpContextAccessor>()))
@@ -111,14 +115,16 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
 
 ```
 src/
-├── AppEngine/              # TinyAppEngine
-├── AppEngine.EFCore/       # TinyAppEngine.EFCore
-├── AppEngine.Tools/        # TinyAppEngine.Tools
-├── AppEngine.Serialization/ # TinyAppEngine.Serialization
-├── AppEngine.Localization/  # TinyAppEngine.Localization
-├── AppEngine.Errors/        # TinyAppEngine.Errors
-├── AppEngine.Results/       # TinyAppEngine.Results
-└── AppEngine.Validations/   # TinyAppEngine.Validations
+├── AppEngine/                 # TinyAppEngine
+├── AppEngine.Auth/            # TinyAppEngine.Auth
+├── AppEngine.EFCore/          # TinyAppEngine.EFCore
+├── AppEngine.Errors/          # TinyAppEngine.Errors
+├── AppEngine.Localization/    # TinyAppEngine.Localization
+├── AppEngine.OpenApi/         # TinyAppEngine.OpenApi
+├── AppEngine.Results/         # TinyAppEngine.Results
+├── AppEngine.Serialization/   # TinyAppEngine.Serialization
+├── AppEngine.Tools/           # TinyAppEngine.Tools
+└── AppEngine.Validations/     # TinyAppEngine.Validations
 tests/                      # un progetto di test per ogni libreria
 AppEngine.slnx
 Directory.Packages.props    # versioni dei pacchetti NuGet
@@ -135,6 +141,19 @@ dotnet test AppEngine.slnx
 ```
 
 Il branch di integrazione è `develop`; `main` contiene il codice rilasciato. La versione dei pacchetti è calcolata da Nerdbank.GitVersioning. Le modifiche sono registrate nel [CHANGELOG](https://github.com/AngeloDotNet/appengine/blob/main/CHANGELOG.md).
+
+## Compatibilità
+
+- **.NET:** SDK 10.0.400 o successivo, come in `global.json`; nessuna versione preview. I pacchetti puntano a `net10.0` e ASP.NET Core 10.
+- **Dipendenze:** versioni fissate in `Directory.Packages.props`. `OperationResultTools` resta alla 1.x: la 2.x è solo per `net11.0`.
+- **Pacchetti AppEngine:** ogni pacchetto si installa da solo. `TinyAppEngine.Tools` porta con sé `TinyAppEngine.Auth` e `TinyAppEngine.OpenApi`.
+
+## Sicurezza
+
+- Il feed NuGet indicato sopra è HTTP: usarlo solo da reti fidate, come detto nell'avviso.
+- Nessun segreto nel repository: chiavi JWT, password di Swagger UI e stringhe di connessione arrivano da variabili d'ambiente o da User Secrets (dettagli nei README di [Auth](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth/README.md) e [OpenApi](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.OpenApi/README.md)).
+- OpenAPI, Scalar e Swagger UI vanno esposti solo in Development.
+- Nel progetto che li usa, controllare le vulnerabilità dei pacchetti con `dotnet list package --vulnerable --include-transitive`.
 
 ## Licenza
 

@@ -4,6 +4,94 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-26
 
+### Compatibilità, avvisi di sicurezza ed esempi verificati
+
+**Perché:** il README di ogni pacchetto non diceva su quale framework e con quali dipendenze funziona, gli avvisi di sicurezza erano sparsi e non coerenti, e gli esempi non erano mai stati compilati (issue #151).
+
+**Cosa:** ogni pacchetto ha le sezioni `Compatibilità` (framework, dipendenze fissate, pacchetti AppEngine richiesti) e `Sicurezza` (rischi specifici del pacchetto). Gli esempi sono compilati e, dove possibile, avviati. Correzioni: l'esempio di `Auth` era incompleto e il JSON di configurazione non era valido; l'esempio di Swagger UI usava una firma sbagliata e non mostrava la protezione con credenziali; `Localization` dichiarava «rifiutati» i fusi orari non validi, mentre il tempo resta in UTC senza errore.
+
+**Dove:** `README.md` e `src/*/README.md`.
+
+**Verifica:** ogni esempio compilato in un progetto di prova fuori dal repository, con riferimento ai progetti locali, senza warning propri. Avvio con la configurazione del README: con chiave mancante o troppo corta l'avvio si blocca. Richieste HTTP: Swagger UI 200 aperta e 401 con la protezione attiva; `/status` di `Tools` 204; `/missing` 404 e `/duplicate` 409 in `Results`; `/boom` 500 senza messaggio in `Errors`; corpo non valido 422 in `Validations`; `+01:00` e `Mars/Olympus` danno UTC. Versioni di `OperationResultTools` lette dal feed NuGet: la 2.0.5 è `net11.0`, la 1.0.39 è `net8.0`, `net9.0` e `net10.0`. L'esempio di EF Core è compilato ma non avviato.
+
+**Note:** i warning del build sono nei sorgenti delle librerie (baseline noto), non negli esempi.
+
+### Icone e banner distinti per pacchetto
+
+**Perché:** `OpenApi` e `Tools` avevano la stessa icona, `Auth` ne usava una quasi uguale, `Results` e `Validations` usavano simboli poco pertinenti. Mancavano i banner di `Auth` e `OpenApi`, e il banner della radice mostrava otto pacchetti su dieci.
+
+**Cosa:** icone nuove per `Auth` (lucchetto), `OpenApi` (documento), `Results` (bandiera) e `Validations` (lista di controllo). Banner nuovi per `Auth` e `OpenApi`; banner di `Tools`, `Results` e `Validations` aggiornati; banner della radice con dieci pacchetti. Tutti i banner usano lo stesso schema grafico.
+
+**Dove:** `src/*/icon.png`, `docs/images/banner*.png`, `README.md`, `src/AppEngine.Auth/README.md`, `src/AppEngine.OpenApi/README.md`, `src/AppEngine.Tools/README.md`.
+
+**Verifica:** nessun doppione tra le dieci icone (hash); `dotnet pack` di `TinyAppEngine.Auth` include `icon.png` e `README.md`.
+
+**Note:** la sezione JWT del README di `Tools` rimanda a `TinyAppEngine.Auth`; il README della radice elenca `TinyAppEngine.OpenApi` e ha l'albero della struttura completo. L'issue #147 (icona unica per la famiglia) è chiusa: l'icona è una per pacchetto.
+
+### Lunghezza minima della chiave HMAC
+
+**Perché:** la chiave di firma HS256 non aveva una lunghezza minima, quindi una chiave come `a` avviava l'applicazione. Una chiave corta si può indovinare offline da un token già ottenuto. La regola del progetto chiede almeno 256 bit per HS256 (issue #133).
+
+**Cosa:** `JwtBearerSettingsValidator` rifiuta una `SecurityKey` più corta del minimo dell'algoritmo: 32 byte per `HS256`, 48 per `HS384`, 64 per `HS512` (la lunghezza dell'hash, RFC 7518). Il controllo avviene alla registrazione e all'avvio. Il messaggio non riporta il valore della chiave.
+
+**Dove:** `src/AppEngine.Auth/JwtBearer/Settings/JwtBearerSettingsValidator.cs`, README di `AppEngine.Auth`.
+
+**Verifica:** `tests/AppEngine.Auth.Tests/JwtBearerSettingsValidatorTests.cs`: matrice lunghezza e algoritmo ai limiti, messaggio senza chiave, avvio rifiutato con chiave di un byte.
+
+### Limiti dei token anche sulle richieste HTTP
+
+**Perché:** i limiti di dimensione e di numero di claim valevano solo per le chiamate dirette a `IJwtBearerService`. Le richieste HTTP autenticate passano dal middleware JWT e non li applicavano.
+
+**Cosa:** il middleware controlla gli stessi limiti (`MaxTokenSizeBytes`, `MaxClaims`) in `OnMessageReceived`, prima della verifica della firma: un token che li supera riceve `401`. Un token non leggibile passa a validazione, che lo rifiuta come prima.
+
+**Dove:** `src/AppEngine.Auth/SimpleAuthenticationExtensions.cs`.
+
+**Verifica:** `tests/AppEngine.Auth.Tests/JwtBearerHttpLimitsTests.cs`: un token piccolo valido riceve `200`; un token oltre 8192 byte e uno con 70 claim ricevono `401`. I due test di rifiuto falliscono senza la correzione.
+
+### Utente corrente basato sui claim
+
+**Perché:** `ICurrentUserService` esponeva solo il nome utente, quindi chi serve l'identificativo o lo stato di autenticazione doveva leggere `HttpContext` a mano (issue #134).
+
+**Cosa:** `ICurrentUserService` (`AppEngine.EFCore`) aggiunge `UserId`, letto dal claim `sub` o, se manca, da `ClaimTypes.NameIdentifier`, e `IsAuthenticated`. `UserName` non cambia. Chi implementa l'interfaccia a mano deve aggiungere i due membri.
+
+**Dove:** `src/AppEngine.EFCore/Services/CurrentUserService.cs`, `src/AppEngine.EFCore/Services/Interfaces/ICurrentUserService.cs`.
+
+**Verifica:** `tests/AppEngine.EFCore.Tests/Services/CurrentUserServiceTests.cs` copre utente anonimo, assenza di contesto HTTP, precedenza di `sub` su `NameIdentifier` e utente autenticato.
+
+### Test del percorso Keycloak
+
+**Perché:** il percorso Keycloak (`KeyCloakSettings`, schema OAuth2 nella documentazione) non aveva test, e il refactoring di `AppEngine.Auth` doveva lasciarlo invariato (issue #135).
+
+**Cosa:** nessun cambio di comportamento e nessun adattatore nuovo: si aggiungono test sulle impostazioni, che leggono la sezione `Keycloak` e costruiscono gli endpoint OpenID Connect del realm.
+
+**Dove:** `tests/AppEngine.Tools.Tests/Settings/KeyCloakSettingsTests.cs`.
+
+**Verifica:** i test coprono lettura della sezione, URL di autorizzazione e di token, e argomenti nulli.
+
+### Nuovo pacchetto AppEngine.Auth
+
+**Perché:** l'autenticazione JWT Bearer stava in `AppEngine.Tools`, insieme agli schemi OpenAPI. Un progetto che usa solo il JWT non deve portarsi dietro OpenAPI, e viceversa (issue #133).
+
+**Cosa:** nuovo pacchetto `TinyAppEngine.Auth` (`src/AppEngine.Auth`, namespace `AppEngine.Auth.*`) con `JwtBearerService`, `IJwtBearerService`, `JwtBearerSettings`, `ClaimExtensions` e `AddSimpleAuthentication`, spostati da `AppEngine.Tools.SimpleAuthentication`. Il codice non cambia comportamento: `ClockSkew` resta a 5 minuti e `iss` e `aud` restano verificati solo se configurati.
+
+**Dove:** `src/AppEngine.Auth/` (nuovo, con csproj, README, icona e `version.json`), `src/AppEngine.Tools/AppEngine.Tools.csproj` (dipende da Auth e non più da `Microsoft.AspNetCore.Authentication.JwtBearer`), `src/AppEngine.Tools/OpenApi/SimpleAuthentication/AuthenticationDocumentTransformer.cs` (namespace di `JwtBearerSettings`), `tests/AppEngine.Auth.Tests/` (nuovo, con i 23 test JWT spostati da `AppEngine.Tools.Tests`), `AppEngine.slnx`, `README.md`, `src/AppEngine.Tools/README.md`.
+
+**Verifica:** `dotnet build AppEngine.slnx -c Release --no-incremental`: 0 errori, 42 avvisi (baseline). Test: `AppEngine.Auth.Tests` 23 superati, `AppEngine.Tools.Tests` 2 superati, `AppEngine.OpenApi.Tests` 27 superati.
+
+**Note:** rottura voluta: il namespace passa da `AppEngine.Tools.SimpleAuthentication` ad `AppEngine.Auth`, e chi usa il JWT deve aggiungere il pacchetto `TinyAppEngine.Auth`. Il pacchetto `TinyAppEngine.Tools` lo porta comunque come dipendenza, quindi l'installazione esistente continua a compilare dopo il cambio di `using`.
+
+### Validazione e limiti dei token JWT
+
+**Perché:** un token molto grande o con troppi claim consuma risorse durante la validazione, e le impostazioni JWT sbagliate venivano scoperte solo alla prima richiesta, o non venivano scoperte affatto (issue #133).
+
+**Cosa:** `JwtBearerService` rifiuta i token oltre `MaxTokenSizeBytes` (default 8192 byte) e con più di `MaxClaims` claim (default 64), prima della verifica della firma. Le impostazioni JWT si validano con `JwtBearerSettingsValidator` alla registrazione e all'avvio dell'host (`ValidateOnStart`). La chiave di firma si costruisce una sola volta. I due controlli su `Issuers` e `Audiences` usano `Length > 0` al posto di `Any()`, senza cambiare comportamento.
+
+**Dove:** `src/AppEngine.Auth/JwtBearer/JwtBearerService.cs`, `src/AppEngine.Auth/JwtBearer/Settings/JwtBearerSettings.cs`, `src/AppEngine.Auth/JwtBearer/Settings/JwtBearerSettingsValidator.cs` (nuovo), `src/AppEngine.Auth/SimpleAuthenticationExtensions.cs`, `tests/AppEngine.Auth.Tests/JwtBearerServiceTests.cs`, `tests/AppEngine.Auth.Tests/JwtBearerSettingsValidatorTests.cs` (nuovo), `src/AppEngine.Auth/README.md`.
+
+**Verifica:** `dotnet build AppEngine.slnx -c Release --no-incremental`: 0 errori, 40 avvisi (erano 42: i 2 CA1860 di `Issuers`/`Audiences` sono corretti). Test: `AppEngine.Auth.Tests` 38 superati (15 nuovi: token oltre il limite di dimensione, oltre il limite di claim, con i default e con valori configurati; validazione di ogni campo; registrazione con e senza chiave); in totale 368 superati su 10 progetti.
+
+**Note:** rottura: un progetto con impostazioni JWT incomplete non si avvia più, mentre prima falliva alla prima richiesta. I limiti sono in configurazione e i default sono quelli scelti per la v2.
+
 ### Rilascio 2.1.0
 
 **Aggiunto:** pacchetto `TinyAppEngine.OpenApi` (`AppEngine.OpenApi`), con documentazione OpenAPI, versionamento, interfacce Scalar e Swagger; in `AppEngine.Tools` restano le autenticazioni `AddSimpleAuthentication` e `AddKeyCloakAuthentication` su `OpenApiOptions`. La sezione `ApiDocs` è ora associata a `ApiDocsSettings`.

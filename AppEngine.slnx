@@ -17,10 +17,12 @@
     <Project Path="tests/AppEngine.EFCore.Tests/AppEngine.EFCore.Tests.csproj" />
     <Project Path="tests/AppEngine.Tests/AppEngine.Tests.csproj" />
     <Project Path="tests/AppEngine.OpenApi.Tests/AppEngine.OpenApi.Tests.csproj" />
+    <Project Path="tests/AppEngine.Auth.Tests/AppEngine.Auth.Tests.csproj" />
     <Project Path="tests/AppEngine.Tools.Tests/AppEngine.Tools.Tests.csproj" />
     <Project Path="tests/AppEngine.Validations.Tests/AppEngine.Validations.Tests.csproj" />
   </Folder>
   <Project Path="src/AppEngine.EFCore/AppEngine.EFCore.csproj" Id="2c8ddb6d-aa1d-4daa-825f-e447e17a8a19" />
+  <Project Path="src/AppEngine.Auth/AppEngine.Auth.csproj" />
   <Project Path="src/AppEngine.Tools/AppEngine.Tools.csproj" Id="4ac3f771-7d07-48a8-a214-ba39131b6145" />
   <Project Path="src/AppEngine.Validations/AppEngine.Validations.csproj" Id="438ae241-2c89-4560-977d-e412ffe03d68" />
   <Project Path="src/AppEngine/AppEngine.csproj" Id="e88d11a8-0450-4042-ac47-55588ec249ab" />

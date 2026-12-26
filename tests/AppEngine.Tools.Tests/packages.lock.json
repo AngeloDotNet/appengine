@@ -173,6 +173,13 @@
           "xunit.extensibility.core": "[2.9.3]"
         }
       },
+      "TinyAppEngine.Auth": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.16, )",
+          "Microsoft.Bcl.Cryptography": "[10.0.16, )"
+        }
+      },
       "TinyAppEngine.OpenApi": {
         "type": "Project",
         "dependencies": {
@@ -187,8 +194,7 @@
       "TinyAppEngine.Tools": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.16, )",
-          "Microsoft.Bcl.Cryptography": "[10.0.16, )",
+          "TinyAppEngine.Auth": "[1.0.0, )",
           "TinyAppEngine.OpenApi": "[1.0.0, )"
         }
       },
