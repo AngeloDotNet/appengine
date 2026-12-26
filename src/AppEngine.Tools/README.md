@@ -47,11 +47,9 @@ app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
 
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-    app.MapToolScalar(new ScalarSettings { Title = "La mia API" });
-}
+// Il documento segue la chiave OpenApi:Exposure (Development di default, vedi TinyAppEngine.OpenApi).
+app.MapOpenApiExposure();
+app.MapToolScalar(new ScalarSettings { Title = "La mia API" });
 
 app.MapGet("/status", () => TypedResults.NoContent());
 

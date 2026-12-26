@@ -102,6 +102,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 **Note:** rottura: un progetto con impostazioni JWT incomplete non si avvia più, mentre prima falliva alla prima richiesta. I limiti sono in configurazione e i default sono quelli scelti per la v2.
 
+### Esposizione OpenAPI configurabile
+
+**Perché:** l'esposizione del documento OpenAPI si decideva a mano in ogni progetto con `IsDevelopment()`, senza un'opzione per nasconderla del tutto o per proteggerla in produzione (issue #131).
+
+**Cosa:** nuova chiave `OpenApi:Exposure` con valori `None`, `Development` (predefinito) e `Authenticated`, letta da `OpenApiExposureResolver`. `MapOpenApiExposure()` mappa il documento di ogni versione e, con `Authenticated`, richiede la policy di autorizzazione predefinita. `MapDocumentationTool` non mostra più la UI quando il documento non è esposto. Un valore sconosciuto blocca l'avvio.
+
+**Modificato:** con la configurazione predefinita, in produzione la UI (Scalar o Swagger UI) non è più mostrata. Chi la voleva lì imposta `Authenticated`.
+
+**Dove:** `src/AppEngine.OpenApi/` (`Enums/OpenApiExposure.cs`, `Settings/OpenApiExposureResolver.cs`, `DependencyInjection/ServiceCollectionExtensions.cs`), README di `AppEngine.OpenApi` e `AppEngine.Tools`.
+
+**Verifica:** `tests/AppEngine.OpenApi.Tests/Exposure/OpenApiExposureTests.cs`: risoluzione del valore (default, maiuscole, valori sconosciuti), matrice esposizione e ambiente, endpoint reali del documento e della UI Swagger. Suite OpenAPI: 64 test verdi.
+
 ### Warning CS0618 e orario dal TimeProvider nel documento OpenAPI
 
 **Perché:** i transformer usavano API OpenAPI obsolete (`Example`, `AllowEmptyValue`) e `DateTime.Now`, che rendeva l'esempio di orario non deterministico (piano, Fase 6 punti 10 e 13; sub-issue #132).

@@ -30,6 +30,12 @@ public static class ServiceCollectionExtensions
     public static void MapDocumentationTool(AppSettings appSettings, ApiDocumentationTool toolDocumentation, SwaggerSettings swaggerSettings,
         ScalarSettings scalarSettings, WebApplication app)
     {
+        // La UI segue l'esposizione del documento: se il documento non è esposto, non si mostra nemmeno la UI.
+        if (!OpenApiExposureResolver.IsDocumentExposed(OpenApiExposureResolver.Resolve(app.Configuration), app.Environment))
+        {
+            return;
+        }
+
         switch (toolDocumentation)
         {
             case ApiDocumentationTool.SwaggerUI:
@@ -165,6 +171,32 @@ public static class ServiceCollectionExtensions
 
     extension(WebApplication app)
     {
+        /// <summary>
+        /// Maps the OpenAPI document of every API version when the <c>OpenApi:Exposure</c> setting exposes it.
+        /// With <c>Authenticated</c> the document requires the default authorization policy.
+        /// </summary>
+        /// <returns>The web application, to allow chaining.</returns>
+        /// <exception cref="InvalidOperationException">The exposure setting has an unknown value.</exception>
+        public WebApplication MapOpenApiExposure()
+        {
+            var exposure = OpenApiExposureResolver.Resolve(app.Configuration);
+
+            if (!OpenApiExposureResolver.IsDocumentExposed(exposure, app.Environment))
+            {
+                return app;
+            }
+
+            // Un documento per ogni versione dell'API, come registrato in AddVersioningApi.
+            var documentEndpoint = app.MapOpenApi("/openapi/{documentName}.json").WithDocumentPerVersion();
+
+            if (exposure == OpenApiExposure.Authenticated)
+            {
+                documentEndpoint.RequireAuthorization();
+            }
+
+            return app;
+        }
+
         /// <summary>
         /// Configures Swagger UI with API version endpoints from the application settings.
         /// </summary>
