@@ -6,6 +6,7 @@ using AppEngine.Tools.Versioning.Transformers;
 using AppEngine.Versioning.Options;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Scalar.AspNetCore;
@@ -99,6 +100,9 @@ public static class ServiceCollectionExtensions
                 }
             }
 
+            // Associa le impostazioni della documentazione alla sezione "ApiDocs" della configurazione.
+            services.Configure<ApiDocsSettings>(configuration.GetSection("ApiDocs"));
+
             services.AddApiVersioning(options => options = apiVersionOptions)
                 .AddApiExplorer(options =>
                 {
@@ -166,9 +170,11 @@ public static class ServiceCollectionExtensions
                         options.AddTimeExamples();
                     }
 
-                    options.AddDocumentTransformer<DocumentInfoDocumentTransformer>();
                     options.AddOperationTransformer<ApiVersionDeprecatedTransformer>();
                 });
+
+                // Registrato dopo la configurazione: il transformer del versionamento imposta il titolo, quindi deve girare prima di questo.
+                services.PostConfigure<OpenApiOptions>(description, options => options.AddDocumentTransformer<DocumentInfoDocumentTransformer>());
             }
 
             return services;

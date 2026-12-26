@@ -4,6 +4,30 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-26
 
+### La sezione ApiDocs è associata a ApiDocsSettings
+
+**Perché:** `ApiDocsSettings` non era associato a nessuna sezione di configurazione: i valori scritti nel file non avevano effetto e il documento OpenAPI usava sempre i predefiniti (issue #201).
+
+**Cosa:** `AddVersioningApi` associa la sezione `ApiDocs` a `ApiDocsSettings` con `services.Configure<ApiDocsSettings>(configuration.GetSection("ApiDocs"))`, lo stesso schema usato per l'autenticazione semplice.
+
+**Dove:** `src/AppEngine.Tools/DependencyInjection/ServiceCollectionExtensions.cs`, `tests/AppEngine.Tools.Tests/Versioning/ApiDocsSettingsBindingTests.cs` (nuovo).
+
+**Verifica:** il test di associazione è fallito prima della correzione (`Expected "Orders API" Actual "API"`) e passa dopo. `dotnet build AppEngine.slnx -c Release --no-incremental`: 0 errori, 42 avvisi (baseline). `AppEngine.Tools.Tests`: 51 superati, 0 falliti.
+
+**Note:** il titolo configurato non compariva nel documento con `AddVersioningApi`: è corretto nella voce successiva.
+
+### Il titolo configurato resta nel documento OpenAPI con il versionamento
+
+**Perché:** con `AddVersioningApi` il titolo del documento era `<nome applicazione> | v1`, perché il transformer del versionamento (`ApiExplorerTransformer`) gira dopo il nostro e sovrascrive `Info.Title`; il valore di `ApiDocs:TitleInfoApiVersion` non compariva (issue #201).
+
+**Cosa:** il transformer `DocumentInfoDocumentTransformer` viene registrato con `PostConfigure<OpenApiOptions>` invece che nella configurazione del documento, così gira dopo quello del versionamento e l'ultimo titolo è quello configurato. Il resto delle informazioni (versione, descrizione, deprecazione, licenza, link esterno) è prodotto dal nostro transformer come prima.
+
+**Dove:** `src/AppEngine.Tools/DependencyInjection/ServiceCollectionExtensions.cs`, `tests/AppEngine.Tools.Tests/Versioning/ApiDocsSettingsBindingTests.cs` (test `AddVersioningApi_ConfiguredTitle_IsPublishedInOpenApiDocument`).
+
+**Verifica:** il test ha fallito prima della correzione (`Expected "Orders API" Actual "testhost | v1"`) e passa dopo. `dotnet build AppEngine.slnx -c Release --no-incremental`: 0 errori, 42 avvisi (baseline). `dotnet test AppEngine.slnx -c Release --no-build`: 0 falliti; `AppEngine.Tools.Tests` 52 superati.
+
+**Note:** l'ordine dei transformer è quello osservato con questo pacchetto (`Asp.Versioning.OpenApi` 10.2.3); se si aggiorna il pacchetto, il test di titolo lo verifica.
+
 ### Valori predefiniti neutri in ApiDocsSettings
 
 **Perché:** i valori predefiniti di `ApiDocsSettings` erano testi di esempio («MinimalApi.Template project», `https://www.yourwebsite.com/api-docs`, licenza MIT) che finivano nel documento OpenAPI di chi non configurava la sezione (issue #192). La licenza MIT, in particolare, descriveva la libreria e non l'API di chi la usa.
