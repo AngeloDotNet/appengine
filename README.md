@@ -100,6 +100,8 @@ Sono disponibili estensioni per stringhe, date e orari, enum, GUID, collezioni e
 using AppEngine.Logging;
 using Serilog;
 
+var builder = WebApplication.CreateBuilder(args);
+
 builder.Services.AddHttpContextAccessor();
 builder.Host.UseSerilog((context, services, configuration) => configuration
     .Enrich.With(new HttpContextEnricher(services.GetRequiredService<IHttpContextAccessor>()))
@@ -139,6 +141,19 @@ dotnet test AppEngine.slnx
 ```
 
 Il branch di integrazione è `develop`; `main` contiene il codice rilasciato. La versione dei pacchetti è calcolata da Nerdbank.GitVersioning. Le modifiche sono registrate nel [CHANGELOG](https://github.com/AngeloDotNet/appengine/blob/main/CHANGELOG.md).
+
+## Compatibilità
+
+- **.NET:** SDK 10.0.400 o successivo, come in `global.json`; nessuna versione preview. I pacchetti puntano a `net10.0` e ASP.NET Core 10.
+- **Dipendenze:** versioni fissate in `Directory.Packages.props`. `OperationResultTools` resta alla 1.x: la 2.x è solo per `net11.0`.
+- **Pacchetti AppEngine:** ogni pacchetto si installa da solo. `TinyAppEngine.Tools` porta con sé `TinyAppEngine.Auth` e `TinyAppEngine.OpenApi`.
+
+## Sicurezza
+
+- Il feed NuGet indicato sopra è HTTP: usarlo solo da reti fidate, come detto nell'avviso.
+- Nessun segreto nel repository: chiavi JWT, password di Swagger UI e stringhe di connessione arrivano da variabili d'ambiente o da User Secrets (dettagli nei README di [Auth](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth/README.md) e [OpenApi](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.OpenApi/README.md)).
+- OpenAPI, Scalar e Swagger UI vanno esposti solo in Development.
+- Nel progetto che li usa, controllare le vulnerabilità dei pacchetti con `dotnet list package --vulnerable --include-transitive`.
 
 ## Licenza
 

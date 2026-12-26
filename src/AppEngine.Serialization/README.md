@@ -41,6 +41,17 @@ app.Run();
 > [!NOTE]
 > `AddHttpJsonOptions()` imposta `JavaScriptEncoder.UnsafeRelaxedJsonEscaping`: il JSON non va inserito direttamente in una pagina HTML.
 
+## Compatibilità
+
+- **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10; usa `System.Text.Json` del framework.
+- **Dipendenze:** nessuna oltre al framework.
+- **Pacchetti AppEngine:** nessuno.
+
+## Sicurezza
+
+- `AddHttpJsonOptions()` imposta `UnsafeRelaxedJsonEscaping`: il JSON non va inserito in una pagina HTML senza codifica (vedi la nota sopra).
+- I convertitori non sostituiscono la validazione: un valore ben formato va comunque validato, per esempio con `TinyAppEngine.Validations`.
+
 ## Licenza
 
 Distribuito con licenza MIT: vedi [LICENSE](https://github.com/AngeloDotNet/appengine/blob/main/LICENSE).

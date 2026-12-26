@@ -62,6 +62,17 @@ Stato `422` in formato ProblemDetails, con `traceId` ed `errors`. Il formato di 
 
 Il titolo si personalizza con `ValidationErrorTitleMessageFactory`.
 
+## Compatibilità
+
+- **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
+- **Dipendenze:** `FluentValidation` e `FluentValidation.DependencyInjectionExtensions` 12.2.0, fissate in `Directory.Packages.props`.
+- **Pacchetti AppEngine:** nessuno.
+
+## Sicurezza
+
+- `WithValidation<TModel>()` valida solo il corpo della richiesta: parametri di query, di route e intestazioni vanno validati a parte.
+- La validazione non sostituisce l'autorizzazione né i controlli di proprietà dei dati: vanno aggiunti sull'endpoint.
+
 ## Licenza
 
 Distribuito con licenza MIT: vedi [LICENSE](https://github.com/AngeloDotNet/appengine/blob/main/LICENSE).

@@ -22,17 +22,19 @@ dotnet add package TinyAppEngine.Auth
 ## Configurazione
 
 ```json
-"JwtSettings": {
-  "JwtBearer": {
-    "SchemeName": "Bearer",
-    "Algorithm": "HS256",
-    "SecurityKey": "CHANGE-ME-placeholder-not-a-real-key",
-    "Issuers": [ "https://auth.example.test" ],
-    "Audiences": [ "api.example.test" ],
-    "ExpirationTime": "00:15:00",
-    "ClockSkew": "00:05:00",
-    "MaxTokenSizeBytes": 8192,
-    "MaxClaims": 64
+{
+  "JwtSettings": {
+    "JwtBearer": {
+      "SchemeName": "Bearer",
+      "Algorithm": "HS256",
+      "SecurityKey": "CHANGE-ME-placeholder-not-a-real-key",
+      "Issuers": [ "https://auth.example.test" ],
+      "Audiences": [ "api.example.test" ],
+      "ExpirationTime": "00:15:00",
+      "ClockSkew": "00:05:00",
+      "MaxTokenSizeBytes": 8192,
+      "MaxClaims": 64
+    }
   }
 }
 ```
@@ -49,8 +51,21 @@ dotnet add package TinyAppEngine.Auth
 ```csharp
 using AppEngine.Auth;
 
+var builder = WebApplication.CreateBuilder(args);
+
 builder.Services.AddSimpleAuthentication(builder.Configuration, "JwtSettings");
+
+var app = builder.Build();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapGet("/status", () => TypedResults.NoContent()).RequireAuthorization();
+
+app.Run();
 ```
+
+Con questo esempio `/status` risponde `401` senza un token valido.
 
 ## Struttura
 
@@ -61,3 +76,20 @@ builder.Services.AddSimpleAuthentication(builder.Configuration, "JwtSettings");
 | radice | `SimpleAuthenticationExtensions` (registrazione) |
 
 Il pacchetto `TinyAppEngine.Tools` dipende da questo pacchetto per gli schemi di sicurezza di OpenAPI.
+
+## Compatibilità
+
+- **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
+- **Dipendenze:** `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.16 e `Microsoft.Bcl.Cryptography` 10.0.16, versioni fissate in `Directory.Packages.props`.
+- **Pacchetti AppEngine:** nessuno. È usato da `TinyAppEngine.Tools`.
+
+## Sicurezza
+
+- La chiave di firma è un segreto: va in una variabile d'ambiente o nei User Secrets, mai nel repository. Chi la conosce può firmare token accettati dall'applicazione, quindi va sostituita se esposta.
+- L'algoritmo accettato è solo quello configurato: `none` e gli altri algoritmi vengono rifiutati.
+- Un token oltre `MaxTokenSizeBytes` o con più di `MaxClaims` claim viene rifiutato prima della verifica della firma.
+- Una configurazione non valida (chiave mancante o troppo corta, `ClockSkew` negativo, limiti non positivi) blocca l'avvio: l'applicazione non parte con impostazioni deboli.
+
+## Licenza
+
+Distribuito con licenza MIT: vedi [LICENSE](https://github.com/AngeloDotNet/appengine/blob/main/LICENSE).

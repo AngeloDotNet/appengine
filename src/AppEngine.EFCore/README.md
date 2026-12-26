@@ -102,6 +102,20 @@ public sealed class UpdateProductValidator : AbstractValidator<UpdateProductDto>
 - **Paginazione:** `GetPagedAsync` riceve `pageNumber` da 1, ma `PageIndex` nel risultato parte da 0. Non impone un massimo a `pageSize` e l'endpoint CRUD di elenco restituisce tutti i record. Con molti dati conviene un endpoint dedicato e limitato.
 - **Errori di validazione:** la risposta è `422` in formato ProblemDetails.
 
+## Compatibilità
+
+- **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
+- **Dipendenze:** `Microsoft.EntityFrameworkCore` e `Microsoft.EntityFrameworkCore.Relational` 10.0.16 (EF Core 10), `FluentValidation` 12.2.0, `OperationResultTools` 1.0.39. Versioni fissate in `Directory.Packages.props`.
+- **Provider:** va scelto compatibile con EF Core 10.
+- **Pacchetti AppEngine:** nessuno.
+
+## Sicurezza
+
+- Gli endpoint CRUD non impongono autorizzazione né controlli di proprietà. Senza di essi un utente può leggere o modificare le risorse di un altro (IDOR): vanno aggiunti per ogni risorsa.
+- La cancellazione logica nasconde i dati solo se il filtro globale è dichiarato nel `DbContext`.
+- I dati di auditing (chi ha modificato e quando) sono dati personali: vanno conservati e cancellati secondo le regole del progetto.
+- La stringa di connessione spesso contiene credenziali: va in User Secrets o in variabili d'ambiente, mai nel repository.
+
 ## Licenza
 
 Distribuito con licenza MIT: vedi [LICENSE](https://github.com/AngeloDotNet/appengine/blob/main/LICENSE).

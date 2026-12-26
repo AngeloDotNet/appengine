@@ -47,7 +47,37 @@ app.MapGet("/status", () => TypedResults.NoContent());
 app.Run();
 ```
 
-Per Swagger UI si usa `MapToolSwaggerUI` con `SwaggerSettings`.
+Per Swagger UI si usa `MapToolSwaggerUI`, con le impostazioni della sezione `SwaggerSettings`:
+
+```csharp
+using AppEngine.OpenApi.DependencyInjection;
+using AppEngine.OpenApi.Middleware;
+using AppEngine.OpenApi.Settings;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddVersioningApi(["v1"], builder.Configuration, new OpenApiOptionSettings(), []);
+builder.Services.Configure<SwaggerSettings>(builder.Configuration.GetSection("SwaggerSettings"));
+
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    var swaggerSettings = builder.Configuration.GetSection("SwaggerSettings").Get<SwaggerSettings>() ?? new SwaggerSettings();
+
+    if (swaggerSettings.RequireAuthentication)
+    {
+        app.UseMiddleware<SwaggerBasicAuthenticationMiddleware>();
+    }
+
+    app.MapOpenApi("/openapi/{documentName}.json");
+    app.MapToolSwaggerUI(new AppSettings { ApiVersions = ["v1"] }, swaggerSettings);
+}
+
+app.Run();
+```
+
+Con `RequireAuthentication` attivo, Swagger UI chiede utente e password (`UserName` e `Password`) e senza credenziali risponde `401`. Il middleware va registrato prima di `MapToolSwaggerUI`, come sopra.
 
 ## Configurazione
 
@@ -66,6 +96,18 @@ Le personalizzazioni si attivano con `OpenApiOptionSettings`, per esempio `AddAc
 
 > [!IMPORTANT]
 > Esporre il documento OpenAPI, Scalar e Swagger UI solo in Development, come nell'esempio.
+
+## Compatibilità
+
+- **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
+- **Dipendenze:** `Microsoft.AspNetCore.OpenApi` 10.0.16; versioning con `Asp.Versioning.Http` e `Asp.Versioning.OpenApi` 10.2.3 e `Asp.Versioning.Mvc.ApiExplorer` 10.2.1; `Scalar.AspNetCore` 3.6.0; `Swashbuckle.AspNetCore.SwaggerUI` 11.0.1. Versioni fissate in `Directory.Packages.props`.
+- **Pacchetti AppEngine:** nessuno. Lo usa `TinyAppEngine.Tools`.
+
+## Sicurezza
+
+- Il documento OpenAPI, Scalar e Swagger UI vanno mappati solo in Development: in produzione non vanno esposti.
+- Con `RequireAuthentication` la password di Swagger UI va in una variabile d'ambiente (`SwaggerSettings__Password`), mai nel file di configurazione del repository.
+- Con `UseKeyCloakAuth` Swagger UI usa il flusso PKCE per il login.
 
 ## Licenza
 
