@@ -1,50 +1,18 @@
-﻿using AppEngine.Tools.Enums;
+using AppEngine.OpenApi.Settings;
 using AppEngine.Tools.Extensions;
-using AppEngine.Tools.Middleware;
 using AppEngine.Tools.Settings;
-using AppEngine.Tools.Versioning.Transformers;
 using AppEngine.Versioning.Options;
-using Asp.Versioning;
-using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Scalar.AspNetCore;
+using OpenApiDi = AppEngine.OpenApi.DependencyInjection.ServiceCollectionExtensions;
 
 namespace AppEngine.Tools.DependencyInjection;
 
 /// <summary>
-/// Provides extension methods to configure the API documentation, versioning, OpenAPI and localization services.
+/// Provides extension methods to register the configuration helpers and the OpenAPI authentication of the Tools package.
 /// </summary>
 public static class ServiceCollectionExtensions
 {
-    /// <summary>
-    /// Configures and maps the specified API documentation tool to the application pipeline.
-    /// </summary>
-    /// <param name="appSettings">Application configuration settings.</param>
-    /// <param name="toolDocumentation">The documentation tool to configure.</param>
-    /// <param name="swaggerSettings">Configuration settings for Swagger UI.</param>
-    /// <param name="scalarSettings">Configuration settings for Scalar.</param>
-    /// <param name="app">The web application to configure.</param>
-    public static void MapDocumentationTool(AppSettings appSettings, ApiDocumentationTool toolDocumentation, SwaggerSettings swaggerSettings,
-        ScalarSettings scalarSettings, WebApplication app)
-    {
-        switch (toolDocumentation)
-        {
-            case ApiDocumentationTool.SwaggerUI:
-                if (swaggerSettings.RequireAuthentication)
-                {
-                    app.UseMiddleware<SwaggerBasicAuthenticationMiddleware>();
-                }
-
-                app.MapToolSwaggerUI(appSettings, swaggerSettings, true);
-                break;
-
-            case ApiDocumentationTool.Scalar:
-                app.MapToolScalar(scalarSettings);
-                break;
-        }
-    }
-
     extension(IServiceCollection services)
     {
         /// <summary>
@@ -70,7 +38,7 @@ public static class ServiceCollectionExtensions
         }
 
         /// <summary>
-        /// Registers API versioning, the OpenAPI documents of every API version and the OpenAPI customizations selected in the settings.
+        /// Registers API versioning and the OpenAPI documents, describing the simple authentication and the Keycloak authentication when selected in the settings.
         /// </summary>
         /// <param name="apiVersions">The API versions to expose.</param>
         /// <param name="configuration">The application configuration.</param>
@@ -81,188 +49,23 @@ public static class ServiceCollectionExtensions
         public IServiceCollection AddVersioningApi(string[] apiVersions, IConfiguration configuration, OpenApiOptionSettings apiOptionSettings,
             List<ApiPoliciesSettings> apiPolicyOptions, KeyCloakSettings keyCloakSettings)
         {
-            ArgumentNullException.ThrowIfNull(services);
-            ArgumentNullException.ThrowIfNull(apiVersions);
             ArgumentNullException.ThrowIfNull(configuration);
             ArgumentNullException.ThrowIfNull(apiOptionSettings);
 
-            var apiVersionOptions = new ApiVersioningOptions();
-            apiVersionOptions = SetApiVersioningOptions();
-
-            if (apiPolicyOptions != null)
+            return OpenApiDi.AddVersioningApi(services, apiVersions, configuration, apiOptionSettings, apiPolicyOptions, options =>
             {
-                foreach (var policy in apiPolicyOptions)
+                if (apiOptionSettings.AddSimpleAuthentication)
                 {
-                    apiVersionOptions.Policies.Sunset(policy.MajorVersion)
-                        .Effective(policy.EffectiveDate)
-                        .Link(policy.Link).Title(policy.Title).Type(policy.Type);
-                }
-            }
-
-            services.AddApiVersioning(options => options = apiVersionOptions)
-                .AddApiExplorer(options =>
-                {
-                    options.GroupNameFormat = "'v'VVV";
-                    options.SubstituteApiVersionInUrl = true;
-                })
-                // Rif: https://devblogs.microsoft.com/dotnet/api-versioning-in-dotnet-10-applications/?WT.mc_id=DT-MVP-5005050&utm_content=376554164&utm_medium=social&utm_source=linkedin&hss_channel=lcp-18055275#setting-up-api-versioning-with-openapi-for-minimal-apis
-                .AddOpenApi();
-
-            foreach (var description in apiVersions)
-            {
-                services.AddOpenApi(description, options =>
-                {
-                    if (apiOptionSettings.RemoveServerList)
-                    {
-                        // Remove Servers list in OpenAPI.
-                        options.RemoveServerList();
-                    }
-
-                    if (apiOptionSettings.AddSimpleAuthentication)
-                    {
-                        // Enable OpenAPI integration for simple authentication.
-                        options.AddSimpleAuthentication(configuration, apiOptionSettings.SimpleAuthenticationSectionName);
-                    }
-
-                    if (apiOptionSettings.AddKeyCloakAuthentication)
-                    {
-                        // Enable OpenAPI integration for Keycloak authentication.
-                        options.AddKeyCloakAuthentication(keyCloakSettings);
-                    }
-
-                    if (apiOptionSettings.AddAcceptLanguageHeader)
-                    {
-                        // Add Accept-Language header to all endpoints.
-                        options.AddAcceptLanguageHeader();
-                    }
-
-                    if (apiOptionSettings.AddDefaultProblemDetailsResponse)
-                    {
-                        // Add a default (error) response to all endpoints.
-                        options.AddDefaultProblemDetailsResponse();
-                    }
-
-                    if (apiOptionSettings.AddOperationParameters)
-                    {
-                        // Enable OpenAPI integration for custom parameters.
-                        options.AddOperationParameters();
-                    }
-
-                    if (apiOptionSettings.WriteNumberAsString)
-                    {
-                        // Respect the ignored JsonNumberHandling attribute.
-                        options.WriteNumberAsString();
-                    }
-
-                    if (apiOptionSettings.DescribeAllParametersInCamelCase)
-                    {
-                        // Describe all query string parameters in Camel Case.
-                        options.DescribeAllParametersInCamelCase();
-                    }
-
-                    if (apiOptionSettings.AddTimeExamples)
-                    {
-                        // Add time examples for TimeSpan and TimeOnly fields.
-                        options.AddTimeExamples();
-                    }
-
-                    options.AddDocumentTransformer<DocumentInfoDocumentTransformer>();
-                    options.AddOperationTransformer<ApiVersionDeprecatedTransformer>();
-                });
-            }
-
-            return services;
-        }
-
-        internal static ApiVersioningOptions SetApiVersioningOptions()
-        {
-            var options = new ApiVersioningOptions
-            {
-                ApiVersionReader = new UrlSegmentApiVersionReader(),
-            };
-
-            return options;
-        }
-    }
-
-    extension(WebApplication app)
-    {
-        /// <summary>
-        /// Configures Swagger UI with API version endpoints from the application settings.
-        /// </summary>
-        /// <param name="appSettings">The application settings containing API version information.</param>
-        /// <param name="swaggerSettings">The Swagger UI settings, including the Keycloak options.</param>
-        /// <param name="routePrefixSetEmpty">Indicates whether to serve Swagger UI at the application root.</param>
-        /// <returns>The configured WebApplication instance.</returns>
-        public WebApplication MapToolSwaggerUI(AppSettings appSettings, SwaggerSettings swaggerSettings, bool routePrefixSetEmpty = false)
-        {
-            ArgumentNullException.ThrowIfNull(appSettings);
-
-            var routePrefix = routePrefixSetEmpty ? string.Empty : "swagger";
-
-            app.MapSwaggerUI(routePrefix, options =>
-            {
-                var descriptions = app.DescribeApiVersions();
-
-                foreach (var description in descriptions)
-                {
-                    options.SwaggerEndpoint($"/openapi/{description.GroupName}.json", $"{app.Environment.ApplicationName} {description.GroupName}");
+                    // Enable OpenAPI integration for simple authentication.
+                    options.AddSimpleAuthentication(configuration, apiOptionSettings.SimpleAuthenticationSectionName);
                 }
 
-                if (swaggerSettings.UseKeyCloakAuth)
+                if (apiOptionSettings.AddKeyCloakAuthentication)
                 {
-                    options.OAuthClientId(swaggerSettings.KeyCloakClientId);
-                    options.OAuthUsePkce();
+                    // Enable OpenAPI integration for Keycloak authentication.
+                    options.AddKeyCloakAuthentication(keyCloakSettings);
                 }
             });
-
-            return app;
-        }
-
-        /// <summary>
-        /// Maps the Scalar API reference UI to the web application with the specified settings.
-        /// </summary>
-        /// <param name="scalarSettings">The settings to configure the Scalar API reference UI.</param>
-        /// <returns>The <see cref="WebApplication"/> instance for method chaining.</returns>
-        public WebApplication MapToolScalar(ScalarSettings scalarSettings)
-        {
-            ArgumentNullException.ThrowIfNull(scalarSettings);
-
-            app.MapScalarApiReference(options =>
-            {
-                var descriptions = app.DescribeApiVersions();
-                var descriptionsCount = descriptions.Count;
-
-                for (var i = 0; i < descriptionsCount; i++)
-                {
-                    var description = descriptions[i];
-
-                    // In this example, we mark the first API version as the default. Adjust this logic as needed based on your versioning strategy.
-                    var isDefault = false;
-
-                    if (descriptionsCount > 1)
-                    {
-                        isDefault = i == 0;
-                    }
-                    else
-                    {
-                        isDefault = i == descriptions.Count - 1;
-                    }
-
-                    // isDefault is used to mark the default API version in Scalar.
-                    // This decides which version is selected by default when users visit the Scalar UI.
-                    options.AddDocument(description.GroupName, description.GroupName, isDefault: isDefault);
-                }
-
-                options.DarkMode = scalarSettings.DarkMode;
-                options.ShowSidebar = scalarSettings.ShowSidebar;
-                options.ShowDeveloperTools = scalarSettings.ShowDeveloperToolsVisibility;
-                options.Theme = scalarSettings.Theme;
-                options.Title = scalarSettings.Title;
-                options.WithDefaultHttpClient(scalarSettings.Target, scalarSettings.Client);
-            });
-
-            return app;
         }
     }
 }

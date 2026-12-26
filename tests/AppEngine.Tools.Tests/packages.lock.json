@@ -173,17 +173,23 @@
           "xunit.extensibility.core": "[2.9.3]"
         }
       },
-      "TinyAppEngine.Tools": {
+      "TinyAppEngine.OpenApi": {
         "type": "Project",
         "dependencies": {
           "Asp.Versioning.Http": "[10.2.3, )",
           "Asp.Versioning.Mvc.ApiExplorer": "[10.2.1, )",
           "Asp.Versioning.OpenApi": "[10.2.3, )",
-          "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.16, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
-          "Microsoft.Bcl.Cryptography": "[10.0.16, )",
           "Scalar.AspNetCore": "[3.6.0, )",
           "Swashbuckle.AspNetCore.SwaggerUI": "[11.0.1, )"
+        }
+      },
+      "TinyAppEngine.Tools": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.16, )",
+          "Microsoft.Bcl.Cryptography": "[10.0.16, )",
+          "TinyAppEngine.OpenApi": "[1.0.0, )"
         }
       },
       "Asp.Versioning.Http": {

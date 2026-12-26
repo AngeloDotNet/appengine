@@ -1,5 +1,5 @@
 ﻿using System.Net;
-using AppEngine.Tools.OpenApi.Helpers;
+using AppEngine.OpenApi.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Microsoft.AspNetCore.Http;

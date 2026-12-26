@@ -4,6 +4,98 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-26
 
+### Nuovo pacchetto AppEngine.OpenApi
+
+**Perché:** la documentazione OpenAPI, il versionamento delle API e le interfacce Scalar e Swagger stavano in `AppEngine.Tools`, insieme all'autenticazione JWT. Separarli permette di usare la documentazione senza portarsi dietro l'autenticazione, come previsto dalla Fase F del piano (issue #128).
+
+**Cosa:** nuovo pacchetto `TinyAppEngine.OpenApi` (`src/AppEngine.OpenApi`, namespace `AppEngine.OpenApi.*`) con i trasformatori OpenAPI, le impostazioni `ApiDocs`, `OpenApi`, `Scalar` e `Swagger`, il middleware di autenticazione di Swagger, `AddVersioningApi`, `MapDocumentationTool`, `MapToolSwaggerUI` e `MapToolScalar`. In `AppEngine.Tools` restano l'autenticazione JWT, `KeyCloakSettings`, i trasformatori di autenticazione OpenAPI e `ConfigureAndGet`. `AddVersioningApi` di Tools mantiene la firma precedente e passa al pacchetto OpenApi la descrizione dell'autenticazione. Il comportamento e l'ordine dei trasformatori non cambiano.
+
+**Dove:** `src/AppEngine.OpenApi/` (nuovo, con csproj, README, icona e `version.json`), `src/AppEngine.Tools/AppEngine.Tools.csproj` (dipende da OpenApi), `src/AppEngine.Tools/DependencyInjection/ServiceCollectionExtensions.cs`, `src/AppEngine.Tools/Extensions/OpenApiAuthenticationExtensions.cs` (nuovo), `tests/AppEngine.OpenApi.Tests/` (nuovo; spostati i test di versionamento e del middleware Swagger), `AppEngine.slnx`.
+
+**Verifica:** `dotnet build AppEngine.slnx -c Release --no-incremental`: 0 errori, 42 avvisi (baseline). `dotnet test AppEngine.slnx -c Release --no-build`: 0 falliti su 9 progetti; OpenApi 27, Tools 25, altri invariati (353 in totale come prima). `dotnet list package --vulnerable --include-transitive` su `AppEngine.OpenApi` e `AppEngine.Tools`: nessun pacchetto vulnerabile.
+
+**Note:** rottura voluta dei namespace (`AppEngine.Tools.OpenApi`, `AppEngine.Tools.Settings` per le impostazioni OpenAPI, `AppEngine.Tools.Versioning`, `AppEngine.Tools.Middleware`, `AppEngine.Tools.Enums`), come da piano. `OpenApiHelpers` resta interno e visibile solo a Tools (`InternalsVisibleTo`). Il pacchetto `TinyAppEngine.OpenApi` non è ancora pubblicato: il workflow di pubblicazione è nella sub-issue #145 (K2); fino ad allora non si pubblica `TinyAppEngine.Tools`, che ora ne dipende.
+
+### La sezione ApiDocs è associata a ApiDocsSettings
+
+**Perché:** `ApiDocsSettings` non era associato a nessuna sezione di configurazione: i valori scritti nel file non avevano effetto e il documento OpenAPI usava sempre i predefiniti (issue #201).
+
+**Cosa:** `AddVersioningApi` associa la sezione `ApiDocs` a `ApiDocsSettings` con `services.Configure<ApiDocsSettings>(configuration.GetSection("ApiDocs"))`, lo stesso schema usato per l'autenticazione semplice.
+
+**Dove:** `src/AppEngine.Tools/DependencyInjection/ServiceCollectionExtensions.cs`, `tests/AppEngine.Tools.Tests/Versioning/ApiDocsSettingsBindingTests.cs` (nuovo).
+
+**Verifica:** il test di associazione è fallito prima della correzione (`Expected "Orders API" Actual "API"`) e passa dopo. `dotnet build AppEngine.slnx -c Release --no-incremental`: 0 errori, 42 avvisi (baseline). `AppEngine.Tools.Tests`: 51 superati, 0 falliti.
+
+**Note:** il titolo configurato non compariva nel documento con `AddVersioningApi`: è corretto nella voce successiva.
+
+### Il titolo configurato resta nel documento OpenAPI con il versionamento
+
+**Perché:** con `AddVersioningApi` il titolo del documento era `<nome applicazione> | v1`, perché il transformer del versionamento (`ApiExplorerTransformer`) gira dopo il nostro e sovrascrive `Info.Title`; il valore di `ApiDocs:TitleInfoApiVersion` non compariva (issue #201).
+
+**Cosa:** il transformer `DocumentInfoDocumentTransformer` viene registrato con `PostConfigure<OpenApiOptions>` invece che nella configurazione del documento, così gira dopo quello del versionamento e l'ultimo titolo è quello configurato. Il resto delle informazioni (versione, descrizione, deprecazione, licenza, link esterno) è prodotto dal nostro transformer come prima.
+
+**Dove:** `src/AppEngine.Tools/DependencyInjection/ServiceCollectionExtensions.cs`, `tests/AppEngine.Tools.Tests/Versioning/ApiDocsSettingsBindingTests.cs` (test `AddVersioningApi_ConfiguredTitle_IsPublishedInOpenApiDocument`).
+
+**Verifica:** il test ha fallito prima della correzione (`Expected "Orders API" Actual "testhost | v1"`) e passa dopo. `dotnet build AppEngine.slnx -c Release --no-incremental`: 0 errori, 42 avvisi (baseline). `dotnet test AppEngine.slnx -c Release --no-build`: 0 falliti; `AppEngine.Tools.Tests` 52 superati.
+
+**Note:** l'ordine dei transformer è quello osservato con questo pacchetto (`Asp.Versioning.OpenApi` 10.2.3); se si aggiorna il pacchetto, il test di titolo lo verifica.
+
+### Valori predefiniti neutri in ApiDocsSettings
+
+**Perché:** i valori predefiniti di `ApiDocsSettings` erano testi di esempio («MinimalApi.Template project», `https://www.yourwebsite.com/api-docs`, licenza MIT) che finivano nel documento OpenAPI di chi non configurava la sezione (issue #192). La licenza MIT, in particolare, descriveva la libreria e non l'API di chi la usa.
+
+**Cosa:** il titolo predefinito è `API`; descrizione, testo del link esterno, link esterno e licenza sono vuoti e non vengono pubblicati finché non si configurano. Con la descrizione vuota il campo `info.description` è omesso. **Rottura (comportamento):** chi si aspettava la licenza MIT o il link di default deve configurarli; `ExternalDocsUri` e `LicenseUri` sono ora `Uri?`.
+
+**Dove:** `src/AppEngine.Tools/Settings/ApiDocsSettings.cs`, `src/AppEngine.Tools/Versioning/Transformers/DocumentInfoDocumentTransformer.cs`, `tests/AppEngine.Tools.Tests/Versioning/DocumentInfoDocumentTransformerTests.cs` (nuovo), `tests/AppEngine.Tools.Tests/AppEngine.Tools.Tests.csproj` (`InterceptorsNamespaces`, come in `AppEngine.Tests`).
+
+**Verifica:** il test sui valori predefiniti è fallito prima della correzione (`Actual: "Route Versioning Web API"`) e passa dopo. `dotnet build AppEngine.slnx -c Release --no-incremental`: 0 errori, 42 avvisi (baseline di #176, nessuno nuovo). `dotnet test AppEngine.slnx -c Release --no-build`: 0 falliti su 8 progetti (`AppEngine.Tools.Tests` 50).
+
+**Note:** la sezione `ApiDocs` non è associata alla configurazione in nessun punto del codice: un valore nel file di configurazione non ha effetto. Il problema è in #201. Con la registrazione completa di `AddVersioningApi` il titolo del documento risulta `<nome applicazione> | v1` (comportamento del versionamento, da verificare in #201): il test usa un provider di versioni fisso per isolare il transformer.
+
+### ReplaceIgnoreCase tratta il testo sostitutivo come letterale
+
+**Perché:** `ReplaceIgnoreCase` escapava il pattern ma passava il sostitutivo a `Regex.Replace`, che interpretava `$&`, `$1` e simili: `"abc".ReplaceIgnoreCase("b", "$&$&")` dava `abbc` invece di `a$&$&c` (issue #193).
+
+**Cosa:** la sostituzione usa `string.Replace` con `StringComparison.OrdinalIgnoreCase`, senza regex. Un pattern vuoto restituisce la stringa invariata (con `string.Replace` sarebbe un'eccezione; con la regex precedente inseriva il sostitutivo tra ogni carattere). Il test che fissava il comportamento errato è stato riscritto sull'esito atteso.
+
+**Dove:** `src/AppEngine/Extensions/StringExtensions.cs`, `src/AppEngine.Tools/Extensions/StringExtensions.cs` (stessa correzione nelle due copie), `tests/AppEngine.Tests/Extensions/StringExtensionsTests.cs`, `tests/AppEngine.Tools.Tests/Extensions/StringExtensionsTests.cs` (nuovo).
+
+**Verifica:** il test del sostitutivo letterale è fallito prima della correzione (`Actual: "abbc"`) e passa dopo. `dotnet build AppEngine.slnx -c Release --no-incremental`: 0 errori, 42 avvisi (baseline di #176, nessuno nei metodi toccati). `dotnet test AppEngine.slnx -c Release --no-build`: 0 falliti su 8 progetti (`AppEngine.Tests` 119, `AppEngine.Tools.Tests` 48).
+
+**Note:** la copia in `AppEngine.Tools` non ha test precedenti; ne ha uno nuovo che copre il caso del bug.
+
+### CancellationToken in JwtBearerService
+
+**Perché:** `ValidateTokenAsync` e `RefreshTokenAsync` erano gli unici metodi pubblici asincroni senza `CancellationToken`, in contrasto con la regola di propagarlo (issue #127).
+
+**Cosa:** aggiunto `CancellationToken cancellationToken = default` come ultimo parametro di `ValidateTokenAsync` e di `RefreshTokenAsync` (interfaccia e implementazione). La validazione controlla l'annullamento prima di iniziare. **Rottura:** chi ha compilato contro la versione precedente va ricompilato, perché la firma dei due metodi è cambiata; il codice sorgente che non passa il token resta compatibile.
+
+**Dove:** `src/AppEngine.Tools/SimpleAuthentication/JwtBearer/Interfaces/IJwtBearerService.cs`, `src/AppEngine.Tools/SimpleAuthentication/JwtBearer/JwtBearerService.cs`, `tests/AppEngine.Tools.Tests/SimpleAuthentication/JwtBearerServiceTests.cs`.
+
+**Verifica:** `dotnet build AppEngine.slnx -c Release --no-incremental`: 0 errori, 42 avvisi (stessa baseline di #176, nessuno nuovo nei file toccati); `dotnet test AppEngine.slnx -c Release --no-build`: 0 falliti su 8 progetti (47 in `AppEngine.Tools.Tests`, con i due test di annullamento).
+
+**Note:** la validazione dei token è solo CPU, quindi il token ha effetto solo prima dell'avvio del lavoro.
+
+### Rimozione di ConfigureAwait(false) dalle librerie
+
+**Perché:** il progetto è ASP.NET Core, dove il contesto di sincronizzazione non esiste; l'uso in cinque punti era l'unico caso nel codice ed era incoerente con il resto (issue #127).
+
+**Cosa:** rimossi i cinque `ConfigureAwait(false)`: tre in `ForEachAsync`, `SelectAsync` e `ToListAsync` di `CollectionExtensions`, due nel middleware `SwaggerBasicAuthenticationMiddleware`. Nessun cambio di comportamento.
+
+**Dove:** `src/AppEngine/Extensions/CollectionExtensions.cs`, `src/AppEngine.Tools/Middleware/SwaggerBasicAuthenticationMiddleware.cs`.
+
+**Verifica:** `dotnet build AppEngine.slnx -c Release`: 0 errori, 42 avvisi (stessa baseline di #176, nessuno nei file toccati); `dotnet test AppEngine.slnx -c Release --no-build`: 0 falliti su 8 progetti (118 + 76 + 45 + 29 + 21 + 16 + 18 + 16 superati).
+
+### Test di mappatura HTTP completati in AppEngine.Results
+
+**Perché:** la mappatura dei motivi di errore della vecchia copia interna non era coperta per 406, 408, 415 e 503, e i due casi di errore tecnico (database e rete) non erano distinti.
+
+**Cosa:** la teoria `Mapping` copre tutti i motivi con il loro stato e la chiave di traduzione; nessun comportamento cambiato.
+
+**Dove:** `tests/AppEngine.Results.Tests/ApiResultExtensionsTests.cs`.
+
+**Verifica:** `dotnet test` su `AppEngine.Results.Tests`: 24 superati, 0 falliti.
+
 ### Rilascio 2.0.0
 
 **Aggiunto:** pacchetti `AppEngine.Results`, `AppEngine.Errors`, `AppEngine.Localization` e `AppEngine.Serialization`, ciascuno con test, workflow di pubblicazione e README.
