@@ -10,7 +10,7 @@ Componenti per l'accesso ai dati con Entity Framework Core nelle Web API ASP.NET
 
 - Entità base: `BaseEntity<TKey>`, `BaseAuditable<TKey>`, `BaseSoftDelete<TKey>`.
 - Interceptor per l'auditing (chi e quando) e per la cancellazione logica.
-- Repository generico, con risultati paginati (`PagedResult<T>`), e unit of work opzionale.
+- Repository generico, con risultati paginati (`PaginatedList<T>` di `OperationResultTools`), e unit of work opzionale.
 - Endpoint CRUD generici per minimal API, con validazione FluentValidation.
 - `ApplyMigrations<TDbContext>()` per applicare le migrazioni all'avvio.
 
@@ -99,7 +99,7 @@ public sealed class UpdateProductValidator : AbstractValidator<UpdateProductDto>
 - **Cancellazione logica:** la libreria imposta `IsDeleted`, ma non filtra le letture. Il filtro globale (`HasQueryFilter`) va dichiarato nel `DbContext`, come nell'esempio.
 - **Interceptor:** agiscono su `SaveChangesAsync`, non su `SaveChanges` sincrono.
 - **Salvataggio:** i metodi asincroni del repository (`AddAsync`, `UpdateAsync`, `DeleteAsync`, ecc.) salvano subito; quelli sincroni no.
-- **Paginazione:** `GetPagedAsync` non impone un massimo a `pageSize` e l'endpoint CRUD di elenco restituisce tutti i record. Con molti dati conviene un endpoint dedicato e limitato.
+- **Paginazione:** `GetPagedAsync` riceve `pageNumber` da 1, ma `PageIndex` nel risultato parte da 0. Non impone un massimo a `pageSize` e l'endpoint CRUD di elenco restituisce tutti i record. Con molti dati conviene un endpoint dedicato e limitato.
 - **Errori di validazione:** la risposta è `422` in formato ProblemDetails.
 
 ## Licenza

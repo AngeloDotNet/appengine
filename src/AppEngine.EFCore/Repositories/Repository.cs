@@ -1,6 +1,6 @@
-﻿using AppEngine.EFCore.Common;
-using AppEngine.EFCore.Repositories.Interfaces;
+﻿using AppEngine.EFCore.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using OperationResults;
 
 namespace AppEngine.EFCore.Repositories;
 
@@ -29,7 +29,7 @@ public class Repository<TEntity, TKey, TDbContext>(TDbContext dbContext) : IRepo
         => await DbSet.AsNoTracking().ToListAsync(cancellationToken);
 
     /// <inheritdoc />
-    public virtual async Task<PagedResult<TEntity>> GetPagedAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    public virtual async Task<PaginatedList<TEntity>> GetPagedAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(pageNumber, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
@@ -41,13 +41,8 @@ public class Repository<TEntity, TKey, TDbContext>(TDbContext dbContext) : IRepo
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 
-        return new PagedResult<TEntity>
-        {
-            Items = items,
-            PageNumber = pageNumber,
-            PageSize = pageSize,
-            TotalCount = totalCount
-        };
+        // PaginatedList conta le pagine da zero
+        return new PaginatedList<TEntity>(items, totalCount, pageNumber - 1, pageSize);
     }
 
     /// <inheritdoc />

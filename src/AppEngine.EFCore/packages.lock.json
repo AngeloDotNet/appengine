@@ -33,6 +33,12 @@
         "resolved": "3.10.94",
         "contentHash": "sn6gFIx6bwFj3Me0XGmek3gLZi/MZC8C4tRLwslXGeBcXcVxvFpZyDrQA93G8TiYgxTS7J7triKB7hj5wXzSxA=="
       },
+      "OperationResultTools": {
+        "type": "Direct",
+        "requested": "[1.0.39, 1.0.39]",
+        "resolved": "1.0.39",
+        "contentHash": "Dh6dpXQwNH9fqbhXtMn4hlTJ2O3wNCbULuKT4NrfAZZP2gYaXCG0CpRbcPicHDDDfh0pNgSrKOFJGZSooNlC/w=="
+      },
       "Microsoft.EntityFrameworkCore.Abstractions": {
         "type": "Transitive",
         "resolved": "10.0.16",

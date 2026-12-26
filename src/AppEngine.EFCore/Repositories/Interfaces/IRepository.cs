@@ -1,4 +1,4 @@
-﻿using AppEngine.EFCore.Common;
+﻿using OperationResults;
 
 namespace AppEngine.EFCore.Repositories.Interfaces;
 
@@ -26,8 +26,8 @@ public interface IRepository<TEntity, TKey> where TEntity : class
     /// <param name="pageNumber">The one-based page number.</param>
     /// <param name="pageSize">The number of items in a page.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
-    /// <returns>The requested page with its paging metadata.</returns>
-    Task<PagedResult<TEntity>> GetPagedAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default);
+    /// <returns>The requested page with its paging metadata; <c>PageIndex</c> is zero-based.</returns>
+    Task<PaginatedList<TEntity>> GetPagedAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default);
     /// <summary>
     /// Determines whether an entity with the given identifier exists.
     /// </summary>

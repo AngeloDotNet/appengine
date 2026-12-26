@@ -177,7 +177,8 @@
         "dependencies": {
           "FluentValidation": "[12.2.0, )",
           "Microsoft.EntityFrameworkCore": "[10.0.16, )",
-          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )"
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
+          "OperationResultTools": "[1.0.39, 1.0.39]"
         }
       },
       "FluentValidation": {
@@ -204,6 +205,12 @@
         "dependencies": {
           "Microsoft.EntityFrameworkCore": "10.0.16"
         }
+      },
+      "OperationResultTools": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.39, 1.0.39]",
+        "resolved": "1.0.39",
+        "contentHash": "Dh6dpXQwNH9fqbhXtMn4hlTJ2O3wNCbULuKT4NrfAZZP2gYaXCG0CpRbcPicHDDDfh0pNgSrKOFJGZSooNlC/w=="
       }
     }
   }
