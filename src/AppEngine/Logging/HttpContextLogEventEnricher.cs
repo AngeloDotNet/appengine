@@ -4,8 +4,16 @@ using Serilog.Events;
 
 namespace AppEngine.Logging;
 
+/// <summary>
+/// Serilog enricher that adds the level number, an HTTP request flag and, when available, the user name and user agent to every log event.
+/// </summary>
 public class HttpContextEnricher(IHttpContextAccessor httpContextAccessor) : ILogEventEnricher
 {
+    /// <summary>
+    /// Adds the level number, the HTTP flag and, when available, the user name and user agent to the log event.
+    /// </summary>
+    /// <param name="logEvent">The log event to enrich.</param>
+    /// <param name="propertyFactory">Factory used to create the event properties.</param>
     public void Enrich(LogEvent logEvent, ILogEventPropertyFactory propertyFactory)
     {
         var httpContext = httpContextAccessor.HttpContext;

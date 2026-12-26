@@ -4,8 +4,12 @@ using Microsoft.OpenApi;
 
 namespace AppEngine.Tools.OpenApi;
 
+/// <summary>
+/// OpenAPI operation transformer that describes the query string parameters in camel case.
+/// </summary>
 public class CamelCaseQueryParametersOperationTransformer : IOpenApiOperationTransformer
 {
+    /// <inheritdoc />
     public Task TransformAsync(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
         // Ensures that query parameters are camel-cased in the OpenAPI document.

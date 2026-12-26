@@ -59,16 +59,11 @@ public class DateExtensionsTests
     }
 
     [Fact]
-    public void Current_DateTimeOffset_ToTimeOnly_IgnoresZoneParameter()
+    public void DateTimeOffset_ToTimeOnly_ConvertsToTheGivenZone()
     {
-        // Documents current behavior (bug): the zone is converted but the result is built from the original value.
-        // A correct implementation would return 19:00 for Tokyo.
         var value = new DateTimeOffset(2025, 3, 4, 10, 0, 0, TimeSpan.Zero);
 
-        var result = value.ToTimeOnly(Tokyo);
-
-        Assert.Equal(new TimeOnly(10, 0), result);
-        Assert.NotEqual(new TimeOnly(19, 0), result);
+        Assert.Equal(new TimeOnly(19, 0), value.ToTimeOnly(Tokyo));
     }
 }
 

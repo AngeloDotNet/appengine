@@ -9,11 +9,18 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace AppEngine.Tools.SimpleAuthentication.JwtBearer;
 
+/// <summary>
+/// Default implementation of <see cref="IJwtBearerService"/>, based on the configured <see cref="JwtBearerSettings"/>.
+/// </summary>
 public class JwtBearerService(IOptions<JwtBearerSettings> jwtBearerSettingsOptions) : IJwtBearerService
 {
+    /// <summary>
+    /// Gets the settings used to create and validate tokens.
+    /// </summary>
     protected JwtBearerSettings JwtBearerSettings { get; } = jwtBearerSettingsOptions?.Value
         ?? throw new ArgumentNullException(nameof(jwtBearerSettingsOptions));
 
+    /// <inheritdoc />
     public virtual Task<string> CreateTokenAsync(string userName, IList<Claim>? claims = null, string? issuer = null, string? audience = null,
         DateTime? absoluteExpiration = null)
     {
@@ -45,6 +52,7 @@ public class JwtBearerService(IOptions<JwtBearerSettings> jwtBearerSettingsOptio
         return Task.FromResult(token);
     }
 
+    /// <inheritdoc />
     public virtual async Task<ClaimsPrincipal> ValidateTokenAsync(string token, bool validateLifetime = true)
     {
         var tokenHandler = new JsonWebTokenHandler();
@@ -81,6 +89,7 @@ public class JwtBearerService(IOptions<JwtBearerSettings> jwtBearerSettingsOptio
         return principal;
     }
 
+    /// <inheritdoc />
     public virtual async Task<string> RefreshTokenAsync(string token, bool validateLifetime, DateTime? absoluteExpiration = null)
     {
         var principal = await ValidateTokenAsync(token, validateLifetime);

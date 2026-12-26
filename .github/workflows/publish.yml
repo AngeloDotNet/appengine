@@ -33,8 +33,11 @@ jobs:
         dotnet-version: ${{ env.NET_VERSION }}
         dotnet-quality: 'ga'
 
+    - name: Restore in locked mode
+      run: dotnet restore --locked-mode
+
     - name: Build with dotnet
-      run: dotnet build --configuration Release
+      run: dotnet build --configuration Release --no-restore
       
     - name: Run unit tests
       run: dotnet test --configuration Release --no-build

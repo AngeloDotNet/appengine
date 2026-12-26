@@ -1,108 +1,96 @@
-﻿# AppEngine Tools
+﻿![AppEngine.Tools](https://raw.githubusercontent.com/AngeloDotNet/appengine/main/docs/images/banner-tools.png)
 
-## 🏷️ Introduction
+# TinyAppEngine.Tools
 
-AppEngine Tools is a lightweight development engine for .NET web applications, designed to simplify and provide essential tools for developing web apps. It offers a collection of utilities, extensions, and validation mechanisms to streamline the development process and enhance productivity.
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
 
-## 📁 Project Structure
+Infrastruttura per Web API ASP.NET Core. Fa parte di [AppEngine](https://github.com/AngeloDotNet/appengine).
 
-```
-AppEngine/
-├── .github/                                    # GitHub configuration files
-│   ├── instructions/                           # Instructions for contributing and using the project
-│   └── workflows/                              # GitHub Actions workflows for CI/CD
-│
-├── src/
-│   ├── TinyAppEngine.Tools/                    # Command-line tools and utilities
-│   │   ├──  DependencyInjection/               # Dependency injection related classes and utilities
-│   │   ├──  ExceptionHandlers/                 # Custom exception handlers and related classes
-│   │   ├──  Extensions/                        # Extension methods specific to the tools
-│   │   ├──  OpenApi/                           # OpenAPI related utilities and classes
-│   │   │    ├── Filters/                       # OpenAPI filters and related classes
-│   │   │    ├── Helpers/                       # OpenAPI helper classes and utilities
-│   │   │    ├── Options/                       # OpenAPI options and configuration classes
-│   │   │    └── SimpleAuthentication/          # OpenAPI extensions and utilities for simple authentication
-│   │   │
-│   │   ├──  OperationResult/                   # Classes related to operation results and responses
-│   │   │    └── AspNetCore.Http/               # Operation result classes specific to ASP.NET Core HTTP responses
-│   │   │
-│   │   ├──  Serialization/                     # Serialization utilities and classes
-│   │   ├──  SimpleAuthentication/              # Simple authentication utilities and classes
-│   │   │    ├── Abstractions/                  # Abstractions and interfaces for authentication
-│   │   │    └── JWTBearer/                     # JWT Bearer authentication related classes and utilities
-│   │   │
-│   │   └──  TimeZoneService/                   # Time zone related utilities and services
-│   │        └── Interfaces/                    # Interfaces for time zone services
-│   │   
-│   └── Directory.Build.props                   # Shared MSBuild properties
-│
-├── .editorconfig                               # Code style and formatting rules
-├── .gitignore                                  # Git ignore file
-├── LICENSE                                     # License information
-├── README.md                                   # Project documentation
-└── AppEngine.slnx                              # Solution file for the entire project
-```
+## Funzionalità
 
-## 🛠️ Installation
+- OpenAPI con Scalar o Swagger UI, con trasformatori per intestazioni, risposte, parametri ed esempi.
+- API versioning.
+- Autenticazione JWT Bearer da configurazione e creazione dei token (`IJwtBearerService`).
 
-### Prerequisites
+Risultati delle operazioni, convertitori JSON, localizzazione e gestione delle eccezioni sono nei pacchetti [Results](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Results/README.md), [Serialization](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Serialization/README.md), [Localization](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Localization/README.md) ed [Errors](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Errors/README.md).
 
-- .NET 10.0 SDK (latest version)
+## Installazione
 
-### Setup
-
-The libraries are available on [Baget](http://nuget.aepserver.it), just search for _TinyAppEngine.Tools_ in the Package Manager GUI or run the following command in the .NET CLI:
+Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è nel [README principale](https://github.com/AngeloDotNet/appengine#installazione).
 
 ```shell
 dotnet add package TinyAppEngine.Tools
 ```
 
-> [!NOTE]
-> It is necessary to configure nuget.config in order to be able to install nuget packages from Baget without problems, below is an example of configuration
+## Uso
 
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<configuration>
-    <packageSources>
-        <add key="Baget" value="http://nuget.aepserver.it/v3/index.json" allowInsecureConnections="true" />
-    </packageSources>
+```csharp
+using AppEngine.Tools;
+using AppEngine.Tools.DependencyInjection;
+using AppEngine.Tools.Settings;
+using AppEngine.Tools.SimpleAuthentication;
 
-    <!-- Opzionale: limitare quali pacchetti vengono risolti da quale sorgente -->
-    <packageSourceMapping>
-        <packageSource key="nuget.org">
-            <package pattern="*" />
-        </packageSource>
-        <packageSource key="Baget">
-            <package pattern="TinyAppEngine*" /><!-- Tutti i pacchetti che iniziano con TinyAppEngine -->
-        </packageSource>
-    </packageSourceMapping>
+var builder = WebApplication.CreateBuilder(args);
 
-    <activePackageSource>
-        <add key="All" value="(Aggregate source)" />
-    </activePackageSource>
+builder.Services.AddProblemDetails();
+builder.Services.AddSimpleAuthentication(builder.Configuration, "JwtSettings");
+builder.Services.AddVersioningApi(["v1"], builder.Configuration, new OpenApiOptionSettings(), [], new KeyCloakSettings());
 
-    <config>
-        <!-- esempio: personalizzare la cartella dei pacchetti (opzionale) -->
-        <!-- <add key="globalPackagesFolder" value="%USERPROFILE%\.nuget\packages" /> -->
-    </config>
-</configuration>
+var app = builder.Build();
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseAuthentication();
+app.UseAuthorization();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapToolScalar(new ScalarSettings { Title = "La mia API" });
+}
+
+app.MapGet("/status", () => TypedResults.NoContent());
+
+app.Run();
 ```
 
-## 📜 License
+In questo esempio `/status` risponde `204` e, in Development, la documentazione è su `/scalar`.
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+## Autenticazione JWT
 
-<!--
-## ⭐ Give a Star
+La configurazione si legge dalla sottosezione `JwtBearer` della sezione indicata:
 
-Don't forget that if you find this project helpful, please give it a ⭐ on GitHub to show your support and help others discover it.
+```json
+{
+  "JwtSettings": {
+    "DefaultScheme": "Bearer",
+    "JwtBearer": {
+      "Issuers": [ "https://issuer.example" ],
+      "Audiences": [ "my-api" ],
+      "ExpirationTime": "01:00:00"
+    }
+  }
+}
+```
 
-## 🤝 Contributing
+La chiave di firma non va in `appsettings.json`: in sviluppo si usano gli User Secrets, in produzione le variabili d'ambiente.
 
-The project is constantly evolving. Contributions are always welcome. Feel free to report issues and submit pull requests to the repository, following the steps below:
+```shell
+dotnet user-secrets set "JwtSettings:JwtBearer:SecurityKey" "<chiave casuale di almeno 32 byte>"
+```
 
-1. Fork the repository
-2. Create a feature branch (starting from the develop branch)
-3. Make your changes
-4. Submit a pull requests (targeting develop)
--->
+Impostare sempre `Issuers` e `Audiences`: se mancano, emittente e destinatario non vengono controllati.
+
+## Altri componenti
+
+| Componente | Note |
+|---|---|
+| `ClaimExtensions` | Lettura tipizzata dei claim |
+| `MapToolSwaggerUI` | Swagger UI, in alternativa a Scalar |
+
+> [!IMPORTANT]
+> Esporre OpenAPI, Scalar e Swagger UI solo in Development, come nell'esempio.
+
+## Licenza
+
+Distribuito con licenza MIT: vedi [LICENSE](https://github.com/AngeloDotNet/appengine/blob/main/LICENSE).

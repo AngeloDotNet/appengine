@@ -74,7 +74,7 @@ public static class GenericCrudEndpoints
 
             return Results.Created($"{routePrefix}/{idSelector(entity)}", toReadDto(entity));
         })
-        .AddEndpointFilter<ValidatorFilter<TCreateDto>>().ProducesValidationProblem()
+        .AddEndpointFilter<ValidatorFilter<TCreateDto>>().ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
         .WithName($"{validationGroupName}_Create")
         .WithDescription($"Creates a new {entityName} entity.")
         .WithSummary($"Creates a new {entityName} entity.");
@@ -94,7 +94,7 @@ public static class GenericCrudEndpoints
 
             return Results.NoContent();
         })
-        .AddEndpointFilter<ValidatorFilter<TUpdateDto>>().ProducesValidationProblem()
+        .AddEndpointFilter<ValidatorFilter<TUpdateDto>>().ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
         .WithName($"{validationGroupName}_Update")
         .WithDescription($"Updates an existing {entityName} entity.")
         .WithSummary($"Updates an existing {entityName} entity.");

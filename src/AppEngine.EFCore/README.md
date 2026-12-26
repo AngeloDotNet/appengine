@@ -1,54 +1,107 @@
-# AppEngine EFCore
+![AppEngine.EFCore](https://raw.githubusercontent.com/AngeloDotNet/appengine/main/docs/images/banner-efcore.png)
 
-## 🏷️ Introduction
+# TinyAppEngine.EFCore
 
-AppEngine EFCore is a lightweight development engine for .NET web applications, designed to simplify and provide essential tools for developing web apps. It offers a collection of utilities, extensions, and validation mechanisms to streamline the development process and enhance productivity.
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
 
-## 🛠️ Installation
+Componenti per l'accesso ai dati con Entity Framework Core nelle Web API ASP.NET Core. Fa parte di [AppEngine](https://github.com/AngeloDotNet/appengine).
 
-### Prerequisites
+## Funzionalità
 
-- .NET 10.0 SDK (latest version)
+- Entità base: `BaseEntity<TKey>`, `BaseAuditable<TKey>`, `BaseSoftDelete<TKey>`.
+- Interceptor per l'auditing (chi e quando) e per la cancellazione logica.
+- Repository generico, con risultati paginati (`PaginatedList<T>` di `OperationResultTools`), e unit of work opzionale.
+- Endpoint CRUD generici per minimal API, con validazione FluentValidation.
+- `ApplyMigrations<TDbContext>()` per applicare le migrazioni all'avvio.
 
-### Setup
+## Installazione
 
-The libraries are available on [Baget](http://nuget.aepserver.it), just search for _TinyAppEngine.EFCore_ in the Package Manager GUI or run the following command in the .NET CLI:
+Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è nel [README principale](https://github.com/AngeloDotNet/appengine#installazione).
 
 ```shell
 dotnet add package TinyAppEngine.EFCore
 ```
 
-> [!NOTE]
-> It is necessary to configure nuget.config in order to be able to install nuget packages from Baget without problems, below is an example of configuration
+Il provider del database (SQL Server, PostgreSQL, SQLite, ecc.) si aggiunge a parte.
 
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<configuration>
-    <packageSources>
-        <add key="Baget" value="http://nuget.aepserver.it/v3/index.json" allowInsecureConnections="true" />
-    </packageSources>
+## Uso
 
-    <!-- Opzionale: limitare quali pacchetti vengono risolti da quale sorgente -->
-    <packageSourceMapping>
-        <packageSource key="nuget.org">
-            <package pattern="*" />
-        </packageSource>
-        <packageSource key="Baget">
-            <package pattern="TinyAppEngine*" /><!-- Tutti i pacchetti che iniziano con TinyAppEngine -->
-        </packageSource>
-    </packageSourceMapping>
+```csharp
+using AppEngine.EFCore.DependencyInjection;
+using AppEngine.EFCore.Endpoints;
+using AppEngine.EFCore.Entities;
+using AppEngine.EFCore.Interceptors;
+using FluentValidation;
+using Microsoft.EntityFrameworkCore;
 
-    <activePackageSource>
-        <add key="All" value="(Aggregate source)" />
-    </activePackageSource>
+var builder = WebApplication.CreateBuilder(args);
 
-    <config>
-        <!-- esempio: personalizzare la cartella dei pacchetti (opzionale) -->
-        <!-- <add key="globalPackagesFolder" value="%USERPROFILE%\.nuget\packages" /> -->
-    </config>
-</configuration>
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddAuthentication().AddBearerToken(); // o il proprio schema
+builder.Services.AddAuthorization();
+
+builder.Services.AddInterceptors();
+builder.Services.AddDbContext<AppDbContext>((services, options) => options
+    .UseSqlite(builder.Configuration.GetConnectionString("Default"))
+    .AddInterceptors(
+        services.GetRequiredService<AuditSaveChangesInterceptor>(),
+        services.GetRequiredService<SoftDeleteInterceptor>()));
+
+builder.Services.AddPersistence<Product, Guid, AppDbContext>(); // AddPersistenceUoW registra anche IUnitOfWork
+builder.Services.AddScoped<IValidator<CreateProductDto>, CreateProductValidator>();
+builder.Services.AddScoped<IValidator<UpdateProductDto>, UpdateProductValidator>();
+
+var app = builder.Build();
+
+app.MapCrudEndpoints<Product, Guid, ProductDto, CreateProductDto, UpdateProductDto>(
+        routePrefix: "/api/products",
+        tags: "Products",
+        validationGroupName: "Products",
+        idSelector: product => product.Id,
+        toReadDto: product => new ProductDto(product.Id, product.Name),
+        toEntityFromCreate: dto => new Product { Name = dto.Name },
+        applyUpdate: (product, dto) => product.Name = dto.Name)
+    .RequireAuthorization();
+
+app.Run();
+
+public sealed class Product : BaseSoftDelete<Guid>
+{
+    public string Name { get; set; } = string.Empty;
+}
+
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+{
+    public DbSet<Product> Products => Set<Product>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+        => modelBuilder.Entity<Product>().HasQueryFilter(product => !product.IsDeleted);
+}
+
+public sealed record ProductDto(Guid Id, string Name);
+public sealed record CreateProductDto(string Name);
+public sealed record UpdateProductDto(string Name);
+
+public sealed class CreateProductValidator : AbstractValidator<CreateProductDto>
+{
+    public CreateProductValidator() => RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
+}
+
+public sealed class UpdateProductValidator : AbstractValidator<UpdateProductDto>
+{
+    public UpdateProductValidator() => RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
+}
 ```
 
-## 📜 License
+## Da sapere
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+- **Autorizzazione:** gli endpoint CRUD non la impongono. Va aggiunta sul gruppo restituito (`RequireAuthorization()`), insieme ai controlli di proprietà sui dati.
+- **Cancellazione logica:** la libreria imposta `IsDeleted`, ma non filtra le letture. Il filtro globale (`HasQueryFilter`) va dichiarato nel `DbContext`, come nell'esempio.
+- **Interceptor:** agiscono su `SaveChangesAsync`, non su `SaveChanges` sincrono.
+- **Salvataggio:** i metodi asincroni del repository (`AddAsync`, `UpdateAsync`, `DeleteAsync`, ecc.) salvano subito; quelli sincroni no.
+- **Paginazione:** `GetPagedAsync` riceve `pageNumber` da 1, ma `PageIndex` nel risultato parte da 0. Non impone un massimo a `pageSize` e l'endpoint CRUD di elenco restituisce tutti i record. Con molti dati conviene un endpoint dedicato e limitato.
+- **Errori di validazione:** la risposta è `422` in formato ProblemDetails.
+
+## Licenza
+
+Distribuito con licenza MIT: vedi [LICENSE](https://github.com/AngeloDotNet/appengine/blob/main/LICENSE).

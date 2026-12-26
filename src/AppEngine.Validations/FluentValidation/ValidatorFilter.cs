@@ -26,7 +26,7 @@ internal sealed class ValidatorFilter<TModel>(IValidator<TModel> validator, IOpt
 
         var errors = validationResult.ToDictionary();
 
-        var result = TypedResults.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, //statusCode: StatusCodes.Status400BadRequest,
+        var result = TypedResults.Problem(statusCode: StatusCodes.Status422UnprocessableEntity,
             instance: context.HttpContext.Request.Path,
             title: validationOptions.ValidationErrorTitleMessageFactory?.Invoke(context, errors) ?? "One or more validation errors occurred",
             extensions: new Dictionary<string, object?>(StringComparer.Ordinal)

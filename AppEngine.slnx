@@ -3,13 +3,17 @@
     <File Path=".editorconfig" />
     <File Path=".gitignore" />
     <File Path="CLAUDE.md" />
-    <File Path="LibraryTools.png" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
     <File Path="LICENSE" />
-    <File Path="PLAN.md" />
     <File Path="README.md" />
     <File Path="src/Directory.Build.props" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/AppEngine.Results.Tests/AppEngine.Results.Tests.csproj" />
+    <Project Path="tests/AppEngine.Serialization.Tests/AppEngine.Serialization.Tests.csproj" />
+    <Project Path="tests/AppEngine.Localization.Tests/AppEngine.Localization.Tests.csproj" />
+    <Project Path="tests/AppEngine.Errors.Tests/AppEngine.Errors.Tests.csproj" />
     <Project Path="tests/AppEngine.EFCore.Tests/AppEngine.EFCore.Tests.csproj" />
     <Project Path="tests/AppEngine.Tests/AppEngine.Tests.csproj" />
     <Project Path="tests/AppEngine.Tools.Tests/AppEngine.Tools.Tests.csproj" />
@@ -19,4 +23,8 @@
   <Project Path="src/AppEngine.Tools/AppEngine.Tools.csproj" Id="4ac3f771-7d07-48a8-a214-ba39131b6145" />
   <Project Path="src/AppEngine.Validations/AppEngine.Validations.csproj" Id="438ae241-2c89-4560-977d-e412ffe03d68" />
   <Project Path="src/AppEngine/AppEngine.csproj" Id="e88d11a8-0450-4042-ac47-55588ec249ab" />
+  <Project Path="src/AppEngine.Serialization/AppEngine.Serialization.csproj" />
+  <Project Path="src/AppEngine.Localization/AppEngine.Localization.csproj" />
+  <Project Path="src/AppEngine.Errors/AppEngine.Errors.csproj" />
+  <Project Path="src/AppEngine.Results/AppEngine.Results.csproj" />
 </Solution>
