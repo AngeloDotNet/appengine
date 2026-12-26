@@ -1,4 +1,6 @@
-﻿# TinyAppEngine.OpenApi
+﻿![AppEngine.OpenApi](https://raw.githubusercontent.com/AngeloDotNet/appengine/main/docs/images/banner-openapi.png)
+
+# TinyAppEngine.OpenApi
 
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
 
@@ -12,7 +14,7 @@ Documentazione OpenAPI per Web API ASP.NET Core: un documento per ogni versione 
 - Titolo, versione e informazioni di contatto configurabili nella sezione `ApiDocs`.
 - Protezione con credenziali base per Swagger UI.
 
-L'autenticazione (JWT e Keycloak) nel documento OpenAPI sta nel pacchetto [Tools](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Tools/README.md).
+Gli schemi di autenticazione (semplice e Keycloak) nel documento OpenAPI stanno nel pacchetto [Tools](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Tools/README.md). Il JWT Bearer sta nel pacchetto [Auth](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth/README.md).
 
 ## Installazione
 

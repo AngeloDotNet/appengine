@@ -1,6 +1,10 @@
+![AppEngine.Auth](https://raw.githubusercontent.com/AngeloDotNet/appengine/main/docs/images/banner-auth.png)
+
 # TinyAppEngine.Auth
 
-Autenticazione JWT Bearer per ASP.NET Core, configurata da `appsettings.json`: creazione, validazione e rinnovo dei token.
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
+
+Autenticazione JWT Bearer per ASP.NET Core, configurata da `appsettings.json`: creazione, validazione e rinnovo dei token. Fa parte di [AppEngine](https://github.com/AngeloDotNet/appengine).
 
 ## Cosa fa
 

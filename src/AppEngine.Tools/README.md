@@ -4,14 +4,18 @@
 
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
 
-Autenticazione per Web API ASP.NET Core. Fa parte di [AppEngine](https://github.com/AngeloDotNet/appengine).
+Schemi di sicurezza per il documento OpenAPI di Web API ASP.NET Core: autenticazione semplice e Keycloak. Fa parte di [AppEngine](https://github.com/AngeloDotNet/appengine).
 
 ## Funzionalità
 
-- Autenticazione JWT Bearer: dalla versione 2.0 sta nel pacchetto [TinyAppEngine.Auth](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth/README.md).
-- Schemi di sicurezza nel documento OpenAPI: autenticazione semplice e Keycloak.
+- Schema di autenticazione semplice nel documento OpenAPI (`AddSimpleAuthentication` su `OpenApiOptions`).
+- Schema OAuth2 di Keycloak nel documento OpenAPI (`AddKeyCloakAuthentication` su `OpenApiOptions`).
 
-La documentazione OpenAPI, Scalar, Swagger UI e il versionamento sono nel pacchetto [OpenApi](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.OpenApi/README.md). Risultati delle operazioni, convertitori JSON, localizzazione e gestione delle eccezioni sono nei pacchetti [Results](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Results/README.md), [Serialization](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Serialization/README.md), [Localization](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Localization/README.md) ed [Errors](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Errors/README.md).
+I pacchetti correlati:
+
+- Il JWT Bearer (configurazione, validazione e token) sta in [TinyAppEngine.Auth](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth/README.md).
+- Documento OpenAPI, Scalar, Swagger UI e versionamento stanno in [TinyAppEngine.OpenApi](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.OpenApi/README.md).
+- Risultati, convertitori JSON, localizzazione ed eccezioni stanno nei pacchetti [Results](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Results/README.md), [Serialization](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Serialization/README.md), [Localization](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Localization/README.md) ed [Errors](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Errors/README.md).
 
 ## Installazione
 
@@ -54,39 +58,18 @@ app.MapGet("/status", () => TypedResults.NoContent());
 app.Run();
 ```
 
-In questo esempio `/status` risponde `204`. `AddVersioningApi` con `KeyCloakSettings` aggiunge al documento OpenAPI gli schemi di autenticazione: il resto della configurazione OpenAPI è descritto nel [README di OpenApi](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.OpenApi/README.md).
+In questo esempio `/status` risponde `204`. `AddVersioningApi` con `OpenApiOptionSettings` e `KeyCloakSettings` aggiunge al documento OpenAPI gli schemi di autenticazione scelti: il resto della configurazione OpenAPI è descritto nel [README di OpenApi](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.OpenApi/README.md).
 
-## Autenticazione JWT
+## Schemi di autenticazione
 
-La configurazione si legge dalla sottosezione `JwtBearer` della sezione indicata:
+Lo schema si attiva da `OpenApiOptionSettings`:
 
-```json
-{
-  "JwtSettings": {
-    "DefaultScheme": "Bearer",
-    "JwtBearer": {
-      "Issuers": [ "https://issuer.example" ],
-      "Audiences": [ "my-api" ],
-      "ExpirationTime": "01:00:00"
-    }
-  }
-}
-```
-
-La chiave di firma non va in `appsettings.json`: in sviluppo si usano gli User Secrets, in produzione le variabili d'ambiente.
-
-```shell
-dotnet user-secrets set "JwtSettings:JwtBearer:SecurityKey" "<chiave casuale di almeno 32 byte>"
-```
-
-Impostare sempre `Issuers` e `Audiences`: se mancano, emittente e destinatario non vengono controllati.
-
-## Altri componenti
-
-| Componente | Note |
+| Impostazione | Effetto |
 |---|---|
-| `AddSimpleAuthentication` su `OpenApiOptions` | Schema di autenticazione semplice nel documento OpenAPI |
-| `AddKeyCloakAuthentication` su `OpenApiOptions` | Schema OAuth2 di Keycloak nel documento OpenAPI |
+| `AddSimpleAuthentication` | Aggiunge lo schema di autenticazione semplice, letto dalla sezione `SimpleAuthenticationSectionName` (default `JwtSettings`) |
+| `AddKeyCloakAuthentication` | Aggiunge lo schema OAuth2 di Keycloak, con i valori di `KeyCloakSettings` |
+
+Lo schema descrive il documento: non valida i token. La validazione è in [TinyAppEngine.Auth](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth/README.md).
 
 > [!IMPORTANT]
 > Esporre OpenAPI, Scalar e Swagger UI solo in Development, come nell'esempio.

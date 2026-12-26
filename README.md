@@ -14,7 +14,8 @@ I pacchetti sono indipendenti tra loro: si installano solo quelli che servono.
 |---|---|---|
 | `TinyAppEngine` | Estensioni, registrazione degli endpoint, arricchimento dei log Serilog | questa pagina |
 | `TinyAppEngine.EFCore` | Entità base, auditing, soft delete, repository, unit of work, CRUD generico | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore/README.md) |
-| `TinyAppEngine.Tools` | OpenAPI (Scalar, Swagger UI), versioning, schemi di sicurezza OpenAPI | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Tools/README.md) |
+| `TinyAppEngine.OpenApi` | Documento OpenAPI per ogni versione, Scalar, Swagger UI, versioning | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.OpenApi/README.md) |
+| `TinyAppEngine.Tools` | Schemi di sicurezza OpenAPI: autenticazione semplice e Keycloak | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Tools/README.md) |
 | `TinyAppEngine.Auth` | Autenticazione JWT Bearer da configurazione | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth/README.md) |
 | `TinyAppEngine.Serialization` | Convertitori JSON e opzioni HTTP | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Serialization/README.md) |
 | `TinyAppEngine.Localization` | Localizzazione e fuso orario del client | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Localization/README.md) |
@@ -112,15 +113,16 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
 
 ```
 src/
-├── AppEngine/              # TinyAppEngine
-├── AppEngine.EFCore/       # TinyAppEngine.EFCore
-├── AppEngine.Auth/          # TinyAppEngine.Auth
-├── AppEngine.Tools/        # TinyAppEngine.Tools
-├── AppEngine.Serialization/ # TinyAppEngine.Serialization
-├── AppEngine.Localization/  # TinyAppEngine.Localization
-├── AppEngine.Errors/        # TinyAppEngine.Errors
-├── AppEngine.Results/       # TinyAppEngine.Results
-└── AppEngine.Validations/   # TinyAppEngine.Validations
+├── AppEngine/                 # TinyAppEngine
+├── AppEngine.Auth/            # TinyAppEngine.Auth
+├── AppEngine.EFCore/          # TinyAppEngine.EFCore
+├── AppEngine.Errors/          # TinyAppEngine.Errors
+├── AppEngine.Localization/    # TinyAppEngine.Localization
+├── AppEngine.OpenApi/         # TinyAppEngine.OpenApi
+├── AppEngine.Results/         # TinyAppEngine.Results
+├── AppEngine.Serialization/   # TinyAppEngine.Serialization
+├── AppEngine.Tools/           # TinyAppEngine.Tools
+└── AppEngine.Validations/     # TinyAppEngine.Validations
 tests/                      # un progetto di test per ogni libreria
 AppEngine.slnx
 Directory.Packages.props    # versioni dei pacchetti NuGet
