@@ -49,5 +49,6 @@ jobs:
           EDITORCONFIG_FILE_NAME: '.editorconfig'
           VALIDATE_ALL_CODEBASE: false
           VALIDATE_CSHARP: true
-          DEFAULT_BRANCH: main
+          # Sulle pull request si confronta con il branch di destinazione; negli altri casi con main
+          DEFAULT_BRANCH: ${{ github.base_ref || 'main' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

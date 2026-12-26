@@ -4,7 +4,7 @@
 
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
 
-Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso comune, registrazione automatica degli endpoint minimal API, accesso ai dati con Entity Framework Core, infrastruttura per OpenAPI e autenticazione, validazione delle richieste.
+Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso comune, registrazione automatica degli endpoint minimal API, accesso ai dati con Entity Framework Core, infrastruttura per OpenAPI e autenticazione, serializzazione JSON, localizzazione, gestione delle eccezioni, validazione delle richieste.
 
 ## Pacchetti
 
@@ -14,7 +14,11 @@ I pacchetti sono indipendenti tra loro: si installano solo quelli che servono.
 |---|---|---|
 | `TinyAppEngine` | Estensioni, registrazione degli endpoint, arricchimento dei log Serilog | questa pagina |
 | `TinyAppEngine.EFCore` | Entità base, auditing, soft delete, repository, unit of work, CRUD generico | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore/README.md) |
-| `TinyAppEngine.Tools` | OpenAPI (Scalar, Swagger UI), versioning, JWT, ProblemDetails, risultati delle operazioni | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Tools/README.md) |
+| `TinyAppEngine.Tools` | OpenAPI (Scalar, Swagger UI), versioning, JWT | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Tools/README.md) |
+| `TinyAppEngine.Serialization` | Convertitori JSON e opzioni HTTP | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Serialization/README.md) |
+| `TinyAppEngine.Localization` | Localizzazione e fuso orario del client | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Localization/README.md) |
+| `TinyAppEngine.Errors` | Gestione delle eccezioni e ProblemDetails | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Errors/README.md) |
+| `TinyAppEngine.Results` | Risultati delle operazioni e ProblemDetails con chiavi di traduzione | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Results/README.md) |
 | `TinyAppEngine.Validations` | Validazione delle richieste con FluentValidation | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Validations/README.md) |
 
 ## Installazione
@@ -110,7 +114,11 @@ src/
 ├── AppEngine/              # TinyAppEngine
 ├── AppEngine.EFCore/       # TinyAppEngine.EFCore
 ├── AppEngine.Tools/        # TinyAppEngine.Tools
-└── AppEngine.Validations/  # TinyAppEngine.Validations
+├── AppEngine.Serialization/ # TinyAppEngine.Serialization
+├── AppEngine.Localization/  # TinyAppEngine.Localization
+├── AppEngine.Errors/        # TinyAppEngine.Errors
+├── AppEngine.Results/       # TinyAppEngine.Results
+└── AppEngine.Validations/   # TinyAppEngine.Validations
 tests/                      # un progetto di test per ogni libreria
 AppEngine.slnx
 Directory.Packages.props    # versioni dei pacchetti NuGet

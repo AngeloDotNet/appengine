@@ -36,7 +36,7 @@ Con la sincronizzazione attiva per il progetto (`"sincronizzazione": true` nella
 - Privilegiare la semplicità ogni volta che è possibile
 
 ## Scelte di progetto (engine v2)
-- **Piano corrente:** issue padre #101 su GitHub, con le sub-issue come passi (`PIANO_ENGINE_V2.md` e `CHECKLIST.md` migrati nelle issue e rimossi il 2026-11-26; copie in `backup-temp/`, non versionate).
+- **Piano corrente:** issue padre #101 su GitHub, con le sub-issue come passi (`PIANO_ENGINE_V2.md` e `CHECKLIST.md` migrati nelle issue e rimossi il 2026-11-26). Le motivazioni della v2 stanno in `docs/adr/0001-refactoring-di-appengine-in-engine.md`.
 - **Git flow:** con `develop` come branch di integrazione; `feature/*` partono da `develop`, `hotfix` da `main`.
 - **Versioni di .NET:** solo SDK e target framework LTS (oggi .NET 10); mai STS o preview.
 - **Livello ASVS:** 2.
@@ -56,5 +56,7 @@ Con la sincronizzazione attiva per il progetto (`"sincronizzazione": true` nella
 - **Interceptor EF Core (criterio di `backend.md` §2, «Service e interfacce»):** gli interceptor (`SaveChangesInterceptor`) sono estensioni di EF Core, non service: restano classi concrete senza interfaccia. Decisione dell'utente (2026-11-06).
 <!-- Integrazione GitHub: riga fissa letta dal hook guard-commands (git-flusso.md, «Integrazione GitHub: operazioni consentite e GitHub CLI»). GitHub CLI installata e autenticata; registrata il 2026-11-26. -->
 
+- **Errori di validazione con stato 422 (deroga a `backend-app.md` §4.1 e `contratto.md` §1):** la validazione dei campi risponde `422`, non `400`; il `400` resta per la richiesta malformata. Motivo: è il comportamento già in uso nei filtri di validazione dell'engine. Decisione dell'utente (2026-12-24).
+- **Pagine con `PaginatedList<T>` (deroga a `contratto.md` §2, «Paginazione»):** il risultato paginato è il `PaginatedList<T>` di `OperationResultTools` (`pageIndex` da zero, senza `pageNumber`), non `{ items, totalCount, pageNumber, pageSize }`. La query resta `pageNumber` da 1. Motivo: un solo tipo di pagina tra `EFCore` e `Results`. Decisione dell'utente (2026-12-24).
 - **GitHub CLI (gh) installata:** sì (2026-11-26)
 - **Moduli di sicurezza divisi:** i rimandi alle sezioni di sicurezza vanno letti nei file `security.md` (segreti e principi minimi), `security-avanzata.md` (progettazione sicura, crittografia, test di input, supply chain), `security-strutturato.md` (ASVS, incidenti, test automatici, dati) e `security-backend.md` (backend).

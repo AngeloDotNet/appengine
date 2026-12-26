@@ -4,6 +4,80 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-24
 
+### Decisione sulla v2 registrata in un ADR
+
+**Perché:** le motivazioni del refactoring stavano solo in appunti non versionati.
+
+**Cosa:** nuovo ADR con contesto, decisione e conseguenze; la riga «Piano corrente» di `CLAUDE.md` rimanda all'ADR.
+
+**Dove:** `docs/adr/0001-refactoring-di-appengine-in-engine.md`, `CLAUDE.md`.
+
+**Verifica:** solo documentazione, build e test non rieseguiti.
+
+### Rimozione dell'immagine inutilizzata
+
+**Perché:** ogni pacchetto ha la sua icona e nessun progetto usava più `LibraryTools.png`.
+
+**Cosa / Dove:** rimosso `LibraryTools.png` e il suo riferimento in `AppEngine.slnx`.
+
+**Verifica:** build con 0 errori e 339 test superati.
+
+### Paginazione con PaginatedList di OperationResultTools
+
+**Perché:** un solo tipo di pagina tra `AppEngine.EFCore` e `AppEngine.Results` (decisione dell'utente).
+
+**Cosa / Dove:** `GetPagedAsync` restituisce `PaginatedList<T>`; rimosso `PagedResult<T>`; `AppEngine.EFCore` dipende da `OperationResultTools` 1.0.39 (MIT). **Rottura:** `PageNumber` diventa `PageIndex` (da zero); `TotalPages` e `HasPreviousPage` non ci sono più.
+
+**Verifica:** build con 0 errori e 42 avvisi, 339 test superati.
+
+### Rimozione della copia interna di OperationResults
+
+**Perché:** `AppEngine.Results` usa il pacchetto di Minerva; la copia in `AppEngine.Tools` riportava i messaggi delle eccezioni nella risposta.
+
+**Cosa / Dove:** rimossi `src/AppEngine.Tools/OperationResults` (con `PaginatedList<T>`) e i relativi test; aggiornati README e descrizione di Tools. **Rottura:** il namespace `AppEngine.Tools.OperationResults` non esiste più; usare `AppEngine.Results` con `ToApiResponse`.
+
+### Base di confronto del linter
+
+**Perché:** sulle pull request verso `develop` il linter confrontava con `main` e poteva controllare file non toccati dalla pull request.
+
+**Cosa / Dove:** in `.github/workflows/linter.yml`, `DEFAULT_BRANCH` è il branch di destinazione della pull request. Non ancora eseguito in CI.
+
+### Errori di validazione con stato 422
+
+**Perché:** il documento OpenAPI dichiarava `400`, ma i filtri di validazione rispondono `422`; `AppEngine.Results` rispondeva invece `400`.
+
+**Cosa:** i filtri dichiarano `422` nel documento; `ToApiResponse` risponde `422` quando un `ClientError` porta errori di validazione (senza errori per campo resta `400`). Deroga annotata in `CLAUDE.md`.
+
+**Dove:** `AppEngine.Validations`, `AppEngine.EFCore`, `AppEngine.Results` e i relativi test.
+
+**Verifica:** build con 0 errori e 42 avvisi, 373 test superati. Il documento è stato verificato sui metadati degli endpoint, non sul file OpenAPI generato.
+
+### Workflow di pubblicazione dei nuovi pacchetti
+
+**Perché:** senza workflow `Tools` sarebbe stato pubblicato senza le funzioni spostate e senza i pacchetti che le sostituiscono.
+
+**Cosa / Dove:** `.github/workflows/publish_serialization.yml`, `publish_localization.yml`, `publish_errors.yml` e `publish_results.yml`, sul modello di `publish_validation.yml`.
+
+**Verifica:** pack in locale dei pacchetti; i workflow non sono stati eseguiti in CI.
+
+### Nuovo pacchetto Results e correzione di ToTimeOnly
+
+**Perché:** la copia interna di `OperationResults` riportava i messaggi delle eccezioni nella risposta HTTP; `DateTimeOffset.ToTimeOnly` ignorava il fuso indicato.
+
+**Cosa / Dove:** creato `src/AppEngine.Results`, strato sottile sul pacchetto `OperationResultTools.AspNetCore.Http` 1.0.39: `AddApiResults`, `ToApiResponse`, chiavi di traduzione in `ErrorKeys`, eccezioni registrate nei log e mai restituite; test, README, icona e banner. Dependabot ignora le versioni major di `OperationResultTools`. In `AppEngine`, `ToTimeOnly(zone)` converte nel fuso indicato.
+
+**Rotture:** `ToTimeOnly` con un fuso restituisce l'ora in quel fuso.
+
+**Note:** la copia interna in `AppEngine.Tools` resta fino alla sua rimozione (#125) e continua a esporre i messaggi.
+
+### Nuovi pacchetti Serialization, Localization ed Errors
+
+**Perché:** `AppEngine.Tools` raccoglieva funzioni indipendenti; il gestore delle eccezioni mostrava tipo e messaggio anche in produzione e un JSON non valido poteva produrre un `500`.
+
+**Cosa / Dove:** creati `src/AppEngine.Serialization`, `src/AppEngine.Localization` e `src/AppEngine.Errors`, con test, README, icona e banner (aggiornati anche `banner.png` e `banner-tools.png`); il codice è uscito da `AppEngine.Tools`. I convertitori lanciano `JsonException`; il fuso orario è risolto una volta per richiesta e `ClientTimeProvider` accetta un `TimeProvider`; i dettagli delle eccezioni escono solo in Development, le eccezioni non gestite vengono registrate nei log e le richieste annullate rispondono `499`.
+
+**Rotture:** cambiano pacchetto e namespace (`AppEngine.Serialization`, `AppEngine.Localization`, `AppEngine.Errors`); `AddHttpJsonOptions` è in `AppEngine.Serialization`.
+
 ### SDK fissato, versioni centralizzate e lock file
 
 **Perché:** la build usava l'SDK più recente installato (11, non LTS), le versioni dei pacchetti erano ripetute nei singoli progetti e il restore non era riproducibile.
