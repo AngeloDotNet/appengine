@@ -20,7 +20,7 @@ public static class ServiceCollectionExtensions
         /// <returns>The updated <see cref="RouteHandlerBuilder"/> instance.</returns>
         public RouteHandlerBuilder WithValidation<TModel>() where TModel : class
         {
-            builder.AddEndpointFilter<ValidatorFilter<TModel>>().ProducesValidationProblem();
+            builder.AddEndpointFilter<ValidatorFilter<TModel>>().ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
 
             return builder;
         }

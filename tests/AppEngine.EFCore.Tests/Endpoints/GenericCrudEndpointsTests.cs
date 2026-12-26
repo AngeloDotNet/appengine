@@ -222,6 +222,20 @@ public class GenericCrudEndpointsTests : IAsyncLifetime
         Assert.Equal("old", verify.Tags.Single().Label);
     }
 
+    [Theory]
+    [InlineData("POST")]
+    [InlineData("PUT")]
+    public void OpenApiMetadata_DeclaresValidationProblemAs422(string method)
+    {
+        var endpoint = host.Services.GetRequiredService<Microsoft.AspNetCore.Routing.EndpointDataSource>().Endpoints
+            .Single(e => e.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.HttpMethodMetadata>()!.HttpMethods.Contains(method));
+        var statusCodes = endpoint.Metadata.GetOrderedMetadata<Microsoft.AspNetCore.Http.Metadata.IProducesResponseTypeMetadata>()
+            .Select(m => m.StatusCode).ToList();
+
+        Assert.Contains(422, statusCodes);
+        Assert.DoesNotContain(400, statusCodes);
+    }
+
     [Fact]
     public async Task Delete_ExistingAndMissing()
     {

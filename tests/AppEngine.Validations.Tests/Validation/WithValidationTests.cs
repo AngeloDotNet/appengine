@@ -164,6 +164,21 @@ public class WithValidationTests
     }
 
     [Fact]
+    public async Task OpenApiMetadata_DeclaresValidationProblemAs422()
+    {
+        using var host = await StartAsync();
+
+        var endpoint = host.Services.GetRequiredService<Microsoft.AspNetCore.Routing.EndpointDataSource>().Endpoints
+            .OfType<Microsoft.AspNetCore.Routing.RouteEndpoint>()
+            .Single(e => e.RoutePattern.RawText == "/people");
+        var statusCodes = endpoint.Metadata.GetOrderedMetadata<Microsoft.AspNetCore.Http.Metadata.IProducesResponseTypeMetadata>()
+            .Select(m => m.StatusCode).ToList();
+
+        Assert.Contains(422, statusCodes);
+        Assert.DoesNotContain(400, statusCodes);
+    }
+
+    [Fact]
     public void AddValidatorsFromAssembly_RegistersValidators()
     {
         var services = new ServiceCollection();
