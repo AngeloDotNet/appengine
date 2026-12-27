@@ -4,6 +4,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### Workflow di pubblicazione per tutti i pacchetti
+
+**Perché:** cinque pacchetti non avevano un workflow di pubblicazione (issue #145) e il metapacchetto dipende da pacchetti che devono stare sul feed; le action erano referenziate per tag, che può essere spostato.
+
+**Cosa:** nuovi `publish_auth`, `publish_openapi`, `publish_logging_serilog`, `publish_efcore_repositories` e `publish_efcore_unitofwork`. In tutti i tredici workflow di pubblicazione le action sono fissate al commit SHA, con la versione in commento. La pubblicazione sul feed resta a cura dell'autore.
+
+**Dove:** `.github/workflows/`.
+
+**Verifica:** ogni workflow nuovo punta a un progetto esistente e ripristino, build, test e `dotnet pack` sono stati eseguiti in locale; i workflow non sono ancora stati eseguiti su GitHub.
+
+**Note:** al primo rilascio su `main` partono insieme più workflow: se `TinyAppEngine` viene pubblicato prima delle sue dipendenze, l'installazione riesce solo quando anche quelle sono sul feed.
+
 ### TinyAppEngine diventa un metapacchetto
 
 **Perché:** nella v2 chi installa `TinyAppEngine` deve ricevere i pacchetti dell'engine senza aggiungerli uno per uno (issue #144).
