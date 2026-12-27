@@ -5,6 +5,7 @@ using System.Text.Json;
 using AppEngine.EFCore.DependencyInjection;
 using AppEngine.EFCore.Endpoints;
 using AppEngine.EFCore.Tests.TestSupport;
+using AppEngine.Validations.Validation;
 using FluentValidation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -46,7 +47,7 @@ public class GenericCrudEndpointsTests : IAsyncLifetime
         return Task.CompletedTask;
     }
 
-    private async Task InitializeCoreAsync()
+    private async Task InitializeCoreAsync(Action<IServiceCollection>? configure = null)
     {
         host = await new HostBuilder()
             .ConfigureWebHost(web => web
@@ -57,6 +58,7 @@ public class GenericCrudEndpointsTests : IAsyncLifetime
                     services.AddScoped(_ => db.CreateContext());
                     services.AddScoped<IValidator<TagCreateDto>, CreateValidator>();
                     services.AddScoped<IValidator<TagUpdateDto>, UpdateValidator>();
+                    configure?.Invoke(services);
                 })
                 .Configure(app =>
                 {
@@ -159,12 +161,25 @@ public class GenericCrudEndpointsTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal(422, problem.RootElement.GetProperty("status").GetInt32());
-        Assert.Equal("One or more validation errors occurred", problem.RootElement.GetProperty("title").GetString());
-        Assert.True(problem.RootElement.GetProperty("errors").GetArrayLength() > 0);
+        Assert.Equal("ERROR_VALIDATION", problem.RootElement.GetProperty("title").GetString());
+        Assert.True(problem.RootElement.GetProperty("errors").GetProperty("Label").GetArrayLength() > 0);
         Assert.True(problem.RootElement.TryGetProperty("traceId", out _));
 
         await using var verify = db.CreateContext();
         Assert.Empty(verify.Tags);
+    }
+
+    [Fact]
+    public async Task Create_Invalid_HonoursConfigureValidation()
+    {
+        client.Dispose();
+        host.Dispose();
+        await InitializeCoreAsync(services => services.ConfigureValidation(o => o.ErrorResponseFormat = ErrorResponseFormat.List));
+
+        var response = await client.PostAsync("/tags", Json("""{"label":""}"""));
+
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(JsonValueKind.Array, problem.RootElement.GetProperty("errors").ValueKind);
     }
 
     [Theory]
