@@ -1,5 +1,6 @@
 ﻿using AppEngine.EFCore.Entities.Interfaces;
 using AppEngine.EFCore.Interceptors;
+using AppEngine.EFCore.Options;
 using AppEngine.EFCore.Repositories;
 using AppEngine.EFCore.Repositories.Interfaces;
 using AppEngine.EFCore.Services;
@@ -44,6 +45,23 @@ public static class ServiceCollectionExtensions
         {
             services.AddScoped<IRepository<TEntity, TKey>, Repository<TEntity, TKey, TDbContext>>();
             services.AddScoped<IUnitOfWork, UnitOfWork<TDbContext>>();
+
+            return services;
+        }
+
+        /// <summary>
+        /// Configures the limits of paged queries; they are validated when the application starts.
+        /// Without this call the defaults of <see cref="PagingOptions"/> apply.
+        /// </summary>
+        /// <param name="configure">Changes the default limits.</param>
+        /// <returns>The service collection, to allow chaining.</returns>
+        public IServiceCollection AddPaging(Action<PagingOptions>? configure = null)
+        {
+            services.AddOptions<PagingOptions>()
+                .Configure(options => configure?.Invoke(options))
+                .Validate(options => options.DefaultPageSize >= 1 && options.DefaultPageSize <= options.MaxPageSize,
+                    "DefaultPageSize must be between 1 and MaxPageSize.")
+                .ValidateOnStart();
 
             return services;
         }

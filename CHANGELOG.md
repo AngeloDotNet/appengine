@@ -4,6 +4,16 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### CRUD di EFCore sul DbContext, con elenco paginato
+
+**Perché:** il core di EFCore deve funzionare senza repository né unit of work (issue #138), e l'elenco CRUD restituiva intere tabelle.
+
+**Cosa:** `MapCrudEndpoints` usa il `DbContext` e riceve il suo tipo come ultimo parametro generico (rottura). `GET /` è paginato (`pageNumber`, `pageSize`), ordinato per chiave, e risponde con `PaginatedList<T>` invece di un array (rottura); `pageSize` predefinito 20 e massimo 100, configurabile con `AddPaging`; valori fuori limite ricevono 400. I record cancellati logicamente rispondono 404 in tutti gli endpoint. Nuovi: `WhereActive`, `ForTenant` con `ITenantEntity<TTenantId>`, `PagingOptions`.
+
+**Dove:** `src/AppEngine.EFCore` (`Endpoints`, `Filtering`, `Options`, `Entities/Interfaces`, `DependencyInjection`, README); test in `tests/AppEngine.EFCore.Tests`.
+
+**Verifica:** test di EFCore superati, compresi i casi ostili di paginazione, tenant e record cancellati; build Release senza nuovi avvisi.
+
 ### Caratteri a capo nello User-Agent nei log
 
 **Perché:** lo user agent entrava nel log così com'era: un header con CR e LF poteva far comparire righe false nei sink testuali (log forging, issue #137).

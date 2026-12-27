@@ -55,19 +55,29 @@ public class GenericCrudEndpointsTests : IAsyncLifetime
                 {
                     services.AddRouting();
                     services.AddScoped(_ => db.CreateContext());
-                    services.AddPersistence<Tag, int, TestDbContext>();
                     services.AddScoped<IValidator<TagCreateDto>, CreateValidator>();
                     services.AddScoped<IValidator<TagUpdateDto>, UpdateValidator>();
                 })
                 .Configure(app =>
                 {
                     app.UseRouting();
-                    app.UseEndpoints(endpoints => endpoints.MapCrudEndpoints<Tag, int, TagReadDto, TagCreateDto, TagUpdateDto>(
-                        "/tags", "Tags", "Tags",
-                        e => e.Id,
-                        e => new TagReadDto(e.Id, e.Label),
-                        d => new Tag { Label = d.Label ?? string.Empty },
-                        (e, d) => e.Label = d.Label ?? string.Empty));
+                    app.UseEndpoints(endpoints =>
+                    {
+                        endpoints.MapCrudEndpoints<Tag, int, TagReadDto, TagCreateDto, TagUpdateDto, TestDbContext>(
+                            "/tags", "Tags", "Tags",
+                            e => e.Id,
+                            e => new TagReadDto(e.Id, e.Label),
+                            d => new Tag { Label = d.Label ?? string.Empty },
+                            (e, d) => e.Label = d.Label ?? string.Empty);
+
+                        // Entità con cancellazione logica, senza query filter nel DbContext
+                        endpoints.MapCrudEndpoints<Product, int, TagReadDto, TagCreateDto, TagUpdateDto, TestDbContext>(
+                            "/products", "Products", "Products",
+                            e => e.Id,
+                            e => new TagReadDto(e.Id, e.Name),
+                            d => new Product { Name = d.Label ?? string.Empty },
+                            (e, d) => e.Name = d.Label ?? string.Empty);
+                    });
                 }))
             .StartAsync();
 
@@ -94,8 +104,8 @@ public class GenericCrudEndpointsTests : IAsyncLifetime
         var response = await client.GetAsync("/tags");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var items = await response.Content.ReadFromJsonAsync<List<TagReadDto>>();
-        Assert.Equal(["a", "b"], items!.Select(i => i.Label));
+        var page = await ReadPageAsync(response);
+        Assert.Equal(["a", "b"], page.Labels);
     }
 
     [Fact]
@@ -228,7 +238,8 @@ public class GenericCrudEndpointsTests : IAsyncLifetime
     public void OpenApiMetadata_DeclaresValidationProblemAs422(string method)
     {
         var endpoint = host.Services.GetRequiredService<Microsoft.AspNetCore.Routing.EndpointDataSource>().Endpoints
-            .Single(e => e.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.HttpMethodMetadata>()!.HttpMethods.Contains(method));
+            .Single(e => e.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.HttpMethodMetadata>()!.HttpMethods.Contains(method)
+                && ((Microsoft.AspNetCore.Routing.RouteEndpoint)e).RoutePattern.RawText!.StartsWith("/tags", StringComparison.Ordinal));
         var statusCodes = endpoint.Metadata.GetOrderedMetadata<Microsoft.AspNetCore.Http.Metadata.IProducesResponseTypeMetadata>()
             .Select(m => m.StatusCode).ToList();
 
@@ -250,19 +261,84 @@ public class GenericCrudEndpointsTests : IAsyncLifetime
         Assert.Empty(verify.Tags);
     }
 
-    [Fact]
-    public async Task Current_GetAll_HasNoPagination()
+    private sealed record Page(List<string> Labels, int PageIndex, int PageSize, int TotalCount);
+
+    private static async Task<Page> ReadPageAsync(HttpResponseMessage response)
     {
-        // Documents current behavior: GET / returns every row, with no paging or limit.
-        for (var i = 0; i < 150; i++)
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var root = json.RootElement;
+
+        return new Page([.. root.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("label").GetString()!)],
+            root.GetProperty("pageIndex").GetInt32(), root.GetProperty("pageSize").GetInt32(), root.GetProperty("totalCount").GetInt32());
+    }
+
+    private async Task SeedManyAsync(int count)
+    {
+        await using var context = db.CreateContext();
+        context.Tags.AddRange(Enumerable.Range(1, count).Select(i => new Tag { Label = $"t{i}" }));
+        await context.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task GetAll_WithoutParameters_ReturnsTheDefaultPage()
+    {
+        await SeedManyAsync(150);
+
+        var page = await ReadPageAsync(await client.GetAsync("/tags"));
+
+        Assert.Equal(20, page.Labels.Count);
+        Assert.Equal("t1", page.Labels[0]);
+        Assert.Equal((0, 20, 150), (page.PageIndex, page.PageSize, page.TotalCount));
+    }
+
+    [Fact]
+    public async Task GetAll_SecondPageAndMaximumSize_AreHonoured()
+    {
+        await SeedManyAsync(150);
+
+        var second = await ReadPageAsync(await client.GetAsync("/tags?pageNumber=2&pageSize=100"));
+
+        Assert.Equal(50, second.Labels.Count);
+        Assert.Equal("t101", second.Labels[0]);
+    }
+
+    [Theory]
+    [InlineData("pageSize=101")]
+    [InlineData("pageSize=0")]
+    [InlineData("pageSize=-1")]
+    [InlineData("pageNumber=0")]
+    [InlineData("pageNumber=2147483647&pageSize=100")]
+    [InlineData("pageSize=abc")]
+    [InlineData("pageSize=99999999999999999999")]
+    [InlineData("pageNumber=1%3BDROP%20TABLE%20Tags")]
+    public async Task GetAll_InvalidPaging_Returns400(string query)
+    {
+        var response = await client.GetAsync($"/tags?{query}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task SoftDeletedEntity_IsHiddenFromEveryEndpoint()
+    {
+        int deletedId;
+        await using (var context = db.CreateContext())
         {
-            await using var context = db.CreateContext();
-            context.Tags.Add(new Tag { Label = $"t{i}" });
+            var deleted = new Product { Name = "gone", IsDeleted = true };
+            context.Products.AddRange(deleted, new Product { Name = "alive" });
             await context.SaveChangesAsync();
+            deletedId = deleted.Id;
         }
 
-        var items = await client.GetFromJsonAsync<List<TagReadDto>>("/tags");
+        var page = await ReadPageAsync(await client.GetAsync("/products"));
+        var get = await client.GetAsync($"/products/{deletedId}");
+        var put = await client.PutAsJsonAsync($"/products/{deletedId}", new TagUpdateDto("revived"));
+        var delete = await client.DeleteAsync($"/products/{deletedId}");
 
-        Assert.Equal(150, items!.Count);
+        Assert.Equal(["alive"], page.Labels);
+        Assert.Equal(1, page.TotalCount);
+        Assert.All([get, put, delete], r => Assert.Equal(HttpStatusCode.NotFound, r.StatusCode));
+        await using var verify = db.CreateContext();
+        Assert.Equal("gone", (await verify.Products.FindAsync(deletedId))!.Name);
     }
 }

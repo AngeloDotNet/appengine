@@ -11,7 +11,8 @@ Componenti per l'accesso ai dati con Entity Framework Core nelle Web API ASP.NET
 - Entità base: `BaseEntity<TKey>`, `BaseAuditable<TKey>`, `BaseSoftDelete<TKey>`.
 - Interceptor per l'auditing (chi e quando) e per la cancellazione logica.
 - Repository generico, con risultati paginati (`PaginatedList<T>` di `OperationResultTools`), e unit of work opzionale.
-- Endpoint CRUD generici per minimal API, con validazione FluentValidation.
+- Endpoint CRUD generici per minimal API, direttamente sul `DbContext`, con elenco paginato e validazione FluentValidation.
+- Filtri `IQueryable`: `WhereActive()` esclude i record cancellati logicamente, `ForTenant(tenantId)` tiene quelli di un tenant (`ITenantEntity<TTenantId>`).
 - `ApplyMigrations<TDbContext>()` per applicare le migrazioni all'avvio.
 
 ## Installazione
@@ -47,13 +48,13 @@ builder.Services.AddDbContext<AppDbContext>((services, options) => options
         services.GetRequiredService<AuditSaveChangesInterceptor>(),
         services.GetRequiredService<SoftDeleteInterceptor>()));
 
-builder.Services.AddPersistence<Product, Guid, AppDbContext>(); // AddPersistenceUoW registra anche IUnitOfWork
+builder.Services.AddPaging(options => options.MaxPageSize = 100); // facoltativo: questi sono i valori predefiniti
 builder.Services.AddScoped<IValidator<CreateProductDto>, CreateProductValidator>();
 builder.Services.AddScoped<IValidator<UpdateProductDto>, UpdateProductValidator>();
 
 var app = builder.Build();
 
-app.MapCrudEndpoints<Product, Guid, ProductDto, CreateProductDto, UpdateProductDto>(
+app.MapCrudEndpoints<Product, Guid, ProductDto, CreateProductDto, UpdateProductDto, AppDbContext>(
         routePrefix: "/api/products",
         tags: "Products",
         validationGroupName: "Products",
@@ -96,10 +97,11 @@ public sealed class UpdateProductValidator : AbstractValidator<UpdateProductDto>
 ## Da sapere
 
 - **Autorizzazione:** gli endpoint CRUD non la impongono. Va aggiunta sul gruppo restituito (`RequireAuthorization()`), insieme ai controlli di proprietà sui dati.
-- **Cancellazione logica:** la libreria imposta `IsDeleted`, ma non filtra le letture. Il filtro globale (`HasQueryFilter`) va dichiarato nel `DbContext`, come nell'esempio.
+- **Cancellazione logica:** gli endpoint CRUD non restituiscono, modificano o cancellano mai un record già cancellato (`404`). Le altre query non sono filtrate: serve il filtro globale (`HasQueryFilter`) nel `DbContext`, come nell'esempio, oppure `WhereActive()`.
+- **Tenant:** la libreria non determina il tenant corrente e gli endpoint CRUD non filtrano per tenant. `ForTenant` riceve un identificativo preso da una fonte fidata (per esempio un claim), mai da un valore scelto dal client.
 - **Interceptor:** agiscono su `SaveChangesAsync`, non su `SaveChanges` sincrono.
 - **Salvataggio:** i metodi asincroni del repository (`AddAsync`, `UpdateAsync`, `DeleteAsync`, ecc.) salvano subito; quelli sincroni no.
-- **Paginazione:** `GetPagedAsync` riceve `pageNumber` da 1, ma `PageIndex` nel risultato parte da 0. Non impone un massimo a `pageSize` e l'endpoint CRUD di elenco restituisce tutti i record. Con molti dati conviene un endpoint dedicato e limitato.
+- **Paginazione:** l'elenco CRUD è `GET /?pageNumber=1&pageSize=20`, ordinato per chiave, e risponde con `PaginatedList<T>`: `pageNumber` parte da 1, `pageIndex` nel risultato da 0. Il `pageSize` massimo è 100 (configurabile con `AddPaging`); valori fuori limite ricevono `400`.
 - **Errori di validazione:** la risposta è `422` in formato ProblemDetails.
 
 ## Compatibilità
