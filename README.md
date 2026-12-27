@@ -26,6 +26,8 @@ Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso co
 | `TinyAppEngine.Results` | Risultati delle operazioni e ProblemDetails con chiavi di traduzione | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Results/README.md) |
 | `TinyAppEngine.Validations` | Validazione delle richieste con FluentValidation | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Validations/README.md) |
 
+Chi arriva dalla v1 trova pacchetti, namespace e cambi di comportamento nella [guida di migrazione](https://github.com/AngeloDotNet/appengine/blob/main/docs/migrazione-v2.md).
+
 ## Installazione
 
 Serve il **.NET 10 SDK**.
