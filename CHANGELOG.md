@@ -4,6 +4,16 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### Gli avvisi di compilazione sono errori
+
+**Perché:** con la build a zero avvisi, ogni avviso nuovo va fermato subito (issue #150).
+
+**Cosa:** `TreatWarningsAsErrors` attivo per sorgenti e test; `NU1901` e `NU1902` restano avvisi.
+
+**Dove:** `Directory.Build.props`, `src/Directory.Build.props`.
+
+**Verifica:** un avviso di prova ferma la build in `src` e in `tests`; senza, 0 avvisi e 471 test superati.
+
 ### Estensioni per enum, stringhe e collezioni
 
 **Perché:** restavano guard mancanti, ricerche ripetute e due eccezioni di `GetDescriptions` (issue #149).
