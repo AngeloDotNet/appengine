@@ -9,6 +9,7 @@ using AppEngine.EFCore.UoW;
 using AppEngine.EFCore.UoW.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 
 namespace AppEngine.EFCore.DependencyInjection;
@@ -67,11 +68,12 @@ public static class ServiceCollectionExtensions
         }
 
         /// <summary>
-        /// Registers the audit and soft delete interceptors and the current user service.
+        /// Registers the audit and soft delete interceptors, the current user service and, when missing, the system <see cref="TimeProvider"/>.
         /// </summary>
         /// <returns>The service collection, to allow chaining.</returns>
         public IServiceCollection AddInterceptors()
         {
+            services.TryAddSingleton(TimeProvider.System);
             services.AddScoped<AuditSaveChangesInterceptor>();
             services.AddScoped<SoftDeleteInterceptor>();
 

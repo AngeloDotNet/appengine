@@ -4,6 +4,16 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### Interceptor anche su SaveChanges, indipendenti dall'ordine
+
+**Perché:** gli interceptor agivano solo su `SaveChangesAsync`: con `SaveChanges` la cancellazione logica diventava una cancellazione vera e l'auditing veniva saltato. Il risultato dipendeva inoltre dall'ordine di registrazione (issue #139).
+
+**Cosa:** audit e soft delete valgono anche per `SaveChanges`; la cancellazione logica valorizza `Deleted*` e `Updated*` con lo stesso istante, in qualsiasi ordine. Le date vengono da `TimeProvider` (`AddInterceptors` registra quello di sistema se manca). Nuovo `ApplySoftDeleteQueryFilter()`, facoltativo.
+
+**Dove:** `src/AppEngine.EFCore` (`Interceptors`, `Filtering/ModelBuilderExtensions.cs`, `DependencyInjection`, README); test in `tests/AppEngine.EFCore.Tests`.
+
+**Verifica:** test di EFCore superati, con le due modalità di salvataggio e i due ordini degli interceptor; build Release senza nuovi avvisi.
+
 ### CRUD di EFCore sul DbContext, con elenco paginato
 
 **Perché:** il core di EFCore deve funzionare senza repository né unit of work (issue #138), e l'elenco CRUD restituiva intere tabelle.

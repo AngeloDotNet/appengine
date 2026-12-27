@@ -9,7 +9,8 @@ Componenti per l'accesso ai dati con Entity Framework Core nelle Web API ASP.NET
 ## Funzionalità
 
 - Entità base: `BaseEntity<TKey>`, `BaseAuditable<TKey>`, `BaseSoftDelete<TKey>`.
-- Interceptor per l'auditing (chi e quando) e per la cancellazione logica.
+- Interceptor per l'auditing (chi e quando) e per la cancellazione logica, con `TimeProvider`.
+- `ApplySoftDeleteQueryFilter()` per nascondere i record cancellati in tutte le query (facoltativo).
 - Repository generico, con risultati paginati (`PaginatedList<T>` di `OperationResultTools`), e unit of work opzionale.
 - Endpoint CRUD generici per minimal API, direttamente sul `DbContext`, con elenco paginato e validazione FluentValidation.
 - Filtri `IQueryable`: `WhereActive()` esclude i record cancellati logicamente, `ForTenant(tenantId)` tiene quelli di un tenant (`ITenantEntity<TTenantId>`).
@@ -31,6 +32,7 @@ Il provider del database (SQL Server, PostgreSQL, SQLite, ecc.) si aggiunge a pa
 using AppEngine.EFCore.DependencyInjection;
 using AppEngine.EFCore.Endpoints;
 using AppEngine.EFCore.Entities;
+using AppEngine.EFCore.Filtering;
 using AppEngine.EFCore.Interceptors;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -76,7 +78,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Product> Products => Set<Product>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
-        => modelBuilder.Entity<Product>().HasQueryFilter(product => !product.IsDeleted);
+        => modelBuilder.ApplySoftDeleteQueryFilter(); // dopo aver configurato le entità
 }
 
 public sealed record ProductDto(Guid Id, string Name);
@@ -97,9 +99,9 @@ public sealed class UpdateProductValidator : AbstractValidator<UpdateProductDto>
 ## Da sapere
 
 - **Autorizzazione:** gli endpoint CRUD non la impongono. Va aggiunta sul gruppo restituito (`RequireAuthorization()`), insieme ai controlli di proprietà sui dati.
-- **Cancellazione logica:** gli endpoint CRUD non restituiscono, modificano o cancellano mai un record già cancellato (`404`). Le altre query non sono filtrate: serve il filtro globale (`HasQueryFilter`) nel `DbContext`, come nell'esempio, oppure `WhereActive()`.
+- **Cancellazione logica:** gli endpoint CRUD non restituiscono, modificano o cancellano mai un record già cancellato (`404`). Le altre query sono filtrate solo con `ApplySoftDeleteQueryFilter()` nel `DbContext` (filtro con nome `SoftDelete`, escludibile con `IgnoreQueryFilters`) o con `WhereActive()`. Un'entità con un filtro senza nome non può ricevere anche quello con nome: in quel caso si dichiarano entrambi con un nome.
 - **Tenant:** la libreria non determina il tenant corrente e gli endpoint CRUD non filtrano per tenant. `ForTenant` riceve un identificativo preso da una fonte fidata (per esempio un claim), mai da un valore scelto dal client.
-- **Interceptor:** agiscono su `SaveChangesAsync`, non su `SaveChanges` sincrono.
+- **Interceptor:** agiscono su `SaveChanges` e `SaveChangesAsync`, in qualsiasi ordine di registrazione. La cancellazione logica valorizza `Deleted*` e `Updated*` con lo stesso istante. `ExecuteUpdate` ed `ExecuteDelete` non passano dagli interceptor.
 - **Salvataggio:** i metodi asincroni del repository (`AddAsync`, `UpdateAsync`, `DeleteAsync`, ecc.) salvano subito; quelli sincroni no.
 - **Paginazione:** l'elenco CRUD è `GET /?pageNumber=1&pageSize=20`, ordinato per chiave, e risponde con `PaginatedList<T>`: `pageNumber` parte da 1, `pageIndex` nel risultato da 0. Il `pageSize` massimo è 100 (configurabile con `AddPaging`); valori fuori limite ricevono `400`.
 - **Errori di validazione:** la risposta è `422` in formato ProblemDetails.
@@ -114,7 +116,7 @@ public sealed class UpdateProductValidator : AbstractValidator<UpdateProductDto>
 ## Sicurezza
 
 - Gli endpoint CRUD non impongono autorizzazione né controlli di proprietà. Senza di essi un utente può leggere o modificare le risorse di un altro (IDOR): vanno aggiunti per ogni risorsa.
-- La cancellazione logica nasconde i dati solo se il filtro globale è dichiarato nel `DbContext`.
+- Fuori dagli endpoint CRUD, la cancellazione logica nasconde i dati solo se il filtro è dichiarato nel `DbContext`.
 - I dati di auditing (chi ha modificato e quando) sono dati personali: vanno conservati e cancellati secondo le regole del progetto.
 - La stringa di connessione spesso contiene credenziali: va in User Secrets o in variabili d'ambiente, mai nel repository.
 
