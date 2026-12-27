@@ -1,5 +1,7 @@
 <Project>
 
+    <Import Project="$(MSBuildThisFileDirectory)../Directory.Build.props" />
+
     <PropertyGroup>
         <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
         <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>

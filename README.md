@@ -93,7 +93,7 @@ var filtered = names.WhereIf(true, n => n.StartsWith('A')); // Anna
 var hasItems = names.HasItems();                            // true
 ```
 
-Sono disponibili estensioni per stringhe, date e orari, enum, GUID, collezioni e valori confrontabili.
+Sono disponibili estensioni per stringhe, date e orari, enum, GUID, collezioni e valori confrontabili. `FirstCharToUpper` non dipende dalla cultura corrente.
 
 ### Log con Serilog (pacchetto `TinyAppEngine.Logging.Serilog`)
 
@@ -140,6 +140,8 @@ global.json                 # versione dell'SDK
 ## Sviluppo
 
 `global.json` richiede un SDK .NET 10 (10.0.400 o successivo). Le versioni dei pacchetti stanno solo in `Directory.Packages.props`; dopo averne cambiata una, `dotnet restore` aggiorna i file `packages.lock.json`, che vanno committati insieme alla modifica.
+
+Gli avvisi di compilazione sono errori (`Directory.Build.props`), tranne le vulnerabilità basse e moderate segnalate da NuGet (`NU1901`, `NU1902`).
 
 ```shell
 dotnet build AppEngine.slnx -c Release

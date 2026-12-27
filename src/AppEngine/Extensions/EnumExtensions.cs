@@ -1,4 +1,6 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using System.Collections.Concurrent;
+using System.Globalization;
+using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using System.Resources;
 
@@ -9,6 +11,9 @@ namespace AppEngine.Extensions;
 /// </summary>
 public static class EnumExtensions
 {
+    // Un ResourceManager per tipo di risorsa: crearlo a ogni lettura è costoso e azzera la sua cache interna.
+    private static readonly ConcurrentDictionary<Type, ResourceManager> resourceManagers = new();
+
     extension(Enum @enum)
     {
         /// <summary>
@@ -18,6 +23,8 @@ public static class EnumExtensions
         /// <returns>The description, or the member name when no description is defined.</returns>
         public string GetDescription()
         {
+            ArgumentNullException.ThrowIfNull(@enum);
+
             var descriptions = new List<string?>();
             var type = @enum.GetType();
 
@@ -48,13 +55,16 @@ public static class EnumExtensions
         /// <returns>The set flags; for a zero value, the zero member if defined. Empty when the value has bits that no member covers.</returns>
         public IEnumerable<T> GetFlags()
         {
-            var values = Enum.GetValues(@enum.GetType()).Cast<T>();
-            var bits = Convert.ToInt64(@enum);
+            ArgumentNullException.ThrowIfNull(@enum);
+
+            var values = Enum.GetValues(@enum.GetType()).Cast<T>().ToArray();
+            var value = Convert.ToInt64(@enum, CultureInfo.InvariantCulture);
+            var bits = value;
             var results = new List<T>();
 
-            for (var i = values.Count() - 1; i >= 0; i--)
+            for (var i = values.Length - 1; i >= 0; i--)
             {
-                var mask = Convert.ToInt64(values.ElementAt(i));
+                var mask = Convert.ToInt64(values[i], CultureInfo.InvariantCulture);
 
                 if (i == 0 && mask == 0L)
                 {
@@ -63,7 +73,7 @@ public static class EnumExtensions
 
                 if ((bits & mask) == mask)
                 {
-                    results.Add(values.ElementAt(i));
+                    results.Add(values[i]);
                     bits -= mask;
                 }
             }
@@ -73,17 +83,13 @@ public static class EnumExtensions
                 return [];
             }
 
-            if (Convert.ToInt64(@enum) != 0L)
+            if (value != 0L)
             {
-                return results.Reverse<T>();
+                results.Reverse();
+                return results;
             }
 
-            if (bits == Convert.ToInt64(@enum) && values.Any() && Convert.ToInt64(values.ElementAt(0)) == 0L)
-            {
-                return values.Take(1);
-            }
-
-            return [];
+            return values.Length > 0 && Convert.ToInt64(values[0], CultureInfo.InvariantCulture) == 0L ? [values[0]] : [];
         }
     }
 
@@ -98,18 +104,23 @@ public static class EnumExtensions
         /// <summary>
         /// Gets the numeric values and descriptions of the enumeration type.
         /// </summary>
-        /// <returns>A dictionary that maps each value to its description.</returns>
+        /// <returns>A dictionary that maps each value to its description. Members that share a value keep the description of the first one.</returns>
+        /// <exception cref="OverflowException">A value of the enumeration does not fit in an <see cref="int"/>.</exception>
         public Dictionary<int, string?> GetDescriptions()
         {
+            ArgumentNullException.ThrowIfNull(enumType);
+
             var descriptions = new Dictionary<int, string?>();
             var fields = enumType.GetRuntimeFields().Where(f => f.IsStatic).ToList();
 
             foreach (var fieldInfo in fields)
             {
-                var value = (int)fieldInfo.GetValue(null)!;
-                var enumDescription = GetFieldInfoDescription(fieldInfo, defaultValue: Enum.GetName(enumType, value));
+                var value = Convert.ToInt32(fieldInfo.GetValue(null), CultureInfo.InvariantCulture);
 
-                descriptions.Add(value, enumDescription);
+                if (!descriptions.ContainsKey(value))
+                {
+                    descriptions.Add(value, GetFieldInfoDescription(fieldInfo, defaultValue: fieldInfo.Name));
+                }
             }
 
             return descriptions;
@@ -128,8 +139,8 @@ public static class EnumExtensions
         }
         else
         {
-            var resourceManager = new ResourceManager(displayAttribute.ResourceType);
-            enumDescription = resourceManager.GetString(displayAttribute.Name!) ?? displayAttribute.Name;
+            var resourceManager = resourceManagers.GetOrAdd(displayAttribute.ResourceType, static type => new ResourceManager(type));
+            enumDescription = resourceManager.GetString(displayAttribute.Name!, CultureInfo.CurrentUICulture) ?? displayAttribute.Name;
         }
 
         return enumDescription ?? defaultValue;

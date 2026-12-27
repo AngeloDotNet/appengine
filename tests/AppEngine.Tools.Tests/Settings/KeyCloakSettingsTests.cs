@@ -51,4 +51,15 @@ public class KeyCloakSettingsTests
             ["Keycloak:Scopes:read"] = "Read access",
         })
         .Build();
+
+    [Fact]
+    public void AddOpenApiKeyCloakSettings_MissingKeys_KeepsTheDefaults()
+    {
+        var settings = KeyCloakSettings.AddOpenApiKeyCloakSettings(new ConfigurationBuilder().Build());
+
+        Assert.Equal("OAuth2", settings.Name);
+        Assert.Equal(string.Empty, settings.BaseUrl);
+        Assert.Equal(string.Empty, settings.Realm);
+        Assert.Empty(settings.Scopes);
+    }
 }

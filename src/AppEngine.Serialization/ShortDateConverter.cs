@@ -32,5 +32,5 @@ public class ShortDateConverter(string? serializationFormat) : JsonConverter<Dat
 
     /// <inheritdoc />
     public override void Write(Utf8JsonWriter writer, DateTime value, JsonSerializerOptions options)
-        => writer.WriteStringValue(value.ToString(serializationFormat));
+        => writer.WriteStringValue(value.ToString(serializationFormat, CultureInfo.InvariantCulture));
 }

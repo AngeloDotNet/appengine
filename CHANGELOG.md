@@ -4,6 +4,45 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### Gli avvisi di compilazione sono errori
+
+**Perché:** con la build a zero avvisi, ogni avviso nuovo va fermato subito (issue #150).
+
+**Cosa:** `TreatWarningsAsErrors` attivo per sorgenti e test; `NU1901` e `NU1902` restano avvisi.
+
+**Dove:** `Directory.Build.props`, `src/Directory.Build.props`.
+
+**Verifica:** un avviso di prova ferma la build in `src` e in `tests`; senza, 0 avvisi e 471 test superati.
+
+### Estensioni per enum, stringhe e collezioni
+
+**Perché:** restavano guard mancanti, ricerche ripetute e due eccezioni di `GetDescriptions` (issue #149).
+
+**Cosa:**
+- Cambia il comportamento: `GetDescriptions` accetta gli enum basati su `byte`, `short`, `long` e simili (`OverflowException` solo se un valore non sta in `int`) e, per i valori duplicati, tiene la prima descrizione.
+- Cambia il comportamento: gli argomenti `null` di `ForEach`, `ForEachAsync`, `SelectAsync`, `ToListAsync`, `Remove` e delle estensioni degli enum producono `ArgumentNullException`.
+- `Remove` su `List<T>` usa `RemoveAll`: con elementi uguali ora rimuove quello che soddisfa il predicato, non il primo uguale.
+- Prestazioni: `GetFlags` lavora su un array, i `ResourceManager` sono in cache, `FirstCharToUpper` alloca una sola stringa.
+
+**Dove:** `src/AppEngine/Extensions/`, `src/AppEngine.Tools/Extensions/StringExtensions.cs`.
+
+**Verifica:** build Release con 0 avvisi, 471 test superati.
+
+### Nessun avviso di compilazione
+
+**Perché:** i 33 avvisi nascondevano quelli nuovi e impedivano di trattarli come errori (issue #148).
+
+**Cosa:**
+- Cambia il comportamento: `ShortDateConverter` e `UtcDateTimeConverter` scrivono le date con la cultura invariante (prima, con culture come `th-TH` o `ar-SA`, l'anno seguiva il calendario locale).
+- Cambia il comportamento: `FirstCharToUpper` di `AppEngine` e `AppEngine.Tools` usa la cultura invariante.
+- Cambia il comportamento: `KeyCloakSettings.AddOpenApiKeyCloakSettings` lascia i valori predefiniti, invece di `null`, per le chiavi mancanti.
+- Senza cambi di comportamento: cultura esplicita su numeri, enum e risorse; rimossi gli inizializzatori superflui; i gestori CRUD con parametri di tipo generico passano come `Delegate`, perché mandavano in errore l'analizzatore ASP.NET (`AD0001`).
+- `AV0029` è soppresso con motivazione: la registrazione per versione dei documenti OpenAPI serve alle app che usano `MapOpenApi`.
+
+**Dove:** `AppEngine`, `AppEngine.Serialization`, `AppEngine.Tools`, `AppEngine.EFCore`, `AppEngine.OpenApi`.
+
+**Verifica:** build Release con 0 avvisi; 468 test superati; i test sulle tre modifiche di comportamento fallivano prima della correzione.
+
 ### Ispezione dei pacchetti NuGet
 
 **Perché:** prima del rilascio va controllato che cosa finisce nei `.nupkg` (issue #146).

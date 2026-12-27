@@ -91,31 +91,34 @@ public static class GenericCrudEndpoints
         .WithSummary($"Gets a page of {entityName} entities.");
 
         // Get by id
-        group.MapGet("/{id}", async (TKey id, TDbContext db, CancellationToken ct) =>
+        // I gestori con parametri di tipo generico passano come variabili Delegate: scritti direttamente in Map* mandano in errore l'analizzatore ASP.NET (AD0001)
+        Delegate handler1 = async (TKey id, TDbContext db, CancellationToken ct) =>
         {
             var item = await FindActiveAsync<TEntity, TKey>(db, id, ct);
             return item is null ? Results.NotFound() : Results.Ok(toReadDto(item));
-        })
+        };
+        group.MapGet("/{id}", handler1)
         .WithName($"{validationGroupName}_GetById")
         .WithDescription($"Gets a {entityName} entity by its ID.")
         .WithSummary($"Gets a {entityName} entity by its ID.");
 
         // Create
-        group.MapPost("/", async ([FromBody] TCreateDto dto, TDbContext db, CancellationToken ct) =>
+        Delegate handler2 = async ([FromBody] TCreateDto dto, TDbContext db, CancellationToken ct) =>
         {
             var entity = toEntityFromCreate(dto);
             db.Set<TEntity>().Add(entity);
             await db.SaveChangesAsync(ct);
 
             return Results.Created($"{routePrefix}/{idSelector(entity)}", toReadDto(entity));
-        })
+        };
+        group.MapPost("/", handler2)
         .WithValidation<TCreateDto>()
         .WithName($"{validationGroupName}_Create")
         .WithDescription($"Creates a new {entityName} entity.")
         .WithSummary($"Creates a new {entityName} entity.");
 
         // Update
-        group.MapPut("/{id}", async (TKey id, [FromBody] TUpdateDto dto, TDbContext db, CancellationToken ct) =>
+        Delegate handler3 = async (TKey id, [FromBody] TUpdateDto dto, TDbContext db, CancellationToken ct) =>
         {
             var entity = await FindActiveAsync<TEntity, TKey>(db, id, ct);
 
@@ -129,14 +132,15 @@ public static class GenericCrudEndpoints
             await db.SaveChangesAsync(ct);
 
             return Results.NoContent();
-        })
+        };
+        group.MapPut("/{id}", handler3)
         .WithValidation<TUpdateDto>()
         .WithName($"{validationGroupName}_Update")
         .WithDescription($"Updates an existing {entityName} entity.")
         .WithSummary($"Updates an existing {entityName} entity.");
 
         // Delete
-        group.MapDelete("/{id}", async (TKey id, TDbContext db, CancellationToken ct) =>
+        Delegate handler4 = async (TKey id, TDbContext db, CancellationToken ct) =>
         {
             var entity = await FindActiveAsync<TEntity, TKey>(db, id, ct);
 
@@ -149,7 +153,8 @@ public static class GenericCrudEndpoints
             await db.SaveChangesAsync(ct);
 
             return Results.NoContent();
-        })
+        };
+        group.MapDelete("/{id}", handler4)
         .WithName($"{validationGroupName}_Delete")
         .WithDescription($"Deletes an existing {entityName} entity.")
         .WithSummary($"Deletes an existing {entityName} entity.");

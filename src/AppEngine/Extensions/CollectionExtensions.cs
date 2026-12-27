@@ -44,6 +44,9 @@ public static class CollectionExtensions
         /// <returns>The original sequence, to allow chaining.</returns>
         public IEnumerable<TSource> ForEach(Action<TSource> action)
         {
+            ArgumentNullException.ThrowIfNull(source);
+            ArgumentNullException.ThrowIfNull(action);
+
             foreach (var item in source)
             {
                 action(item);
@@ -60,6 +63,9 @@ public static class CollectionExtensions
         /// <returns>The original sequence, to allow chaining.</returns>
         public async Task<IEnumerable<TSource>> ForEachAsync(Func<TSource, Task> action, CancellationToken cancellationToken = default)
         {
+            ArgumentNullException.ThrowIfNull(source);
+            ArgumentNullException.ThrowIfNull(action);
+
             foreach (var item in source)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -77,6 +83,9 @@ public static class CollectionExtensions
         /// <returns>The projected elements, in the original order.</returns>
         public async Task<IEnumerable<TResult>> SelectAsync<TResult>(Func<TSource, Task<TResult>> selector, CancellationToken cancellationToken = default)
         {
+            ArgumentNullException.ThrowIfNull(source);
+            ArgumentNullException.ThrowIfNull(selector);
+
             var result = new List<TResult>();
 
             foreach (var item in source)
@@ -132,6 +141,8 @@ public static class CollectionExtensions
     /// <returns>The elements of the stream, in order.</returns>
     public static async ValueTask<IEnumerable<TSource>> ToListAsync<TSource>(this IAsyncEnumerable<TSource> source, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(source);
+
         var list = new List<TSource>();
 
         await foreach (var item in source.WithCancellation(cancellationToken))
@@ -149,6 +160,16 @@ public static class CollectionExtensions
     /// <param name="predicate">Condition that identifies the elements to remove.</param>
     public static void Remove<TSource>(this ICollection<TSource> collection, Func<TSource, bool> predicate)
     {
+        ArgumentNullException.ThrowIfNull(collection);
+        ArgumentNullException.ThrowIfNull(predicate);
+
+        // RemoveAll è lineare e rimuove proprio gli elementi trovati, anche se uguali ad altri
+        if (collection is List<TSource> list)
+        {
+            list.RemoveAll(element => predicate(element));
+            return;
+        }
+
         for (var i = collection.Count - 1; i >= 0; i--)
         {
             var element = collection.ElementAt(i);

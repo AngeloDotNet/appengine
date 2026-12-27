@@ -1,0 +1,9 @@
+<Project>
+
+    <PropertyGroup>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <!-- Vulnerabilità basse e moderate: restano avvisi, per non bloccare lo sviluppo per una dipendenza transitiva. -->
+        <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902</WarningsNotAsErrors>
+    </PropertyGroup>
+
+</Project>

@@ -44,10 +44,10 @@ public class KeyCloakSettings
 
         return new KeyCloakSettings
         {
-            Name = configuration["Keycloak:Name"],
-            BaseUrl = configuration["Keycloak:BaseUrl"],
-            Realm = configuration["Keycloak:Realm"],
-            Scopes = configuration.GetSection("Keycloak:Scopes").Get<Dictionary<string, string>>()
+            Name = configuration["Keycloak:Name"] ?? nameof(SecuritySchemeType.OAuth2),
+            BaseUrl = configuration["Keycloak:BaseUrl"] ?? string.Empty,
+            Realm = configuration["Keycloak:Realm"] ?? string.Empty,
+            Scopes = configuration.GetSection("Keycloak:Scopes").Get<Dictionary<string, string>>() ?? []
         };
     }
 }
