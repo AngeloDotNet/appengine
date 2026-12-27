@@ -1,4 +1,4 @@
-﻿namespace AppEngine.EFCore.UoW.Interfaces;
+﻿namespace AppEngine.EFCore.UnitOfWork.Interfaces;
 
 /// <summary>
 /// Coordinates the persistence of the changes made through the repositories, and their transaction.

@@ -4,6 +4,16 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### Unit of work in un pacchetto facoltativo
+
+**Perché:** il core di EFCore non deve imporre la unit of work, e la registrazione ripetuta la duplicava (issue #141).
+
+**Cosa:** nuovo `TinyAppEngine.EFCore.UnitOfWork`. Rotture: `IUnitOfWork` e `UnitOfWork<TDbContext>` passano da `AppEngine.EFCore.UoW` a `AppEngine.EFCore.UnitOfWork`; la registrazione è `AddUnitOfWork<TDbContext>()`, una sola volta, e un secondo `DbContext` produce un errore all'avvio.
+
+**Dove:** `src/AppEngine.EFCore.UnitOfWork`, `tests/AppEngine.EFCore.UnitOfWork.Tests`, `src/AppEngine.EFCore`, `AppEngine.slnx`, README.
+
+**Verifica:** test superati, compreso quello di più scritture in un solo `SaveChanges`.
+
 ### Repository in un pacchetto facoltativo che non salva mai
 
 **Perché:** il repository salvava a ogni scrittura, rendendo inutile la unit of work, e le pagine non erano ordinate né limitate (issue #140 e #163).

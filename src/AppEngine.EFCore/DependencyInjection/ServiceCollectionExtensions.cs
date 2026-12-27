@@ -2,8 +2,6 @@
 using AppEngine.EFCore.Options;
 using AppEngine.EFCore.Services;
 using AppEngine.EFCore.Services.Interfaces;
-using AppEngine.EFCore.UoW;
-using AppEngine.EFCore.UoW.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -18,17 +16,6 @@ public static class ServiceCollectionExtensions
 {
     extension(IServiceCollection services)
     {
-        /// <summary>
-        /// Registers the unit of work of the database context.
-        /// </summary>
-        /// <returns>The service collection, to allow chaining.</returns>
-        public IServiceCollection AddUnitOfWork<TDbContext>() where TDbContext : DbContext
-        {
-            services.TryAddScoped<IUnitOfWork, UnitOfWork<TDbContext>>();
-
-            return services;
-        }
-
         /// <summary>
         /// Configures the limits of paged queries; they are validated when the application starts.
         /// Without this call the defaults of <see cref="PagingOptions"/> apply.

@@ -11,7 +11,7 @@ Componenti per l'accesso ai dati con Entity Framework Core nelle Web API ASP.NET
 - Entità base: `BaseEntity<TKey>`, `BaseAuditable<TKey>`, `BaseSoftDelete<TKey>`.
 - Interceptor per l'auditing (chi e quando) e per la cancellazione logica, con `TimeProvider`.
 - `ApplySoftDeleteQueryFilter()` per nascondere i record cancellati in tutte le query (facoltativo).
-- Unit of work facoltativa (`AddUnitOfWork<TDbContext>()`). Il repository generico è nel pacchetto [`TinyAppEngine.EFCore.Repositories`](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore.Repositories/README.md).
+- Repository e unit of work sono in pacchetti facoltativi: [`TinyAppEngine.EFCore.Repositories`](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore.Repositories/README.md) e [`TinyAppEngine.EFCore.UnitOfWork`](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore.UnitOfWork/README.md).
 - Endpoint CRUD generici per minimal API, direttamente sul `DbContext`, con elenco paginato e validazione FluentValidation.
 - Filtri `IQueryable`: `WhereActive()` esclude i record cancellati logicamente, `ForTenant(tenantId)` tiene quelli di un tenant (`ITenantEntity<TTenantId>`).
 - `ApplyMigrations<TDbContext>()` per applicare le migrazioni all'avvio.

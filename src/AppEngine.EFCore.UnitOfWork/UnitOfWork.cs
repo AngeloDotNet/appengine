@@ -1,8 +1,8 @@
-﻿using AppEngine.EFCore.UoW.Interfaces;
+﻿using AppEngine.EFCore.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
-namespace AppEngine.EFCore.UoW;
+namespace AppEngine.EFCore.UnitOfWork;
 
 /// <summary>
 /// Unit of work implemented on top of an EF Core database context.
