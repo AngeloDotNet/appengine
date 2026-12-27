@@ -9,8 +9,8 @@
     <Company>Angelo Pirola</Company>
     <Product>AppEngine.EFCore</Product>
     <Title>AppEngine EFCore</Title>
-    <Description>Entity Framework Core building blocks: base entities, auditing and soft delete interceptors, optional repository and unit of work, paged results and generic CRUD endpoints for minimal APIs.</Description>
-    <PackageTags>efcore;entity-framework-core;repository;unit-of-work;auditing;soft-delete;crud</PackageTags>
+    <Description>Entity Framework Core building blocks: base entities, auditing and soft delete interceptors, query filters and paged CRUD endpoints for minimal APIs.</Description>
+    <PackageTags>efcore;entity-framework-core;auditing;soft-delete;multi-tenancy;crud</PackageTags>
     <PackageId>TinyAppEngine.EFCore</PackageId>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/AngeloDotNet/AppEngine</PackageProjectUrl>

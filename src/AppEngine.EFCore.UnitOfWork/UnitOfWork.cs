@@ -1,8 +1,8 @@
-﻿using AppEngine.EFCore.UoW.Interfaces;
+﻿using AppEngine.EFCore.UnitOfWork.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
-namespace AppEngine.EFCore.UoW;
+namespace AppEngine.EFCore.UnitOfWork;
 
 /// <summary>
 /// Unit of work implemented on top of an EF Core database context.
@@ -13,8 +13,8 @@ public class UnitOfWork<TDbContext>(TDbContext dbContext) : IUnitOfWork where TD
     private IDbContextTransaction? transaction;
 
     /// <inheritdoc />
-    public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-        => await dbContext.SaveChangesAsync(cancellationToken);
+    public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        => dbContext.SaveChangesAsync(cancellationToken);
 
     /// <inheritdoc />
     public async Task BeginTransactionAsync(CancellationToken cancellationToken = default)

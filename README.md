@@ -14,7 +14,9 @@ I pacchetti sono indipendenti tra loro: si installano solo quelli che servono.
 |---|---|---|
 | `TinyAppEngine` | Estensioni, registrazione degli endpoint | questa pagina |
 | `TinyAppEngine.Logging.Serilog` | Arricchimento dei log Serilog con i dati HTTP (opzionale) | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Logging.Serilog/README.md) |
-| `TinyAppEngine.EFCore` | Entità base, auditing, soft delete, repository, unit of work, CRUD generico | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore/README.md) |
+| `TinyAppEngine.EFCore` | Entità base, auditing, soft delete, filtri, CRUD generico | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore/README.md) |
+| `TinyAppEngine.EFCore.UnitOfWork` (opzionale) | Unit of work con transazioni esplicite | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore.UnitOfWork/README.md) |
+| `TinyAppEngine.EFCore.Repositories` (opzionale) | Repository che non salva mai, paginazione ordinata con allow-list | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore.Repositories/README.md) |
 | `TinyAppEngine.OpenApi` | Documento OpenAPI per ogni versione, Scalar, Swagger UI, versioning | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.OpenApi/README.md) |
 | `TinyAppEngine.Tools` | Schemi di sicurezza OpenAPI: autenticazione semplice e Keycloak | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Tools/README.md) |
 | `TinyAppEngine.Auth` | Autenticazione JWT Bearer da configurazione | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth/README.md) |
@@ -119,6 +121,8 @@ src/
 ├── AppEngine/                 # TinyAppEngine
 ├── AppEngine.Auth/            # TinyAppEngine.Auth
 ├── AppEngine.EFCore/          # TinyAppEngine.EFCore
+├── AppEngine.EFCore.Repositories/  # TinyAppEngine.EFCore.Repositories (opzionale)
+├── AppEngine.EFCore.UnitOfWork/    # TinyAppEngine.EFCore.UnitOfWork (opzionale)
 ├── AppEngine.Errors/          # TinyAppEngine.Errors
 ├── AppEngine.Localization/    # TinyAppEngine.Localization
 ├── AppEngine.Logging.Serilog/ # TinyAppEngine.Logging.Serilog (opzionale)

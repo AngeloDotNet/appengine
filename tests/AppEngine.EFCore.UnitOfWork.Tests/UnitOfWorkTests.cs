@@ -1,8 +1,7 @@
 using AppEngine.EFCore.Tests.TestSupport;
-using AppEngine.EFCore.UoW;
 using Microsoft.EntityFrameworkCore;
 
-namespace AppEngine.EFCore.Tests.UoW;
+namespace AppEngine.EFCore.UnitOfWork.Tests;
 
 public class UnitOfWorkTests : IDisposable
 {
@@ -22,6 +21,26 @@ public class UnitOfWorkTests : IDisposable
         context.Tags.AddRange(new Tag { Label = "a" }, new Tag { Label = "b" });
 
         Assert.Equal(2, await uow.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task SaveChangesAsync_WritesSeveralChangesAtOnce()
+    {
+        await using var context = db.CreateContext();
+        var uow = new UnitOfWork<TestDbContext>(context);
+        context.Tags.AddRange(new Tag { Label = "a" }, new Tag { Label = "b" });
+        await uow.SaveChangesAsync();
+        var tags = await context.Tags.OrderBy(t => t.Id).ToListAsync();
+
+        tags[0].Label = "changed";
+        context.Tags.Remove(tags[1]);
+        context.Tags.Add(new Tag { Label = "c" });
+
+        await using var before = db.CreateContext();
+        Assert.Equal(["a", "b"], await before.Tags.OrderBy(t => t.Id).Select(t => t.Label).ToListAsync());
+        Assert.Equal(3, await uow.SaveChangesAsync());
+        await using var after = db.CreateContext();
+        Assert.Equal(["changed", "c"], await after.Tags.OrderBy(t => t.Id).Select(t => t.Label).ToListAsync());
     }
 
     [Fact]

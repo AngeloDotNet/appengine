@@ -4,6 +4,56 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### Rimozione dei residui di paginazione e dei wrapper asincroni
+
+**Perché:** `PagedResult<T>` duplicava il tipo di `OperationResultTools` e alcuni metodi aggiungevano `async`/`await` senza motivo (issue #142).
+
+**Cosa:** `PagedResult<T>` risulta già rimosso con l'adozione di `PaginatedList<T>`; i wrapper del repository sono eliminati con il nuovo pacchetto, quello di `UnitOfWork.SaveChangesAsync` qui. Nessun cambio di comportamento.
+
+**Dove:** `src/AppEngine.EFCore.UnitOfWork/UnitOfWork.cs`.
+
+**Verifica:** ricerca di `PagedResult` in `src` e `tests` senza risultati; test della soluzione superati.
+
+### Unit of work in un pacchetto facoltativo
+
+**Perché:** il core di EFCore non deve imporre la unit of work, e la registrazione ripetuta la duplicava (issue #141).
+
+**Cosa:** nuovo `TinyAppEngine.EFCore.UnitOfWork`. Rotture: `IUnitOfWork` e `UnitOfWork<TDbContext>` passano da `AppEngine.EFCore.UoW` a `AppEngine.EFCore.UnitOfWork`; la registrazione è `AddUnitOfWork<TDbContext>()`, una sola volta, e un secondo `DbContext` produce un errore all'avvio.
+
+**Dove:** `src/AppEngine.EFCore.UnitOfWork`, `tests/AppEngine.EFCore.UnitOfWork.Tests`, `src/AppEngine.EFCore`, `AppEngine.slnx`, README.
+
+**Verifica:** test superati, compreso quello di più scritture in un solo `SaveChanges`.
+
+### Repository in un pacchetto facoltativo che non salva mai
+
+**Perché:** il repository salvava a ogni scrittura, rendendo inutile la unit of work, e le pagine non erano ordinate né limitate (issue #140 e #163).
+
+**Cosa:** nuovo `TinyAppEngine.EFCore.Repositories`. Rotture: il repository esce da `TinyAppEngine.EFCore`; `AddAsync`, `AddRangeAsync`, `UpdateAsync`, `UpdateRangeAsync`, `DeleteAsync`, `DeleteRangeAsync` sono rimossi; `DeleteByIdAsync` diventa `RemoveByIdAsync`, che non salva; `AddPersistenceUoW` è sostituito da `AddPersistence` più `AddUnitOfWork`. `GetPagedAsync` è sempre ordinata, accetta `sortBy` solo da una `SortMap` registrata e rispetta il `pageSize` massimo. `ExistsAsync` usa `AnyAsync`.
+
+**Dove:** `src/AppEngine.EFCore.Repositories`, `tests/AppEngine.EFCore.Repositories.Tests`, `src/AppEngine.EFCore` (registrazione e README), `AppEngine.slnx`, README.
+
+**Verifica:** test dei repository e del core superati, con nomi di ordinamento ostili e valori fuori limite.
+
+### Interceptor anche su SaveChanges, indipendenti dall'ordine
+
+**Perché:** gli interceptor agivano solo su `SaveChangesAsync`: con `SaveChanges` la cancellazione logica diventava una cancellazione vera e l'auditing veniva saltato. Il risultato dipendeva inoltre dall'ordine di registrazione (issue #139).
+
+**Cosa:** audit e soft delete valgono anche per `SaveChanges`; la cancellazione logica valorizza `Deleted*` e `Updated*` con lo stesso istante, in qualsiasi ordine. Le date vengono da `TimeProvider` (`AddInterceptors` registra quello di sistema se manca). Nuovo `ApplySoftDeleteQueryFilter()`, facoltativo.
+
+**Dove:** `src/AppEngine.EFCore` (`Interceptors`, `Filtering/ModelBuilderExtensions.cs`, `DependencyInjection`, README); test in `tests/AppEngine.EFCore.Tests`.
+
+**Verifica:** test di EFCore superati, con le due modalità di salvataggio e i due ordini degli interceptor; build Release senza nuovi avvisi.
+
+### CRUD di EFCore sul DbContext, con elenco paginato
+
+**Perché:** il core di EFCore deve funzionare senza repository né unit of work (issue #138), e l'elenco CRUD restituiva intere tabelle.
+
+**Cosa:** `MapCrudEndpoints` usa il `DbContext` e riceve il suo tipo come ultimo parametro generico (rottura). `GET /` è paginato (`pageNumber`, `pageSize`), ordinato per chiave, e risponde con `PaginatedList<T>` invece di un array (rottura); `pageSize` predefinito 20 e massimo 100, configurabile con `AddPaging`; valori fuori limite ricevono 400. I record cancellati logicamente rispondono 404 in tutti gli endpoint. Nuovi: `WhereActive`, `ForTenant` con `ITenantEntity<TTenantId>`, `PagingOptions`.
+
+**Dove:** `src/AppEngine.EFCore` (`Endpoints`, `Filtering`, `Options`, `Entities/Interfaces`, `DependencyInjection`, README); test in `tests/AppEngine.EFCore.Tests`.
+
+**Verifica:** test di EFCore superati, compresi i casi ostili di paginazione, tenant e record cancellati; build Release senza nuovi avvisi.
+
 ### Caratteri a capo nello User-Agent nei log
 
 **Perché:** lo user agent entrava nel log così com'era: un header con CR e LF poteva far comparire righe false nei sink testuali (log forging, issue #137).

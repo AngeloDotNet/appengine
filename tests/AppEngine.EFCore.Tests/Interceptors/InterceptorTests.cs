@@ -100,9 +100,8 @@ public class InterceptorTests : IDisposable
     }
 
     [Fact]
-    public void Current_Audit_SyncSaveChanges_DoesNotSetAuditFields()
+    public void Audit_SyncSaveChanges_SetsCreatedFields()
     {
-        // Documents current behavior: only SavingChangesAsync is overridden, so SaveChanges() skips auditing.
         using (var context = db.CreateContext())
         {
             context.Notes.Add(new AuditedNote { Text = "a" });
@@ -111,8 +110,21 @@ public class InterceptorTests : IDisposable
 
         using var verify = db.CreateContext();
         var note = verify.Notes.Single();
-        Assert.Null(note.CreatedBy);
-        Assert.Equal(default, note.CreatedAt);
+        Assert.Equal("alice", note.CreatedBy);
+        Assert.NotEqual(default, note.CreatedAt);
+    }
+
+    [Fact]
+    public async Task Audit_UsesTheGivenTimeProvider()
+    {
+        using var database = new TestDatabase("alice", timeProvider: new TickingTimeProvider(new DateTimeOffset(2001, 2, 3, 0, 0, 0, TimeSpan.Zero)));
+        await using var context = database.CreateContext();
+        var note = new AuditedNote { Text = "a" };
+        context.Notes.Add(note);
+
+        await context.SaveChangesAsync();
+
+        Assert.Equal(new DateTime(2001, 2, 3), note.CreatedAt.Date);
     }
 
     // Soft delete
@@ -140,21 +152,61 @@ public class InterceptorTests : IDisposable
         Assert.NotNull(saved.DeletedAt);
     }
 
-    [Fact]
-    public async Task Current_SoftDelete_DoesNotSetUpdatedFields_WhenAuditInterceptorIsRegisteredFirst()
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task SoftDelete_SetsDeletedAndUpdatedFields_InAnyInterceptorOrder(bool softDeleteFirst, bool synchronous)
     {
-        // Documents current behavior: the audit interceptor runs before the soft delete one turns Deleted into Modified,
-        // so UpdatedAt/UpdatedBy stay empty. The result depends on the interceptor registration order.
-        await using (var context = db.CreateContext())
+        using var database = new TestDatabase("alice", softDeleteFirst: softDeleteFirst,
+            timeProvider: new TickingTimeProvider(DateTimeOffset.UnixEpoch));
+        await using (var context = database.CreateContext())
         {
             context.Products.Add(new Product { Name = "p" });
             await context.SaveChangesAsync();
-            context.Products.Remove(await context.Products.SingleAsync());
-            await context.SaveChangesAsync();
         }
 
-        await using var verify = db.CreateContext();
-        Assert.Null((await verify.Products.SingleAsync()).UpdatedAt);
+        database.User.UserName = "bob";
+        await using (var context = database.CreateContext())
+        {
+            context.Products.Remove(await context.Products.SingleAsync());
+
+            if (synchronous)
+            {
+                context.SaveChanges();
+            }
+            else
+            {
+                await context.SaveChangesAsync();
+            }
+        }
+
+        await using var verify = database.CreateContext();
+        var saved = await verify.Products.SingleAsync();
+        Assert.True(saved.IsDeleted);
+        Assert.Equal("alice", saved.CreatedBy);
+        Assert.Equal("bob", saved.DeletedBy);
+        Assert.Equal("bob", saved.UpdatedBy);
+        Assert.NotNull(saved.DeletedAt);
+        Assert.Equal(saved.DeletedAt, saved.UpdatedAt);
+    }
+
+    [Fact]
+    public async Task Audit_UpdateOfADeletedRow_UsesTheCurrentTime()
+    {
+        using var database = new TestDatabase("alice", timeProvider: new TickingTimeProvider(DateTimeOffset.UnixEpoch));
+        await using var context = database.CreateContext();
+        var product = new Product { Name = "p" };
+        context.Products.Add(product);
+        await context.SaveChangesAsync();
+        context.Products.Remove(product);
+        await context.SaveChangesAsync();
+
+        product.Name = "renamed";
+        await context.SaveChangesAsync();
+
+        Assert.True(product.UpdatedAt > product.DeletedAt);
     }
 
     [Fact]
@@ -186,9 +238,8 @@ public class InterceptorTests : IDisposable
     }
 
     [Fact]
-    public void Current_SoftDelete_SyncSaveChanges_HardDeletes()
+    public void SoftDelete_SyncSaveChanges_KeepsTheRow()
     {
-        // Documents current behavior: only SavingChangesAsync is overridden, so SaveChanges() really deletes the row.
         using (var context = db.CreateContext())
         {
             context.Products.Add(new Product { Name = "p" });
@@ -198,6 +249,6 @@ public class InterceptorTests : IDisposable
         }
 
         using var verify = db.CreateContext();
-        Assert.Equal(0, verify.Products.Count());
+        Assert.True(verify.Products.Single().IsDeleted);
     }
 }
