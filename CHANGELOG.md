@@ -4,6 +4,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### TinyAppEngine diventa un metapacchetto
+
+**Perché:** nella v2 chi installa `TinyAppEngine` deve ricevere i pacchetti dell'engine senza aggiungerli uno per uno (issue #144).
+
+**Cosa:** `TinyAppEngine` dipende da `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Serialization`, `Tools` e `Validations`; il codice del core resta nel pacchetto. Fuori gli opzionali `EFCore.Repositories`, `EFCore.UnitOfWork` e `Logging.Serilog`. La versione resta 1.0 fino al rilascio 2.0.0.
+
+**Dove:** `src/AppEngine/AppEngine.csproj`, lock file, README, due righe dei test di routing.
+
+**Verifica:** build Release e test superati; il `.nupkg` dichiara le nove dipendenze e un'app di prova che installa solo `TinyAppEngine` riceve le dieci assembly.
+
+**Note:** nel codice in un namespace `AppEngine.*`, `Results` ora indica il namespace `AppEngine.Results`: per quello di ASP.NET Core serve il nome completo.
+
 ### Un solo filtro di validazione
 
 **Perché:** `ValidatorFilter` era duplicato tra `EFCore` e `Validations`, e la copia del CRUD ignorava `ConfigureValidation`; il titolo degli errori era una frase fissa in inglese (issue #143).
