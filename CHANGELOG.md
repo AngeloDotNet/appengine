@@ -4,6 +4,14 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### Ispezione dei pacchetti NuGet
+
+**Perché:** prima del rilascio va controllato che cosa finisce nei `.nupkg` (issue #146).
+
+**Cosa:** nessuna modifica al codice. I tredici pacchetti hanno licenza MIT, README, icona, documentazione XML e le dipendenze attese.
+
+**Verifica:** `dotnet list package --vulnerable --include-transitive` senza vulnerabilità note; `--outdated` segnala solo versioni major più nuove (legate a .NET 11 e `OperationResultTools` 2.x), e con `--highest-minor` non resta nulla da aggiornare.
+
 ### Workflow di pubblicazione per tutti i pacchetti
 
 **Perché:** cinque pacchetti non avevano un workflow di pubblicazione (issue #145) e il metapacchetto dipende da pacchetti che devono stare sul feed; le action erano referenziate per tag, che può essere spostato.
