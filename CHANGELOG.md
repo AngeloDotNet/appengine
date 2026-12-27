@@ -4,6 +4,13 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### Soft delete: i dati collegati non vanno più persi
+**Perché:** la cascata di EF Core scatta alla `Remove`, prima dell'interceptor: cancellando logicamente un padre, i tipi owned venivano azzerati, i figli obbligatori caricati cancellati fisicamente e le chiavi dei figli opzionali messe a `NULL`.
+**Cosa:** `SoftDeleteInterceptor` annulla la cascata sui dati collegati; i figli `ISoftDelete` restano cancellati logicamente, anche con `CascadeDeleteTiming = OnSaveChanges`.
+**Dove:** `src/AppEngine.EFCore/Interceptors/SoftDeleteInterceptor.cs`, `tests/AppEngine.EFCore.Tests/Interceptors/SoftDeleteCascadeTests.cs`, README del pacchetto.
+**Verifica:** test di regressione visti fallire prima della correzione; test del pacchetto superati.
+**Note:** un figlio non `ISoftDelete` rimosso o scollegato nello stesso salvataggio del padre resta com'era.
+
 ### Guida ai contributi e segnalazione delle vulnerabilità
 
 **Perché:** mancavano le indicazioni per chi vuole contribuire o segnalare una vulnerabilità (issue #152).
