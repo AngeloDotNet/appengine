@@ -4,6 +4,13 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### StringExtensions solo in TinyAppEngine
+**Perché:** `AppEngine.Tools` e `TinyAppEngine` avevano le stesse estensioni in due namespace: chi installava il metapacchetto e importava entrambi otteneva chiamate ambigue (`CS0121`).
+**Cosa:** rimossa la classe `AppEngine.Tools.Extensions.StringExtensions`; resta `AppEngine.Extensions.StringExtensions`. `TinyAppEngine.Tools` passa a 3.0 e `TinyAppEngine` a 2.0.
+**Dove:** `src/AppEngine.Tools/`, `tests/AppEngine.Tools.Tests/`, `src/AppEngine/version.json`.
+**Verifica:** build Release senza avvisi e test superati; gli stessi casi sono coperti dai test di `AppEngine.Tests`.
+**Note:** **rottura** per chi usa le estensioni tramite `TinyAppEngine.Tools`: aggiungere `TinyAppEngine` e usare `using AppEngine.Extensions;`.
+
 ### Soft delete: i dati collegati non vanno più persi
 **Perché:** la cascata di EF Core scatta alla `Remove`, prima dell'interceptor: cancellando logicamente un padre, i tipi owned venivano azzerati, i figli obbligatori caricati cancellati fisicamente e le chiavi dei figli opzionali messe a `NULL`.
 **Cosa:** `SoftDeleteInterceptor` annulla la cascata sui dati collegati; i figli `ISoftDelete` restano cancellati logicamente, anche con `CascadeDeleteTiming = OnSaveChanges`.
