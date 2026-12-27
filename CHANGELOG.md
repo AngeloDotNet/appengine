@@ -4,6 +4,38 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### Ispezione dei pacchetti NuGet
+
+**Perché:** prima del rilascio va controllato che cosa finisce nei `.nupkg` (issue #146).
+
+**Cosa:** nessuna modifica al codice. I tredici pacchetti hanno licenza MIT, README, icona, documentazione XML e le dipendenze attese.
+
+**Verifica:** `dotnet list package --vulnerable --include-transitive` senza vulnerabilità note; `--outdated` segnala solo versioni major più nuove (legate a .NET 11 e `OperationResultTools` 2.x), e con `--highest-minor` non resta nulla da aggiornare.
+
+### Workflow di pubblicazione per tutti i pacchetti
+
+**Perché:** cinque pacchetti non avevano un workflow di pubblicazione (issue #145) e il metapacchetto dipende da pacchetti che devono stare sul feed; le action erano referenziate per tag, che può essere spostato.
+
+**Cosa:** nuovi `publish_auth`, `publish_openapi`, `publish_logging_serilog`, `publish_efcore_repositories` e `publish_efcore_unitofwork`. In tutti i tredici workflow di pubblicazione le action sono fissate al commit SHA, con la versione in commento. La pubblicazione sul feed resta a cura dell'autore.
+
+**Dove:** `.github/workflows/`.
+
+**Verifica:** ogni workflow nuovo punta a un progetto esistente e ripristino, build, test e `dotnet pack` sono stati eseguiti in locale; i workflow non sono ancora stati eseguiti su GitHub.
+
+**Note:** al primo rilascio su `main` partono insieme più workflow: se `TinyAppEngine` viene pubblicato prima delle sue dipendenze, l'installazione riesce solo quando anche quelle sono sul feed.
+
+### TinyAppEngine diventa un metapacchetto
+
+**Perché:** nella v2 chi installa `TinyAppEngine` deve ricevere i pacchetti dell'engine senza aggiungerli uno per uno (issue #144).
+
+**Cosa:** `TinyAppEngine` dipende da `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Serialization`, `Tools` e `Validations`; il codice del core resta nel pacchetto. Fuori gli opzionali `EFCore.Repositories`, `EFCore.UnitOfWork` e `Logging.Serilog`. La versione resta 1.0 fino al rilascio 2.0.0.
+
+**Dove:** `src/AppEngine/AppEngine.csproj`, lock file, README, due righe dei test di routing.
+
+**Verifica:** build Release e test superati; il `.nupkg` dichiara le nove dipendenze e un'app di prova che installa solo `TinyAppEngine` riceve le dieci assembly.
+
+**Note:** nel codice in un namespace `AppEngine.*`, `Results` ora indica il namespace `AppEngine.Results`: per quello di ASP.NET Core serve il nome completo.
+
 ### Un solo filtro di validazione
 
 **Perché:** `ValidatorFilter` era duplicato tra `EFCore` e `Validations`, e la copia del CRUD ignorava `ConfigureValidation`; il titolo degli errori era una frase fissa in inglese (issue #143).

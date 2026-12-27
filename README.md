@@ -8,11 +8,11 @@ Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso co
 
 ## Pacchetti
 
-I pacchetti sono indipendenti tra loro: si installano solo quelli che servono.
+`TinyAppEngine` è il metapacchetto della v2: oltre alle proprie estensioni porta con sé `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Serialization`, `Tools` e `Validations`. Restano fuori, da aggiungere quando servono, `EFCore.Repositories`, `EFCore.UnitOfWork` e `Logging.Serilog`. Ogni altro pacchetto si può installare anche da solo.
 
 | Pacchetto | Contenuto | Documentazione |
 |---|---|---|
-| `TinyAppEngine` | Estensioni, registrazione degli endpoint | questa pagina |
+| `TinyAppEngine` | Metapacchetto: estensioni, registrazione degli endpoint e i pacchetti della v2 | questa pagina |
 | `TinyAppEngine.Logging.Serilog` | Arricchimento dei log Serilog con i dati HTTP (opzionale) | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Logging.Serilog/README.md) |
 | `TinyAppEngine.EFCore` | Entità base, auditing, soft delete, filtri, CRUD generico | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore/README.md) |
 | `TinyAppEngine.EFCore.UnitOfWork` (opzionale) | Unit of work con transazioni esplicite | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore.UnitOfWork/README.md) |
@@ -152,7 +152,8 @@ Il branch di integrazione è `develop`; `main` contiene il codice rilasciato. La
 
 - **.NET:** SDK 10.0.400 o successivo, come in `global.json`; nessuna versione preview. I pacchetti puntano a `net10.0` e ASP.NET Core 10.
 - **Dipendenze:** versioni fissate in `Directory.Packages.props`. `OperationResultTools` resta alla 1.x: la 2.x è solo per `net11.0`.
-- **Pacchetti AppEngine:** ogni pacchetto si installa da solo. `TinyAppEngine.Tools` porta con sé `TinyAppEngine.Auth` e `TinyAppEngine.OpenApi`.
+- **Pacchetti AppEngine:** `TinyAppEngine` porta con sé i nove pacchetti non opzionali. `TinyAppEngine.EFCore` porta `TinyAppEngine.Validations`; `TinyAppEngine.Tools` porta `TinyAppEngine.Auth` e `TinyAppEngine.OpenApi`.
+- **Nomi:** con `TinyAppEngine` installato, nel codice scritto in un namespace `AppEngine.*` il nome `Results` indica il namespace `AppEngine.Results`; per `Results` di ASP.NET Core si usa il nome completo `Microsoft.AspNetCore.Http.Results` (o `TypedResults`).
 
 ## Sicurezza
 
