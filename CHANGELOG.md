@@ -102,6 +102,66 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 **Note:** rottura: un progetto con impostazioni JWT incomplete non si avvia più, mentre prima falliva alla prima richiesta. I limiti sono in configurazione e i default sono quelli scelti per la v2.
 
+### Esposizione OpenAPI configurabile
+
+**Perché:** l'esposizione del documento OpenAPI si decideva a mano in ogni progetto con `IsDevelopment()`, senza un'opzione per nasconderla del tutto o per proteggerla in produzione (issue #131).
+
+**Cosa:** nuova chiave `OpenApi:Exposure` con valori `None`, `Development` (predefinito) e `Authenticated`, letta da `OpenApiExposureResolver`. `MapOpenApiExposure()` mappa il documento di ogni versione e, con `Authenticated`, richiede la policy di autorizzazione predefinita. `MapDocumentationTool` non mostra più la UI quando il documento non è esposto. Un valore sconosciuto blocca l'avvio.
+
+**Modificato:** con la configurazione predefinita, in produzione la UI (Scalar o Swagger UI) non è più mostrata. Chi la voleva lì imposta `Authenticated`.
+
+**Dove:** `src/AppEngine.OpenApi/` (`Enums/OpenApiExposure.cs`, `Settings/OpenApiExposureResolver.cs`, `DependencyInjection/ServiceCollectionExtensions.cs`), README di `AppEngine.OpenApi` e `AppEngine.Tools`.
+
+**Verifica:** `tests/AppEngine.OpenApi.Tests/Exposure/OpenApiExposureTests.cs`: risoluzione del valore (default, maiuscole, valori sconosciuti), matrice esposizione e ambiente, endpoint reali del documento e della UI Swagger. Suite OpenAPI: 64 test verdi.
+
+### Warning CS0618 e orario dal TimeProvider nel documento OpenAPI
+
+**Perché:** i transformer usavano API OpenAPI obsolete (`Example`, `AllowEmptyValue`) e `DateTime.Now`, che rendeva l'esempio di orario non deterministico (piano, Fase 6 punti 10 e 13; sub-issue #132).
+
+**Cosa:** `TimeExampleSchemaTransformer` legge l'orario dal `TimeProvider` iniettato (registrato con `TryAddSingleton` se l'app non ne fornisce uno) e scrive `Examples` al posto di `Example`; `WriteNumberAsStringSchemaTransformer` copia `Examples`; `CamelCaseQueryParametersOperationTransformer` non copia più `AllowEmptyValue`.
+
+**Dove:** `src/AppEngine.OpenApi/TimeExampleSchemaTransformer.cs`, `WriteNumberAsStringSchemaTransformer.cs`, `CamelCaseQueryParametersOperationTransformer.cs`, `DependencyInjection/ServiceCollectionExtensions.cs`, `tests/AppEngine.OpenApi.Tests/Transformers/TimeExampleSchemaTransformerTests.cs` (nuovo).
+
+**Verifica:** build Release senza warning CS0618 nel progetto OpenApi; test con orologio fisso che verificano l'esempio `10:20:30` nella proprietà `examples` e documento identico a parità di orologio.
+
+**Note:** **Modifica dell'output:** il documento OpenAPI esprime l'esempio degli orari con `examples` invece di `example`; `allowEmptyValue` non viene più generato sui parametri in camelCase (ASP.NET non lo imposta di default).
+
+### Middleware Swagger: header malformati e confronto a tempo costante
+
+**Perché:** con un header `Authorization` malformato (base64 non valido o header non parsabile) il middleware di Swagger lanciava un'eccezione e rispondeva 500; il confronto di user name e password non era a tempo costante (piano, Fase 6 punto 5; sub-issue #130).
+
+**Cosa:** il middleware legge le credenziali senza eccezioni (`AuthenticationHeaderValue.TryParse`, `Convert.TryFromBase64String`) e confronta user name e password con `CryptographicOperations.FixedTimeEquals`, valutando entrambi i confronti. Lo schema `Basic` è riconosciuto senza distinguere maiuscole e minuscole, come da RFC 7235. Un header non valido risponde 401 con la challenge `WWW-Authenticate: Basic`.
+
+**Dove:** `src/AppEngine.OpenApi/Middleware/SwaggerBasicAuthenticationMiddleware.cs`, `tests/AppEngine.OpenApi.Tests/Middleware/SwaggerBasicAuthenticationMiddlewareTests.cs`.
+
+**Verifica:** test su header malformati (base64 non valido, parametro vuoto, un solo segmento, caratteri di controllo), credenziali vuote e non ASCII. Con il codice precedente cinque casi malformati falliscono; con la correzione tutti i test passano.
+
+**Note:** `FixedTimeEquals` restituisce `false` subito se le lunghezze differiscono: la lunghezza di user name e password resta osservabile, come negli altri confronti dell'engine.
+
+### Il versionamento applica la sua configurazione
+
+**Perché:** `AddApiVersioning(options => options = apiVersionOptions)` riassegnava solo il parametro della lambda, quindi il reader per segmento di URL e le policy di versione non arrivavano mai ad Asp.Versioning (piano, Fase 6, punto 1; sub-issue #129).
+
+**Cosa:** `AddVersioningApi` applica direttamente alle opzioni di `AddApiVersioning` il reader per segmento di URL e le policy di versione tramite `ApplyApiVersioningOptions`; rimosso `SetApiVersioningOptions`, che non era usato altrove.
+
+**Dove:** `src/AppEngine.OpenApi/DependencyInjection/ServiceCollectionExtensions.cs`, `tests/AppEngine.OpenApi.Tests/Versioning/ApiVersioningConfigurationTests.cs` (nuovo).
+
+**Verifica:** i test `ApiVersioningConfigurationTests` passano con la correzione e il test sul query string fallisce con il codice precedente.
+
+**Note:** **Rottura:** le route cambiano per chi dipendeva dal bug. Con il reader per segmento di URL la versione va nel path (`/api/v1/...`) e non più nella query string. Le policy di versione emettono header solo con `ReportApiVersions` attivo, che non è impostato: la scelta è aperta.
+
+### Nuovo pacchetto AppEngine.Logging.Serilog (opzionale)
+
+**Perché:** l'arricchimento dei log con i dati HTTP era nel core, che quindi dipendeva da Serilog anche per chi non lo usa (piano, Fase H; sub-issue #136).
+
+**Cosa:** nuovo pacchetto `TinyAppEngine.Logging.Serilog` (`src/AppEngine.Logging.Serilog`, namespace `AppEngine.Logging.Serilog`) con `HttpContextEnricher`, spostato dal core senza modifiche di comportamento. `TinyAppEngine` non dipende più da `Serilog.AspNetCore`.
+
+**Dove:** `src/AppEngine.Logging.Serilog/` (nuovo, con csproj, README, icona e `version.json`), `src/AppEngine/AppEngine.csproj` (rimosso `Serilog.AspNetCore`), `tests/AppEngine.Logging.Serilog.Tests/` (nuovo; spostati i test dell'enricher da `AppEngine.Tests`), `AppEngine.slnx`, `README.md`.
+
+**Verifica:** build Release senza nuovi warning (42, baseline); tutti i test verdi (5 test dell'enricher ora nel nuovo progetto); pacchetto `TinyAppEngine.Logging.Serilog` creato con DLL, README e icona.
+
+**Note:** **Rottura:** chi usava `AppEngine.Logging.HttpContextEnricher` deve aggiungere `TinyAppEngine.Logging.Serilog` e cambiare il namespace in `AppEngine.Logging.Serilog`. Il nome della classe resta `HttpContextEnricher`. Lo user agent non è ancora sanificato da CR/LF: è la sub-issue #137.
+
 ### Rilascio 2.1.0
 
 **Aggiunto:** pacchetto `TinyAppEngine.OpenApi` (`AppEngine.OpenApi`), con documentazione OpenAPI, versionamento, interfacce Scalar e Swagger; in `AppEngine.Tools` restano le autenticazioni `AddSimpleAuthentication` e `AddKeyCloakAuthentication` su `OpenApiOptions`. La sezione `ApiDocs` è ora associata a `ApiDocsSettings`.

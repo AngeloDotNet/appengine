@@ -2,7 +2,7 @@
 using Serilog.Core;
 using Serilog.Events;
 
-namespace AppEngine.Logging;
+namespace AppEngine.Logging.Serilog;
 
 /// <summary>
 /// Serilog enricher that adds the level number, an HTTP request flag and, when available, the user name and user agent to every log event.

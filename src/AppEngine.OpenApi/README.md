@@ -36,11 +36,9 @@ builder.Services.AddVersioningApi(["v1"], builder.Configuration, new OpenApiOpti
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi("/openapi/{documentName}.json");
-    app.MapToolScalar(new ScalarSettings { Title = "La mia API" });
-}
+// Il documento segue la chiave OpenApi:Exposure (vedi Configurazione).
+app.MapOpenApiExposure();
+app.MapToolScalar(new ScalarSettings { Title = "La mia API" });
 
 app.MapGet("/status", () => TypedResults.NoContent());
 
@@ -94,8 +92,28 @@ Il titolo e le informazioni del documento si leggono dalla sezione `ApiDocs`, as
 
 Le personalizzazioni si attivano con `OpenApiOptionSettings`, per esempio `AddAcceptLanguageHeader` o `AddTimeExamples`.
 
+### Esposizione del documento
+
+La chiave `OpenApi:Exposure` decide dove sono esposti il documento OpenAPI e la UI (Scalar o Swagger UI):
+
+| Valore | Effetto |
+|---|---|
+| `Development` (default) | Documento e UI solo nell'ambiente Development. |
+| `None` | Nessun documento né UI: lo schema si genera solo in fase di build. |
+| `Authenticated` | Documento e UI in ogni ambiente; il documento richiede la policy di autorizzazione predefinita. La pagina della UI resta raggiungibile, ma non carica lo schema senza autenticazione. |
+
+```json
+{
+  "OpenApi": {
+    "Exposure": "Development"
+  }
+}
+```
+
+Un valore sconosciuto impedisce l'avvio dell'applicazione.
+
 > [!IMPORTANT]
-> Esporre il documento OpenAPI, Scalar e Swagger UI solo in Development, come nell'esempio.
+> Con `Authenticated` il documento richiede la policy predefinita: l'applicazione deve avere uno schema di autenticazione configurato (per esempio `AddSimpleAuthentication` o Keycloak).
 
 ## Compatibilità
 

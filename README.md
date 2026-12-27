@@ -12,7 +12,8 @@ I pacchetti sono indipendenti tra loro: si installano solo quelli che servono.
 
 | Pacchetto | Contenuto | Documentazione |
 |---|---|---|
-| `TinyAppEngine` | Estensioni, registrazione degli endpoint, arricchimento dei log Serilog | questa pagina |
+| `TinyAppEngine` | Estensioni, registrazione degli endpoint | questa pagina |
+| `TinyAppEngine.Logging.Serilog` | Arricchimento dei log Serilog con i dati HTTP (opzionale) | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Logging.Serilog/README.md) |
 | `TinyAppEngine.EFCore` | Entità base, auditing, soft delete, repository, unit of work, CRUD generico | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore/README.md) |
 | `TinyAppEngine.OpenApi` | Documento OpenAPI per ogni versione, Scalar, Swagger UI, versioning | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.OpenApi/README.md) |
 | `TinyAppEngine.Tools` | Schemi di sicurezza OpenAPI: autenticazione semplice e Keycloak | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Tools/README.md) |
@@ -92,12 +93,12 @@ var hasItems = names.HasItems();                            // true
 
 Sono disponibili estensioni per stringhe, date e orari, enum, GUID, collezioni e valori confrontabili.
 
-### Log con Serilog
+### Log con Serilog (pacchetto `TinyAppEngine.Logging.Serilog`)
 
-`HttpContextEnricher` (namespace `AppEngine.Logging`) aggiunge agli eventi le proprietà `LevelNumber`, `IsHttp`, `UserName` e `User-Agent`. Richiede `AddHttpContextAccessor()`.
+`HttpContextEnricher` (namespace `AppEngine.Logging.Serilog`, pacchetto opzionale `TinyAppEngine.Logging.Serilog`) aggiunge agli eventi le proprietà `LevelNumber`, `IsHttp`, `UserName` e `User-Agent`. Richiede `AddHttpContextAccessor()`.
 
 ```csharp
-using AppEngine.Logging;
+using AppEngine.Logging.Serilog;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -120,6 +121,7 @@ src/
 ├── AppEngine.EFCore/          # TinyAppEngine.EFCore
 ├── AppEngine.Errors/          # TinyAppEngine.Errors
 ├── AppEngine.Localization/    # TinyAppEngine.Localization
+├── AppEngine.Logging.Serilog/ # TinyAppEngine.Logging.Serilog (opzionale)
 ├── AppEngine.OpenApi/         # TinyAppEngine.OpenApi
 ├── AppEngine.Results/         # TinyAppEngine.Results
 ├── AppEngine.Serialization/   # TinyAppEngine.Serialization

@@ -9,8 +9,8 @@
         <Company>Angelo Pirola</Company>
         <Product>AppEngine</Product>
         <Title>AppEngine</Title>
-        <Description>Core utilities for ASP.NET Core applications: extension methods for dates, strings, enums, GUIDs and collections, automatic registration of minimal API endpoints, and a Serilog enricher for HTTP context data.</Description>
-        <PackageTags>aspnetcore;minimal-api;extensions;serilog;utilities</PackageTags>
+        <Description>Core utilities for ASP.NET Core applications: extension methods for dates, strings, enums, GUIDs and collections, and automatic registration of minimal API endpoints.</Description>
+        <PackageTags>aspnetcore;minimal-api;extensions;utilities</PackageTags>
         <PackageId>TinyAppEngine</PackageId>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageProjectUrl>https://github.com/AngeloDotNet/AppEngine</PackageProjectUrl>
@@ -26,7 +26,6 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
-        <PackageReference Include="Serilog.AspNetCore" />
     </ItemGroup>
 
     <ItemGroup>
