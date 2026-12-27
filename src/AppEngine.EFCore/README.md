@@ -11,7 +11,7 @@ Componenti per l'accesso ai dati con Entity Framework Core nelle Web API ASP.NET
 - Entità base: `BaseEntity<TKey>`, `BaseAuditable<TKey>`, `BaseSoftDelete<TKey>`.
 - Interceptor per l'auditing (chi e quando) e per la cancellazione logica, con `TimeProvider`.
 - `ApplySoftDeleteQueryFilter()` per nascondere i record cancellati in tutte le query (facoltativo).
-- Repository generico, con risultati paginati (`PaginatedList<T>` di `OperationResultTools`), e unit of work opzionale.
+- Unit of work facoltativa (`AddUnitOfWork<TDbContext>()`). Il repository generico è nel pacchetto [`TinyAppEngine.EFCore.Repositories`](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore.Repositories/README.md).
 - Endpoint CRUD generici per minimal API, direttamente sul `DbContext`, con elenco paginato e validazione FluentValidation.
 - Filtri `IQueryable`: `WhereActive()` esclude i record cancellati logicamente, `ForTenant(tenantId)` tiene quelli di un tenant (`ITenantEntity<TTenantId>`).
 - `ApplyMigrations<TDbContext>()` per applicare le migrazioni all'avvio.
@@ -102,7 +102,6 @@ public sealed class UpdateProductValidator : AbstractValidator<UpdateProductDto>
 - **Cancellazione logica:** gli endpoint CRUD non restituiscono, modificano o cancellano mai un record già cancellato (`404`). Le altre query sono filtrate solo con `ApplySoftDeleteQueryFilter()` nel `DbContext` (filtro con nome `SoftDelete`, escludibile con `IgnoreQueryFilters`) o con `WhereActive()`. Un'entità con un filtro senza nome non può ricevere anche quello con nome: in quel caso si dichiarano entrambi con un nome.
 - **Tenant:** la libreria non determina il tenant corrente e gli endpoint CRUD non filtrano per tenant. `ForTenant` riceve un identificativo preso da una fonte fidata (per esempio un claim), mai da un valore scelto dal client.
 - **Interceptor:** agiscono su `SaveChanges` e `SaveChangesAsync`, in qualsiasi ordine di registrazione. La cancellazione logica valorizza `Deleted*` e `Updated*` con lo stesso istante. `ExecuteUpdate` ed `ExecuteDelete` non passano dagli interceptor.
-- **Salvataggio:** i metodi asincroni del repository (`AddAsync`, `UpdateAsync`, `DeleteAsync`, ecc.) salvano subito; quelli sincroni no.
 - **Paginazione:** l'elenco CRUD è `GET /?pageNumber=1&pageSize=20`, ordinato per chiave, e risponde con `PaginatedList<T>`: `pageNumber` parte da 1, `pageIndex` nel risultato da 0. Il `pageSize` massimo è 100 (configurabile con `AddPaging`); valori fuori limite ricevono `400`.
 - **Errori di validazione:** la risposta è `422` in formato ProblemDetails.
 

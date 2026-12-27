@@ -1,7 +1,5 @@
 using AppEngine.EFCore.DependencyInjection;
 using AppEngine.EFCore.Interceptors;
-using AppEngine.EFCore.Repositories;
-using AppEngine.EFCore.Repositories.Interfaces;
 using AppEngine.EFCore.Services.Interfaces;
 using AppEngine.EFCore.Tests.TestSupport;
 using AppEngine.EFCore.UoW;
@@ -21,37 +19,14 @@ public class ServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public void AddPersistence_RegistersScopedRepository()
+    public void AddUnitOfWork_CalledTwice_RegistersOneScopedUnitOfWork()
     {
         var services = WithDbContext();
-        services.AddPersistence<Tag, int, TestDbContext>();
+        services.AddUnitOfWork<TestDbContext>();
+        services.AddUnitOfWork<TestDbContext>();
 
-        var descriptor = Assert.Single(services, d => d.ServiceType == typeof(IRepository<Tag, int>));
+        var descriptor = Assert.Single(services, d => d.ServiceType == typeof(IUnitOfWork));
         Assert.Equal(ServiceLifetime.Scoped, descriptor.Lifetime);
-        Assert.Equal(typeof(Repository<Tag, int, TestDbContext>), descriptor.ImplementationType);
-    }
-
-    [Fact]
-    public void AddPersistenceUoW_RegistersRepositoryAndUnitOfWork()
-    {
-        var services = WithDbContext();
-        services.AddPersistenceUoW<Tag, int, TestDbContext>();
-
-        using var provider = services.BuildServiceProvider();
-        using var scope = provider.CreateScope();
-
-        Assert.IsType<Repository<Tag, int, TestDbContext>>(scope.ServiceProvider.GetRequiredService<IRepository<Tag, int>>());
-        Assert.IsType<UnitOfWork<TestDbContext>>(scope.ServiceProvider.GetRequiredService<IUnitOfWork>());
-    }
-
-    [Fact]
-    public void Current_AddPersistenceUoW_CalledTwice_RegistersUnitOfWorkTwice()
-    {
-        var services = WithDbContext();
-        services.AddPersistenceUoW<Tag, int, TestDbContext>();
-        services.AddPersistenceUoW<Product, int, TestDbContext>();
-
-        Assert.Equal(2, services.Count(d => d.ServiceType == typeof(IUnitOfWork)));
     }
 
     [Fact]

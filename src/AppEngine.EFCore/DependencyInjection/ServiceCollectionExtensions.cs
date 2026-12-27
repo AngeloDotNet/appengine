@@ -1,8 +1,5 @@
-﻿using AppEngine.EFCore.Entities.Interfaces;
-using AppEngine.EFCore.Interceptors;
+﻿using AppEngine.EFCore.Interceptors;
 using AppEngine.EFCore.Options;
-using AppEngine.EFCore.Repositories;
-using AppEngine.EFCore.Repositories.Interfaces;
 using AppEngine.EFCore.Services;
 using AppEngine.EFCore.Services.Interfaces;
 using AppEngine.EFCore.UoW;
@@ -22,30 +19,12 @@ public static class ServiceCollectionExtensions
     extension(IServiceCollection services)
     {
         /// <summary>
-        /// Registers the generic repository for an entity; its asynchronous write methods save immediately, the synchronous ones do not save.
+        /// Registers the unit of work of the database context.
         /// </summary>
         /// <returns>The service collection, to allow chaining.</returns>
-        public IServiceCollection AddPersistence<TEntity, TKey, TDbContext>()
-        where TEntity : class, IEntity<TKey>
-        where TKey : IEquatable<TKey>
-        where TDbContext : DbContext
+        public IServiceCollection AddUnitOfWork<TDbContext>() where TDbContext : DbContext
         {
-            services.AddScoped<IRepository<TEntity, TKey>, Repository<TEntity, TKey, TDbContext>>();
-
-            return services;
-        }
-
-        /// <summary>
-        /// Registers the generic repository for an entity together with the unit of work of the database context.
-        /// </summary>
-        /// <returns>The service collection, to allow chaining.</returns>
-        public IServiceCollection AddPersistenceUoW<TEntity, TKey, TDbContext>()
-            where TEntity : class, IEntity<TKey>
-            where TKey : IEquatable<TKey>
-            where TDbContext : DbContext
-        {
-            services.AddScoped<IRepository<TEntity, TKey>, Repository<TEntity, TKey, TDbContext>>();
-            services.AddScoped<IUnitOfWork, UnitOfWork<TDbContext>>();
+            services.TryAddScoped<IUnitOfWork, UnitOfWork<TDbContext>>();
 
             return services;
         }

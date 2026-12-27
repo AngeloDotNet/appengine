@@ -4,6 +4,16 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### Repository in un pacchetto facoltativo che non salva mai
+
+**Perché:** il repository salvava a ogni scrittura, rendendo inutile la unit of work, e le pagine non erano ordinate né limitate (issue #140 e #163).
+
+**Cosa:** nuovo `TinyAppEngine.EFCore.Repositories`. Rotture: il repository esce da `TinyAppEngine.EFCore`; `AddAsync`, `AddRangeAsync`, `UpdateAsync`, `UpdateRangeAsync`, `DeleteAsync`, `DeleteRangeAsync` sono rimossi; `DeleteByIdAsync` diventa `RemoveByIdAsync`, che non salva; `AddPersistenceUoW` è sostituito da `AddPersistence` più `AddUnitOfWork`. `GetPagedAsync` è sempre ordinata, accetta `sortBy` solo da una `SortMap` registrata e rispetta il `pageSize` massimo. `ExistsAsync` usa `AnyAsync`.
+
+**Dove:** `src/AppEngine.EFCore.Repositories`, `tests/AppEngine.EFCore.Repositories.Tests`, `src/AppEngine.EFCore` (registrazione e README), `AppEngine.slnx`, README.
+
+**Verifica:** test dei repository e del core superati, con nomi di ordinamento ostili e valori fuori limite.
+
 ### Interceptor anche su SaveChanges, indipendenti dall'ordine
 
 **Perché:** gli interceptor agivano solo su `SaveChangesAsync`: con `SaveChanges` la cancellazione logica diventava una cancellazione vera e l'auditing veniva saltato. Il risultato dipendeva inoltre dall'ordine di registrazione (issue #139).
