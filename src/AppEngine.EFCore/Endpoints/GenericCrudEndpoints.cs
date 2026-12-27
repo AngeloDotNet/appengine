@@ -1,6 +1,6 @@
-﻿using AppEngine.EFCore.Endpoints.Validations;
-using AppEngine.EFCore.Entities.Interfaces;
+﻿using AppEngine.EFCore.Entities.Interfaces;
 using AppEngine.EFCore.Options;
+using AppEngine.Validations.DependencyInjection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -45,6 +45,7 @@ public static class GenericCrudEndpoints
     /// <item><description><c>DELETE /{id}</c> to delete an existing entity.</description></item>
     /// </list>
     /// Entities that implement <see cref="ISoftDelete"/> and are logically deleted are never returned, updated or deleted.
+    /// The create and update DTOs are validated as <c>WithValidation</c> of <c>AppEngine.Validations</c> does.
     /// No authorization and no tenant or ownership filter is applied.
     /// </remarks>
     public static RouteGroupBuilder MapCrudEndpoints<TEntity, TKey, TReadDto, TCreateDto, TUpdateDto, TDbContext>(this IEndpointRouteBuilder app, string routePrefix,
@@ -108,7 +109,7 @@ public static class GenericCrudEndpoints
 
             return Results.Created($"{routePrefix}/{idSelector(entity)}", toReadDto(entity));
         })
-        .AddEndpointFilter<ValidatorFilter<TCreateDto>>().ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
+        .WithValidation<TCreateDto>()
         .WithName($"{validationGroupName}_Create")
         .WithDescription($"Creates a new {entityName} entity.")
         .WithSummary($"Creates a new {entityName} entity.");
@@ -129,7 +130,7 @@ public static class GenericCrudEndpoints
 
             return Results.NoContent();
         })
-        .AddEndpointFilter<ValidatorFilter<TUpdateDto>>().ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
+        .WithValidation<TUpdateDto>()
         .WithName($"{validationGroupName}_Update")
         .WithDescription($"Updates an existing {entityName} entity.")
         .WithSummary($"Updates an existing {entityName} entity.");

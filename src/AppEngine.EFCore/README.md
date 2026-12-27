@@ -103,14 +103,14 @@ public sealed class UpdateProductValidator : AbstractValidator<UpdateProductDto>
 - **Tenant:** la libreria non determina il tenant corrente e gli endpoint CRUD non filtrano per tenant. `ForTenant` riceve un identificativo preso da una fonte fidata (per esempio un claim), mai da un valore scelto dal client.
 - **Interceptor:** agiscono su `SaveChanges` e `SaveChangesAsync`, in qualsiasi ordine di registrazione. La cancellazione logica valorizza `Deleted*` e `Updated*` con lo stesso istante. `ExecuteUpdate` ed `ExecuteDelete` non passano dagli interceptor.
 - **Paginazione:** l'elenco CRUD è `GET /?pageNumber=1&pageSize=20`, ordinato per chiave, e risponde con `PaginatedList<T>`: `pageNumber` parte da 1, `pageIndex` nel risultato da 0. Il `pageSize` massimo è 100 (configurabile con `AddPaging`); valori fuori limite ricevono `400`.
-- **Errori di validazione:** la risposta è `422` in formato ProblemDetails.
+- **Errori di validazione:** gli endpoint CRUD validano con il filtro di `TinyAppEngine.Validations`: risposta `422` in formato ProblemDetails, titolo `ERROR_VALIDATION` ed `errors` raggruppati per campo. `ConfigureValidation` cambia formato e titolo.
 
 ## Compatibilità
 
 - **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
-- **Dipendenze:** `Microsoft.EntityFrameworkCore` e `Microsoft.EntityFrameworkCore.Relational` 10.0.16 (EF Core 10), `FluentValidation` 12.2.0, `OperationResultTools` 1.0.39. Versioni fissate in `Directory.Packages.props`.
+- **Dipendenze:** `Microsoft.EntityFrameworkCore` e `Microsoft.EntityFrameworkCore.Relational` 10.0.16 (EF Core 10), `OperationResultTools` 1.0.39. `FluentValidation` 12.2.0 arriva da `TinyAppEngine.Validations`. Versioni fissate in `Directory.Packages.props`.
 - **Provider:** va scelto compatibile con EF Core 10.
-- **Pacchetti AppEngine:** nessuno.
+- **Pacchetti AppEngine:** `TinyAppEngine.Validations`.
 
 ## Sicurezza
 

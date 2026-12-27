@@ -4,6 +4,16 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### Un solo filtro di validazione
+
+**Perché:** `ValidatorFilter` era duplicato tra `EFCore` e `Validations`, e la copia del CRUD ignorava `ConfigureValidation`; il titolo degli errori era una frase fissa in inglese (issue #143).
+
+**Cosa:** `TinyAppEngine.EFCore` dipende da `TinyAppEngine.Validations` e ne usa il filtro. Il titolo predefinito è la chiave `ERROR_VALIDATION`; il `400` del filtro è un ProblemDetails. Rotture: negli endpoint CRUD `errors` è di default un oggetto per campo e non più una lista (la lista si ottiene con `ErrorResponseFormat.List`); il titolo cambia.
+
+**Dove:** `src/AppEngine.Validations`, `src/AppEngine.EFCore`, test e README dei due pacchetti.
+
+**Verifica:** test superati, compresi JSON malformato o con tipi errati (`400`), corpo oltre il limite di Kestrel (`413`) e `ConfigureValidation` sugli endpoint CRUD.
+
 ### Rimozione dei residui di paginazione e dei wrapper asincroni
 
 **Perché:** `PagedResult<T>` duplicava il tipo di `OperationResultTools` e alcuni metodi aggiungevano `async`/`await` senza motivo (issue #142).
