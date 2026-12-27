@@ -4,6 +4,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### Guida ai contributi e segnalazione delle vulnerabilità
+
+**Perché:** mancavano le indicazioni per chi vuole contribuire o segnalare una vulnerabilità (issue #152).
+
+**Cosa:** `SECURITY.md` (segnalazione riservata tramite GitHub, supportata solo l'ultima versione di ogni pacchetto) e `CONTRIBUTING.md` (branch da `develop`, Conventional Commits, build e test richiesti).
+
+**Dove:** `SECURITY.md`, `CONTRIBUTING.md`, `README.md`.
+
+**Verifica:** restore in modalità bloccata, build e test citati nella guida eseguiti.
+
+**Note:** la segnalazione privata di GitHub va attivata nelle impostazioni del repository.
+
 ### Gli avvisi di compilazione sono errori
 
 **Perché:** con la build a zero avvisi, ogni avviso nuovo va fermato subito (issue #150).

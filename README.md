@@ -148,7 +148,7 @@ dotnet build AppEngine.slnx -c Release
 dotnet test AppEngine.slnx
 ```
 
-Il branch di integrazione è `develop`; `main` contiene il codice rilasciato. La versione dei pacchetti è calcolata da Nerdbank.GitVersioning. Le modifiche sono registrate nel [CHANGELOG](https://github.com/AngeloDotNet/appengine/blob/main/CHANGELOG.md).
+Il branch di integrazione è `develop`; `main` contiene il codice rilasciato. La versione dei pacchetti è calcolata da Nerdbank.GitVersioning. Le modifiche sono registrate nel [CHANGELOG](https://github.com/AngeloDotNet/appengine/blob/main/CHANGELOG.md). Per proporre modifiche vedi [CONTRIBUTING](https://github.com/AngeloDotNet/appengine/blob/main/CONTRIBUTING.md).
 
 ## Compatibilità
 
@@ -159,6 +159,7 @@ Il branch di integrazione è `develop`; `main` contiene il codice rilasciato. La
 
 ## Sicurezza
 
+- Le vulnerabilità si segnalano in modo riservato, mai con una issue pubblica: vedi [SECURITY](https://github.com/AngeloDotNet/appengine/blob/main/SECURITY.md).
 - Il feed NuGet indicato sopra è HTTP: usarlo solo da reti fidate, come detto nell'avviso.
 - Nessun segreto nel repository: chiavi JWT, password di Swagger UI e stringhe di connessione arrivano da variabili d'ambiente o da User Secrets (dettagli nei README di [Auth](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth/README.md) e [OpenApi](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.OpenApi/README.md)).
 - OpenAPI, Scalar e Swagger UI vanno esposti solo in Development.
