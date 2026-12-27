@@ -1,3 +1,4 @@
+using System.Globalization;
 using AppEngine.Tools.Extensions;
 
 namespace AppEngine.Tools.Tests.Extensions;
@@ -12,5 +13,21 @@ public sealed class StringExtensionsTests
     {
         // Il testo sostitutivo è letterale: "$&" non deve essere interpretato come il testo trovato (issue #193).
         Assert.Equal("a$&$&c", "abc".ReplaceIgnoreCase("b", "$&$&"));
+    }
+
+    [Fact]
+    public void FirstCharToUpper_IgnoresTheCurrentCulture()
+    {
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("tr-TR");
+
+            Assert.Equal("Id", "id".FirstCharToUpper());
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
     }
 }

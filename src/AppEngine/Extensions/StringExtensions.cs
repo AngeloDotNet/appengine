@@ -89,7 +89,7 @@ public static class StringExtensions
             var result = input switch
             {
                 null or "" => string.Empty,
-                _ => string.Concat(input[0].ToString().ToUpper(), input.AsSpan(1))
+                _ => string.Concat(input[0].ToString().ToUpperInvariant(), input.AsSpan(1))
             };
 
             return result;

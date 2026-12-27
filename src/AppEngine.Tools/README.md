@@ -67,6 +67,8 @@ Lo schema si attiva da `OpenApiOptionSettings`:
 | `AddSimpleAuthentication` | Aggiunge lo schema di autenticazione semplice, letto dalla sezione `SimpleAuthenticationSectionName` (default `JwtSettings`) |
 | `AddKeyCloakAuthentication` | Aggiunge lo schema OAuth2 di Keycloak, con i valori di `KeyCloakSettings` |
 
+`KeyCloakSettings.AddOpenApiKeyCloakSettings` legge la sezione `Keycloak`: per una chiave mancante resta il valore predefinito (`Name` = `OAuth2`, indirizzo e realm vuoti, nessuno scope).
+
 Lo schema descrive il documento: non valida i token. La validazione è in [TinyAppEngine.Auth](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth/README.md).
 
 > [!IMPORTANT]

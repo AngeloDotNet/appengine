@@ -93,7 +93,7 @@ var filtered = names.WhereIf(true, n => n.StartsWith('A')); // Anna
 var hasItems = names.HasItems();                            // true
 ```
 
-Sono disponibili estensioni per stringhe, date e orari, enum, GUID, collezioni e valori confrontabili.
+Sono disponibili estensioni per stringhe, date e orari, enum, GUID, collezioni e valori confrontabili. `FirstCharToUpper` non dipende dalla cultura corrente.
 
 ### Log con Serilog (pacchetto `TinyAppEngine.Logging.Serilog`)
 

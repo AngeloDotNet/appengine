@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 namespace AppEngine.Serialization.Tests;
@@ -189,5 +190,27 @@ public class JsonConvertersTests
         var value = JsonSerializer.Deserialize<string>(json, Options(new StringTrimmingConverter()));
 
         Assert.Equal(1_000_000, value!.Length);
+    }
+
+    // Cultura della richiesta
+
+    [Theory]
+    [InlineData("th-TH")]
+    [InlineData("ar-SA")]
+    public void DateConverters_Write_IgnoreTheCurrentCulture(string culture)
+    {
+        var date = new DateTime(2026, 3, 4, 15, 30, 0, DateTimeKind.Utc);
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo(culture);
+
+            Assert.Equal("\"2026-03-04\"", JsonSerializer.Serialize(date, Options(new ShortDateConverter())));
+            Assert.Equal("\"2026-03-04T15:30:00.0000000Z\"", JsonSerializer.Serialize(date, Options(new UtcDateTimeConverter())));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
     }
 }

@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Builder;
+﻿using System.Globalization;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.OpenApi;
 
@@ -37,7 +38,7 @@ public static class RouteHandlerBuilderExtensions
         {
             builder.AddOpenApiOperationTransformer((operation, _, _) =>
             {
-                if (operation.Responses?.TryGetValue(statusCode.ToString(), out var response) == true)
+                if (operation.Responses?.TryGetValue(statusCode.ToString(CultureInfo.InvariantCulture), out var response) == true)
                 {
                     response.Description = description;
                 }
@@ -58,7 +59,7 @@ public static class RouteHandlerBuilderExtensions
         {
             builder.AddOpenApiOperationTransformer((operation, _, _) =>
             {
-                if (operation.Responses?.TryGetValue(statusCode.ToString(), out var response) == true)
+                if (operation.Responses?.TryGetValue(statusCode.ToString(CultureInfo.InvariantCulture), out var response) == true)
                 {
                     if (response is OpenApiResponse openApiResponse && openApiResponse.Headers == null)
                     {

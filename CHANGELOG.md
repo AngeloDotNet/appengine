@@ -4,6 +4,21 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### Nessun avviso di compilazione
+
+**Perché:** i 33 avvisi nascondevano quelli nuovi e impedivano di trattarli come errori (issue #148).
+
+**Cosa:**
+- Cambia il comportamento: `ShortDateConverter` e `UtcDateTimeConverter` scrivono le date con la cultura invariante (prima, con culture come `th-TH` o `ar-SA`, l'anno seguiva il calendario locale).
+- Cambia il comportamento: `FirstCharToUpper` di `AppEngine` e `AppEngine.Tools` usa la cultura invariante.
+- Cambia il comportamento: `KeyCloakSettings.AddOpenApiKeyCloakSettings` lascia i valori predefiniti, invece di `null`, per le chiavi mancanti.
+- Senza cambi di comportamento: cultura esplicita su numeri, enum e risorse; rimossi gli inizializzatori superflui; i gestori CRUD con parametri di tipo generico passano come `Delegate`, perché mandavano in errore l'analizzatore ASP.NET (`AD0001`).
+- `AV0029` è soppresso con motivazione: la registrazione per versione dei documenti OpenAPI serve alle app che usano `MapOpenApi`.
+
+**Dove:** `AppEngine`, `AppEngine.Serialization`, `AppEngine.Tools`, `AppEngine.EFCore`, `AppEngine.OpenApi`.
+
+**Verifica:** build Release con 0 avvisi; 468 test superati; i test sulle tre modifiche di comportamento fallivano prima della correzione.
+
 ### Ispezione dei pacchetti NuGet
 
 **Perché:** prima del rilascio va controllato che cosa finisce nei `.nupkg` (issue #146).

@@ -130,26 +130,14 @@ public class StringExtensionsTests
     }
 
     [Fact]
-    public void Current_FirstCharToUpper_IsCultureSensitive()
+    public void FirstCharToUpper_IgnoresTheCurrentCulture()
     {
-        // Documents current behavior: ToUpper() uses the current culture, so Turkish "i" becomes "İ".
         var previous = CultureInfo.CurrentCulture;
         try
         {
-            CultureInfo turkish;
-            try
-            {
-                turkish = new CultureInfo("tr-TR");
-            }
-            catch (CultureNotFoundException)
-            {
-                return; // invariant globalization mode: nothing to verify
-            }
+            CultureInfo.CurrentCulture = new CultureInfo("tr-TR");
 
-            CultureInfo.CurrentCulture = turkish;
-            var result = "id".FirstCharToUpper();
-
-            Assert.Equal(turkish.TextInfo.ToUpper("i"), result[..1]);
+            Assert.Equal("Id", "id".FirstCharToUpper());
         }
         finally
         {

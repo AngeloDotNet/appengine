@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using System.Globalization;
+using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using System.Resources;
 
@@ -49,12 +50,12 @@ public static class EnumExtensions
         public IEnumerable<T> GetFlags()
         {
             var values = Enum.GetValues(@enum.GetType()).Cast<T>();
-            var bits = Convert.ToInt64(@enum);
+            var bits = Convert.ToInt64(@enum, CultureInfo.InvariantCulture);
             var results = new List<T>();
 
             for (var i = values.Count() - 1; i >= 0; i--)
             {
-                var mask = Convert.ToInt64(values.ElementAt(i));
+                var mask = Convert.ToInt64(values.ElementAt(i), CultureInfo.InvariantCulture);
 
                 if (i == 0 && mask == 0L)
                 {
@@ -73,12 +74,12 @@ public static class EnumExtensions
                 return [];
             }
 
-            if (Convert.ToInt64(@enum) != 0L)
+            if (Convert.ToInt64(@enum, CultureInfo.InvariantCulture) != 0L)
             {
                 return results.Reverse<T>();
             }
 
-            if (bits == Convert.ToInt64(@enum) && values.Any() && Convert.ToInt64(values.ElementAt(0)) == 0L)
+            if (bits == Convert.ToInt64(@enum, CultureInfo.InvariantCulture) && values.Any() && Convert.ToInt64(values.ElementAt(0), CultureInfo.InvariantCulture) == 0L)
             {
                 return values.Take(1);
             }
@@ -129,7 +130,7 @@ public static class EnumExtensions
         else
         {
             var resourceManager = new ResourceManager(displayAttribute.ResourceType);
-            enumDescription = resourceManager.GetString(displayAttribute.Name!) ?? displayAttribute.Name;
+            enumDescription = resourceManager.GetString(displayAttribute.Name!, CultureInfo.CurrentUICulture) ?? displayAttribute.Name;
         }
 
         return enumDescription ?? defaultValue;

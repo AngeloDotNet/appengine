@@ -10,6 +10,7 @@ Convertitori `System.Text.Json` e opzioni JSON per ASP.NET Core. Fa parte di [Ap
 
 - `AddHttpJsonOptions()`: omette i valori predefiniti, scrive gli enum come stringhe e le date in UTC.
 - `UtcDateTimeConverter`, `ShortDateConverter`, `TimeSpanTicksConverter`, `StringTrimmingConverter`.
+- Le date si scrivono sempre nel calendario gregoriano, indipendentemente dalla cultura della richiesta.
 - Un valore non valido produce `JsonException`, quindi le minimal API rispondono `400`.
 
 ## Installazione

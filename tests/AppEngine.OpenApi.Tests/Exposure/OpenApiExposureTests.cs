@@ -113,6 +113,20 @@ public class OpenApiExposureTests
         Assert.DoesNotContain(DocumentPattern, patterns);
     }
 
+    [Fact]
+    public async Task AddVersioningApi_AppliesTheCustomizationsToTheListedVersion()
+    {
+        await using var app = BuildApp("Development", "Development");
+        await app.StartAsync();
+
+        using var client = app.GetTestClient();
+        var document = await client.GetStringAsync("/openapi/v1.json");
+
+        // La risposta di errore predefinita è tra le personalizzazioni attive per impostazione predefinita.
+        Assert.Contains("\"default\"", document);
+        Assert.DoesNotContain("\"servers\"", document);
+    }
+
     // Elenca gli endpoint registrati nell'applicazione avviata.
     private static IEnumerable<RouteEndpoint> RouteEndpoints(WebApplication app) =>
         app.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>();
