@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Scalar.AspNetCore;
 
 namespace AppEngine.OpenApi.DependencyInjection;
@@ -29,6 +30,12 @@ public static class ServiceCollectionExtensions
     public static void MapDocumentationTool(AppSettings appSettings, ApiDocumentationTool toolDocumentation, SwaggerSettings swaggerSettings,
         ScalarSettings scalarSettings, WebApplication app)
     {
+        // La UI segue l'esposizione del documento: se il documento non è esposto, non si mostra nemmeno la UI.
+        if (!OpenApiExposureResolver.IsDocumentExposed(OpenApiExposureResolver.Resolve(app.Configuration), app.Environment))
+        {
+            return;
+        }
+
         switch (toolDocumentation)
         {
             case ApiDocumentationTool.SwaggerUI:
@@ -65,23 +72,13 @@ public static class ServiceCollectionExtensions
             ArgumentNullException.ThrowIfNull(configuration);
             ArgumentNullException.ThrowIfNull(apiOptionSettings);
 
-            var apiVersionOptions = new ApiVersioningOptions();
-            apiVersionOptions = SetApiVersioningOptions();
-
-            if (apiPolicyOptions != null)
-            {
-                foreach (var policy in apiPolicyOptions)
-                {
-                    apiVersionOptions.Policies.Sunset(policy.MajorVersion)
-                        .Effective(policy.EffectiveDate)
-                        .Link(policy.Link).Title(policy.Title).Type(policy.Type);
-                }
-            }
+            // Orologio usato dai transformer OpenAPI; un'app può registrarne uno proprio prima di questa chiamata.
+            services.TryAddSingleton(TimeProvider.System);
 
             // Associa le impostazioni della documentazione alla sezione "ApiDocs" della configurazione.
             services.Configure<ApiDocsSettings>(configuration.GetSection("ApiDocs"));
 
-            services.AddApiVersioning(options => options = apiVersionOptions)
+            services.AddApiVersioning(options => ApplyApiVersioningOptions(options, apiPolicyOptions))
                 .AddApiExplorer(options =>
                 {
                     options.GroupNameFormat = "'v'VVV";
@@ -149,19 +146,57 @@ public static class ServiceCollectionExtensions
             return services;
         }
 
-        internal static ApiVersioningOptions SetApiVersioningOptions()
+        /// <summary>
+        /// Applies the URL segment version reader and the versioning policies to the Asp.Versioning options.
+        /// </summary>
+        /// <param name="options">The Asp.Versioning options to configure.</param>
+        /// <param name="apiPolicyOptions">The versioning policies to apply; may be null.</param>
+        internal static void ApplyApiVersioningOptions(ApiVersioningOptions options, List<ApiPoliciesSettings>? apiPolicyOptions)
         {
-            var options = new ApiVersioningOptions
-            {
-                ApiVersionReader = new UrlSegmentApiVersionReader(),
-            };
+            options.ApiVersionReader = new UrlSegmentApiVersionReader();
 
-            return options;
+            if (apiPolicyOptions is null)
+            {
+                return;
+            }
+
+            foreach (var policy in apiPolicyOptions)
+            {
+                options.Policies.Sunset(policy.MajorVersion)
+                    .Effective(policy.EffectiveDate)
+                    .Link(policy.Link).Title(policy.Title).Type(policy.Type);
+            }
         }
     }
 
     extension(WebApplication app)
     {
+        /// <summary>
+        /// Maps the OpenAPI document of every API version when the <c>OpenApi:Exposure</c> setting exposes it.
+        /// With <c>Authenticated</c> the document requires the default authorization policy.
+        /// </summary>
+        /// <returns>The web application, to allow chaining.</returns>
+        /// <exception cref="InvalidOperationException">The exposure setting has an unknown value.</exception>
+        public WebApplication MapOpenApiExposure()
+        {
+            var exposure = OpenApiExposureResolver.Resolve(app.Configuration);
+
+            if (!OpenApiExposureResolver.IsDocumentExposed(exposure, app.Environment))
+            {
+                return app;
+            }
+
+            // Un documento per ogni versione dell'API, come registrato in AddVersioningApi.
+            var documentEndpoint = app.MapOpenApi("/openapi/{documentName}.json").WithDocumentPerVersion();
+
+            if (exposure == OpenApiExposure.Authenticated)
+            {
+                documentEndpoint.RequireAuthorization();
+            }
+
+            return app;
+        }
+
         /// <summary>
         /// Configures Swagger UI with API version endpoints from the application settings.
         /// </summary>

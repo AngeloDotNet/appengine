@@ -9,8 +9,8 @@
         <Company>Angelo Pirola</Company>
         <Product>AppEngine</Product>
         <Title>AppEngine</Title>
-        <Description>Core utilities for ASP.NET Core applications: extension methods for dates, strings, enums, GUIDs and collections, automatic registration of minimal API endpoints, and a Serilog enricher for HTTP context data.</Description>
-        <PackageTags>aspnetcore;minimal-api;extensions;serilog;utilities</PackageTags>
+        <Description>Core utilities for ASP.NET Core applications: extension methods for dates, strings, enums, GUIDs and collections, and automatic registration of minimal API endpoints. Also brings in the AppEngine packages for authentication, EF Core, errors, localization, OpenAPI, results, serialization and validation.</Description>
+        <PackageTags>aspnetcore;minimal-api;extensions;utilities</PackageTags>
         <PackageId>TinyAppEngine</PackageId>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageProjectUrl>https://github.com/AngeloDotNet/AppEngine</PackageProjectUrl>
@@ -26,7 +26,19 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
-        <PackageReference Include="Serilog.AspNetCore" />
+    </ItemGroup>
+
+    <!-- Metapacchetto della v2: Repositories, UnitOfWork e Logging.Serilog sono opzionali e restano fuori -->
+    <ItemGroup>
+        <ProjectReference Include="..\AppEngine.Auth\AppEngine.Auth.csproj" />
+        <ProjectReference Include="..\AppEngine.EFCore\AppEngine.EFCore.csproj" />
+        <ProjectReference Include="..\AppEngine.Errors\AppEngine.Errors.csproj" />
+        <ProjectReference Include="..\AppEngine.Localization\AppEngine.Localization.csproj" />
+        <ProjectReference Include="..\AppEngine.OpenApi\AppEngine.OpenApi.csproj" />
+        <ProjectReference Include="..\AppEngine.Results\AppEngine.Results.csproj" />
+        <ProjectReference Include="..\AppEngine.Serialization\AppEngine.Serialization.csproj" />
+        <ProjectReference Include="..\AppEngine.Tools\AppEngine.Tools.csproj" />
+        <ProjectReference Include="..\AppEngine.Validations\AppEngine.Validations.csproj" />
     </ItemGroup>
 
     <ItemGroup>

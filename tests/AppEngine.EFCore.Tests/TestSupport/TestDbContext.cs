@@ -1,4 +1,5 @@
 using AppEngine.EFCore.Entities;
+using AppEngine.EFCore.Entities.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace AppEngine.EFCore.Tests.TestSupport;
@@ -18,9 +19,15 @@ public class Tag : BaseEntity<int>
     public string Label { get; set; } = string.Empty;
 }
 
+public class Document : BaseEntity<int>, ITenantEntity<string>
+{
+    public string TenantId { get; set; } = string.Empty;
+}
+
 public class TestDbContext(DbContextOptions<TestDbContext> options) : DbContext(options)
 {
     public DbSet<Product> Products => Set<Product>();
     public DbSet<AuditedNote> Notes => Set<AuditedNote>();
     public DbSet<Tag> Tags => Set<Tag>();
+    public DbSet<Document> Documents => Set<Document>();
 }

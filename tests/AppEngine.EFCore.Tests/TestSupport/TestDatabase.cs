@@ -8,6 +8,18 @@ namespace AppEngine.EFCore.Tests.TestSupport;
 public sealed class FakeCurrentUser(string? userName) : ICurrentUserService
 {
     public string? UserName { get; set; } = userName;
+
+    public string? UserId => UserName;
+
+    public bool IsAuthenticated => UserName is not null;
+}
+
+/// <summary>Clock that returns a different instant at every read, to detect values taken at different moments.</summary>
+public sealed class TickingTimeProvider(DateTimeOffset start) : TimeProvider
+{
+    private int reads;
+
+    public override DateTimeOffset GetUtcNow() => start.AddSeconds(Interlocked.Increment(ref reads));
 }
 
 /// <summary>SQLite in-memory database kept alive by an open connection.</summary>
@@ -19,7 +31,7 @@ public sealed class TestDatabase : IDisposable
 
     public DbContextOptions<TestDbContext> Options { get; }
 
-    public TestDatabase(string? userName = "tester", bool withInterceptors = true)
+    public TestDatabase(string? userName = "tester", bool withInterceptors = true, bool softDeleteFirst = false, TimeProvider? timeProvider = null)
     {
         connection.Open();
         User = new FakeCurrentUser(userName);
@@ -27,7 +39,9 @@ public sealed class TestDatabase : IDisposable
         var builder = new DbContextOptionsBuilder<TestDbContext>().UseSqlite(connection);
         if (withInterceptors)
         {
-            builder.AddInterceptors(new AuditSaveChangesInterceptor(User), new SoftDeleteInterceptor(User));
+            var audit = new AuditSaveChangesInterceptor(User, timeProvider);
+            var softDelete = new SoftDeleteInterceptor(User, timeProvider);
+            builder.AddInterceptors(softDeleteFirst ? [softDelete, audit] : [audit, softDelete]);
         }
 
         Options = builder.Options;

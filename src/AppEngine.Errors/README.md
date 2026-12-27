@@ -42,6 +42,17 @@ app.Run();
 
 In produzione `/boom` risponde `500` senza il messaggio dell'eccezione; il `traceId` permette di ritrovarlo nei log.
 
+## Compatibilità
+
+- **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
+- **Dipendenze:** nessuna oltre al framework.
+- **Pacchetti AppEngine:** nessuno.
+
+## Sicurezza
+
+- In Development la risposta mostra tipo, messaggio, eccezione interna e stack trace. In produzione `ASPNETCORE_ENVIRONMENT` non deve essere `Development`.
+- Fuori da Development il messaggio dell'eccezione non esce mai: il `traceId` della risposta permette di ritrovare l'errore nei log.
+
 ## Licenza
 
 Distribuito con licenza MIT: vedi [LICENSE](https://github.com/AngeloDotNet/appengine/blob/main/LICENSE).

@@ -1,9 +1,14 @@
-﻿using AppEngine.EFCore.Endpoints.Validations;
-using AppEngine.EFCore.Repositories.Interfaces;
+﻿using AppEngine.EFCore.Entities.Interfaces;
+using AppEngine.EFCore.Options;
+using AppEngine.Validations.DependencyInjection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using OperationResults;
 
 namespace AppEngine.EFCore.Endpoints;
 
@@ -20,6 +25,7 @@ public static class GenericCrudEndpoints
     /// <typeparam name="TReadDto">The DTO type returned by read operations.</typeparam>
     /// <typeparam name="TCreateDto">The DTO type accepted by create operations.</typeparam>
     /// <typeparam name="TUpdateDto">The DTO type accepted by update operations.</typeparam>
+    /// <typeparam name="TDbContext">The database context that contains the entity.</typeparam>
     /// <param name="app">The endpoint route builder used to register the routes.</param>
     /// <param name="routePrefix">The route prefix for the generated endpoint group.</param>
     /// <param name="tags">The tag assigned to the endpoint group for API metadata.</param>
@@ -32,57 +38,89 @@ public static class GenericCrudEndpoints
     /// <remarks>
     /// The generated endpoints include:
     /// <list type="bullet">
-    /// <item><description><c>GET /</c> to retrieve all entities.</description></item>
+    /// <item><description><c>GET /?pageNumber=1&amp;pageSize=20</c> to retrieve a page of entities ordered by key, within the limits of <see cref="PagingOptions"/>.</description></item>
     /// <item><description><c>GET /{id}</c> to retrieve a single entity by identifier.</description></item>
     /// <item><description><c>POST /</c> to create a new entity.</description></item>
     /// <item><description><c>PUT /{id}</c> to update an existing entity.</description></item>
     /// <item><description><c>DELETE /{id}</c> to delete an existing entity.</description></item>
     /// </list>
+    /// Entities that implement <see cref="ISoftDelete"/> and are logically deleted are never returned, updated or deleted.
+    /// The create and update DTOs are validated as <c>WithValidation</c> of <c>AppEngine.Validations</c> does.
+    /// No authorization and no tenant or ownership filter is applied.
     /// </remarks>
-    public static RouteGroupBuilder MapCrudEndpoints<TEntity, TKey, TReadDto, TCreateDto, TUpdateDto>(this IEndpointRouteBuilder app, string routePrefix,
+    public static RouteGroupBuilder MapCrudEndpoints<TEntity, TKey, TReadDto, TCreateDto, TUpdateDto, TDbContext>(this IEndpointRouteBuilder app, string routePrefix,
         string tags, string validationGroupName, Func<TEntity, TKey> idSelector, Func<TEntity, TReadDto> toReadDto, Func<TCreateDto, TEntity> toEntityFromCreate,
         Action<TEntity, TUpdateDto> applyUpdate) where TEntity : class where TKey : notnull where TCreateDto : class where TUpdateDto : class
+        where TDbContext : DbContext
     {
         var entityName = typeof(TEntity).Name;
         var group = app.MapGroup(routePrefix).WithTags(tags);
 
-        // Get all
-        group.MapGet("/", async (IRepository<TEntity, TKey> repo, CancellationToken ct) =>
+        // Get page
+        // Il DbContext si risolve dai servizi: un parametro di tipo generico qui manda in errore l'analizzatore ASP.NET (AD0001)
+        group.MapGet("/", async (int? pageNumber, int? pageSize, IOptions<PagingOptions> paging, HttpContext http) =>
         {
-            var items = await repo.GetAllAsync(ct);
-            return Results.Ok(items.Select(toReadDto).ToList());
+            var db = http.RequestServices.GetRequiredService<TDbContext>();
+            var ct = http.RequestAborted;
+            var options = paging.Value;
+            var page = pageNumber ?? 1;
+            var size = pageSize ?? options.DefaultPageSize;
+
+            if (!options.IsValid(page, size))
+            {
+                return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "Invalid paging parameters",
+                    detail: $"pageNumber starts from 1 and pageSize must be between 1 and {options.MaxPageSize}.");
+            }
+
+            var query = QueryActive<TEntity>(db);
+            var totalCount = await query.CountAsync(ct);
+
+            // L'ordinamento per chiave rende stabili le pagine
+            var keyName = db.Model.FindEntityType(typeof(TEntity))!.FindPrimaryKey()!.Properties[0].Name;
+            var items = await query.OrderBy(entity => EF.Property<TKey>(entity, keyName))
+                .Skip((page - 1) * size)
+                .Take(size)
+                .ToListAsync(ct);
+
+            // PaginatedList conta le pagine da zero
+            return Results.Ok(new PaginatedList<TReadDto>([.. items.Select(toReadDto)], totalCount, page - 1, size));
         })
+        .ProducesProblem(StatusCodes.Status400BadRequest)
         .WithName($"{validationGroupName}_GetAll")
-        .WithDescription($"Gets all {entityName} entities.")
-        .WithSummary($"Gets all {entityName} entities.");
+        .WithDescription($"Gets a page of {entityName} entities.")
+        .WithSummary($"Gets a page of {entityName} entities.");
 
         // Get by id
-        group.MapGet("/{id}", async (TKey id, IRepository<TEntity, TKey> repo, CancellationToken ct) =>
+        // I gestori con parametri di tipo generico passano come variabili Delegate: scritti direttamente in Map* mandano in errore l'analizzatore ASP.NET (AD0001)
+        Delegate handler1 = async (TKey id, TDbContext db, CancellationToken ct) =>
         {
-            var item = await repo.GetByIdAsync(id, ct);
+            var item = await FindActiveAsync<TEntity, TKey>(db, id, ct);
             return item is null ? Results.NotFound() : Results.Ok(toReadDto(item));
-        })
+        };
+        group.MapGet("/{id}", handler1)
         .WithName($"{validationGroupName}_GetById")
         .WithDescription($"Gets a {entityName} entity by its ID.")
         .WithSummary($"Gets a {entityName} entity by its ID.");
 
         // Create
-        group.MapPost("/", async ([FromBody] TCreateDto dto, IRepository<TEntity, TKey> repo, CancellationToken ct) =>
+        Delegate handler2 = async ([FromBody] TCreateDto dto, TDbContext db, CancellationToken ct) =>
         {
             var entity = toEntityFromCreate(dto);
-            await repo.AddAsync(entity, ct);
+            db.Set<TEntity>().Add(entity);
+            await db.SaveChangesAsync(ct);
 
             return Results.Created($"{routePrefix}/{idSelector(entity)}", toReadDto(entity));
-        })
-        .AddEndpointFilter<ValidatorFilter<TCreateDto>>().ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
+        };
+        group.MapPost("/", handler2)
+        .WithValidation<TCreateDto>()
         .WithName($"{validationGroupName}_Create")
         .WithDescription($"Creates a new {entityName} entity.")
         .WithSummary($"Creates a new {entityName} entity.");
 
         // Update
-        group.MapPut("/{id}", async (TKey id, [FromBody] TUpdateDto dto, IRepository<TEntity, TKey> repo, CancellationToken ct) =>
+        Delegate handler3 = async (TKey id, [FromBody] TUpdateDto dto, TDbContext db, CancellationToken ct) =>
         {
-            var entity = await repo.GetByIdAsync(id, ct);
+            var entity = await FindActiveAsync<TEntity, TKey>(db, id, ct);
 
             if (entity is null)
             {
@@ -90,32 +128,55 @@ public static class GenericCrudEndpoints
             }
 
             applyUpdate(entity, dto);
-            await repo.UpdateAsync(entity, ct);
+            db.Set<TEntity>().Update(entity);
+            await db.SaveChangesAsync(ct);
 
             return Results.NoContent();
-        })
-        .AddEndpointFilter<ValidatorFilter<TUpdateDto>>().ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
+        };
+        group.MapPut("/{id}", handler3)
+        .WithValidation<TUpdateDto>()
         .WithName($"{validationGroupName}_Update")
         .WithDescription($"Updates an existing {entityName} entity.")
         .WithSummary($"Updates an existing {entityName} entity.");
 
         // Delete
-        group.MapDelete("/{id}", async (TKey id, IRepository<TEntity, TKey> repo, CancellationToken ct) =>
+        Delegate handler4 = async (TKey id, TDbContext db, CancellationToken ct) =>
         {
-            var entity = await repo.GetByIdAsync(id, ct);
+            var entity = await FindActiveAsync<TEntity, TKey>(db, id, ct);
 
             if (entity is null)
             {
                 return Results.NotFound();
             }
 
-            await repo.DeleteAsync(entity, ct);
+            db.Set<TEntity>().Remove(entity);
+            await db.SaveChangesAsync(ct);
+
             return Results.NoContent();
-        })
+        };
+        group.MapDelete("/{id}", handler4)
         .WithName($"{validationGroupName}_Delete")
         .WithDescription($"Deletes an existing {entityName} entity.")
         .WithSummary($"Deletes an existing {entityName} entity.");
 
         return group;
+    }
+
+    // Query di sola lettura che esclude i record cancellati logicamente, anche senza query filter nel DbContext.
+    private static IQueryable<TEntity> QueryActive<TEntity>(DbContext db) where TEntity : class
+    {
+        var query = db.Set<TEntity>().AsNoTracking();
+
+        return typeof(ISoftDelete).IsAssignableFrom(typeof(TEntity))
+            ? query.Where(entity => !EF.Property<bool>(entity, nameof(ISoftDelete.IsDeleted)))
+            : query;
+    }
+
+    private static async Task<TEntity?> FindActiveAsync<TEntity, TKey>(DbContext db, TKey id, CancellationToken cancellationToken)
+        where TEntity : class where TKey : notnull
+    {
+        var entity = await db.Set<TEntity>().FindAsync([id], cancellationToken);
+
+        return entity is ISoftDelete { IsDeleted: true } ? null : entity;
     }
 }

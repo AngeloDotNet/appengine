@@ -7,6 +7,8 @@ using AppEngine.Validations.Validation;
 using FluentValidation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,11 +29,11 @@ public class WithValidationTests
         }
     }
 
-    private static async Task<IHost> StartAsync(Action<IServiceCollection>? configure = null)
+    private static async Task<IHost> StartAsync(Action<IServiceCollection>? configure = null, bool statusCodePages = false,
+        Action<IWebHostBuilder>? server = null)
     {
         return await new HostBuilder()
-            .ConfigureWebHost(web => web
-                .UseTestServer()
+            .ConfigureWebHost(web => (server is null ? web.UseTestServer() : Apply(web, server))
                 .ConfigureServices(services =>
                 {
                     services.AddRouting();
@@ -40,6 +42,11 @@ public class WithValidationTests
                 })
                 .Configure(app =>
                 {
+                    if (statusCodePages)
+                    {
+                        app.UseStatusCodePages();
+                    }
+
                     app.UseRouting();
                     app.UseEndpoints(endpoints =>
                     {
@@ -50,6 +57,12 @@ public class WithValidationTests
                     });
                 }))
             .StartAsync();
+    }
+
+    private static IWebHostBuilder Apply(IWebHostBuilder web, Action<IWebHostBuilder> server)
+    {
+        server(web);
+        return web;
     }
 
     private static StringContent Json(string json) => new(json, Encoding.UTF8, "application/json");
@@ -78,7 +91,7 @@ public class WithValidationTests
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var problem = await ReadAsync(response);
         Assert.Equal(422, problem.GetProperty("status").GetInt32());
-        Assert.Equal("One or more validation errors occurred", problem.GetProperty("title").GetString());
+        Assert.Equal("ERROR_VALIDATION", problem.GetProperty("title").GetString());
         Assert.Equal("/people", problem.GetProperty("instance").GetString());
         Assert.False(string.IsNullOrEmpty(problem.GetProperty("traceId").GetString()));
         var errors = problem.GetProperty("errors");
@@ -116,13 +129,47 @@ public class WithValidationTests
     }
 
     [Fact]
-    public async Task ModelNotAmongEndpointArguments_Returns400()
+    public async Task ModelNotAmongEndpointArguments_Returns400ProblemDetails()
     {
         using var host = await StartAsync();
 
         var response = await host.GetTestClient().PostAsync("/no-model", null);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(400, (await ReadAsync(response)).GetProperty("status").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("""{"name":"a","age":"abc"}""")]
+    [InlineData("""{"name":{"$type":"System.Diagnostics.Process"},"age":30}""")]
+    [InlineData("""{"name":["a"],"age":30}""")]
+    public async Task MalformedBody_WithProblemDetailsSetup_Returns400ProblemDetails(string body)
+    {
+        using var host = await StartAsync(s => s.AddProblemDetails(), statusCodePages: true);
+
+        var response = await host.GetTestClient().PostAsync("/people", Json(body));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    // Il limite del body lo applica Kestrel: TestServer non lo verifica
+    [Fact]
+    public async Task BodyOverServerLimit_Returns413ProblemDetails_NeverServerError()
+    {
+        using var host = await StartAsync(s => s.AddProblemDetails(), statusCodePages: true,
+            server: web => web.UseKestrel(o => o.Limits.MaxRequestBodySize = 1024).UseUrls("http://127.0.0.1:0"));
+        var address = host.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
+        using var client = new HttpClient { BaseAddress = new Uri(address) };
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/people") { Content = Json($$"""{"name":"{{new string('a', 4096)}}","age":30}""") };
+        request.Headers.ExpectContinue = true;
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
 
     [Theory]

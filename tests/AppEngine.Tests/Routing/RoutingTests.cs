@@ -126,7 +126,7 @@ public class RoutingTests
     [Fact]
     public async Task WithResponseDescription_SetsDescriptionInOpenApiDocument()
     {
-        using var host = await StartAsync(e => e.MapGet("/x", () => Results.Ok("x"))
+        using var host = await StartAsync(e => e.MapGet("/x", () => Microsoft.AspNetCore.Http.Results.Ok("x"))
             .WithResponseDescription(200, "Custom ok description"), openApi: true);
 
         var document = await GetOpenApiAsync(host);
@@ -139,7 +139,7 @@ public class RoutingTests
     [Fact]
     public async Task WithLocationHeader_AddsLocationHeaderToCreatedResponse()
     {
-        using var host = await StartAsync(e => e.MapPost("/x", () => Results.Created("/x/1", "x"))
+        using var host = await StartAsync(e => e.MapPost("/x", () => Microsoft.AspNetCore.Http.Results.Created("/x/1", "x"))
             .Produces<string>(StatusCodes.Status201Created)
             .WithLocationHeader("Where it lives"), openApi: true);
 

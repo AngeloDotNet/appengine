@@ -9,9 +9,11 @@ Componenti per l'accesso ai dati con Entity Framework Core nelle Web API ASP.NET
 ## Funzionalità
 
 - Entità base: `BaseEntity<TKey>`, `BaseAuditable<TKey>`, `BaseSoftDelete<TKey>`.
-- Interceptor per l'auditing (chi e quando) e per la cancellazione logica.
-- Repository generico, con risultati paginati (`PaginatedList<T>` di `OperationResultTools`), e unit of work opzionale.
-- Endpoint CRUD generici per minimal API, con validazione FluentValidation.
+- Interceptor per l'auditing (chi e quando) e per la cancellazione logica, con `TimeProvider`.
+- `ApplySoftDeleteQueryFilter()` per nascondere i record cancellati in tutte le query (facoltativo).
+- Repository e unit of work sono in pacchetti facoltativi: [`TinyAppEngine.EFCore.Repositories`](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore.Repositories/README.md) e [`TinyAppEngine.EFCore.UnitOfWork`](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore.UnitOfWork/README.md).
+- Endpoint CRUD generici per minimal API, direttamente sul `DbContext`, con elenco paginato e validazione FluentValidation.
+- Filtri `IQueryable`: `WhereActive()` esclude i record cancellati logicamente, `ForTenant(tenantId)` tiene quelli di un tenant (`ITenantEntity<TTenantId>`).
 - `ApplyMigrations<TDbContext>()` per applicare le migrazioni all'avvio.
 
 ## Installazione
@@ -30,6 +32,7 @@ Il provider del database (SQL Server, PostgreSQL, SQLite, ecc.) si aggiunge a pa
 using AppEngine.EFCore.DependencyInjection;
 using AppEngine.EFCore.Endpoints;
 using AppEngine.EFCore.Entities;
+using AppEngine.EFCore.Filtering;
 using AppEngine.EFCore.Interceptors;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -47,13 +50,13 @@ builder.Services.AddDbContext<AppDbContext>((services, options) => options
         services.GetRequiredService<AuditSaveChangesInterceptor>(),
         services.GetRequiredService<SoftDeleteInterceptor>()));
 
-builder.Services.AddPersistence<Product, Guid, AppDbContext>(); // AddPersistenceUoW registra anche IUnitOfWork
+builder.Services.AddPaging(options => options.MaxPageSize = 100); // facoltativo: questi sono i valori predefiniti
 builder.Services.AddScoped<IValidator<CreateProductDto>, CreateProductValidator>();
 builder.Services.AddScoped<IValidator<UpdateProductDto>, UpdateProductValidator>();
 
 var app = builder.Build();
 
-app.MapCrudEndpoints<Product, Guid, ProductDto, CreateProductDto, UpdateProductDto>(
+app.MapCrudEndpoints<Product, Guid, ProductDto, CreateProductDto, UpdateProductDto, AppDbContext>(
         routePrefix: "/api/products",
         tags: "Products",
         validationGroupName: "Products",
@@ -75,7 +78,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Product> Products => Set<Product>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
-        => modelBuilder.Entity<Product>().HasQueryFilter(product => !product.IsDeleted);
+        => modelBuilder.ApplySoftDeleteQueryFilter(); // dopo aver configurato le entità
 }
 
 public sealed record ProductDto(Guid Id, string Name);
@@ -96,11 +99,25 @@ public sealed class UpdateProductValidator : AbstractValidator<UpdateProductDto>
 ## Da sapere
 
 - **Autorizzazione:** gli endpoint CRUD non la impongono. Va aggiunta sul gruppo restituito (`RequireAuthorization()`), insieme ai controlli di proprietà sui dati.
-- **Cancellazione logica:** la libreria imposta `IsDeleted`, ma non filtra le letture. Il filtro globale (`HasQueryFilter`) va dichiarato nel `DbContext`, come nell'esempio.
-- **Interceptor:** agiscono su `SaveChangesAsync`, non su `SaveChanges` sincrono.
-- **Salvataggio:** i metodi asincroni del repository (`AddAsync`, `UpdateAsync`, `DeleteAsync`, ecc.) salvano subito; quelli sincroni no.
-- **Paginazione:** `GetPagedAsync` riceve `pageNumber` da 1, ma `PageIndex` nel risultato parte da 0. Non impone un massimo a `pageSize` e l'endpoint CRUD di elenco restituisce tutti i record. Con molti dati conviene un endpoint dedicato e limitato.
-- **Errori di validazione:** la risposta è `422` in formato ProblemDetails.
+- **Cancellazione logica:** gli endpoint CRUD non restituiscono, modificano o cancellano mai un record già cancellato (`404`). Le altre query sono filtrate solo con `ApplySoftDeleteQueryFilter()` nel `DbContext` (filtro con nome `SoftDelete`, escludibile con `IgnoreQueryFilters`) o con `WhereActive()`. Un'entità con un filtro senza nome non può ricevere anche quello con nome: in quel caso si dichiarano entrambi con un nome.
+- **Tenant:** la libreria non determina il tenant corrente e gli endpoint CRUD non filtrano per tenant. `ForTenant` riceve un identificativo preso da una fonte fidata (per esempio un claim), mai da un valore scelto dal client.
+- **Interceptor:** agiscono su `SaveChanges` e `SaveChangesAsync`, in qualsiasi ordine di registrazione. La cancellazione logica valorizza `Deleted*` e `Updated*` con lo stesso istante. `ExecuteUpdate` ed `ExecuteDelete` non passano dagli interceptor.
+- **Paginazione:** l'elenco CRUD è `GET /?pageNumber=1&pageSize=20`, ordinato per chiave, e risponde con `PaginatedList<T>`: `pageNumber` parte da 1, `pageIndex` nel risultato da 0. Il `pageSize` massimo è 100 (configurabile con `AddPaging`); valori fuori limite ricevono `400`.
+- **Errori di validazione:** gli endpoint CRUD validano con il filtro di `TinyAppEngine.Validations`: risposta `422` in formato ProblemDetails, titolo `ERROR_VALIDATION` ed `errors` raggruppati per campo. `ConfigureValidation` cambia formato e titolo.
+
+## Compatibilità
+
+- **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
+- **Dipendenze:** `Microsoft.EntityFrameworkCore` e `Microsoft.EntityFrameworkCore.Relational` 10.0.16 (EF Core 10), `OperationResultTools` 1.0.39. `FluentValidation` 12.2.0 arriva da `TinyAppEngine.Validations`. Versioni fissate in `Directory.Packages.props`.
+- **Provider:** va scelto compatibile con EF Core 10.
+- **Pacchetti AppEngine:** `TinyAppEngine.Validations`.
+
+## Sicurezza
+
+- Gli endpoint CRUD non impongono autorizzazione né controlli di proprietà. Senza di essi un utente può leggere o modificare le risorse di un altro (IDOR): vanno aggiunti per ogni risorsa.
+- Fuori dagli endpoint CRUD, la cancellazione logica nasconde i dati solo se il filtro è dichiarato nel `DbContext`.
+- I dati di auditing (chi ha modificato e quando) sono dati personali: vanno conservati e cancellati secondo le regole del progetto.
+- La stringa di connessione spesso contiene credenziali: va in User Secrets o in variabili d'ambiente, mai nel repository.
 
 ## Licenza
 

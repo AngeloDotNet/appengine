@@ -2,7 +2,320 @@
 
 Registro degli interventi sul progetto, uno per intervento, con i giorni più recenti in alto.
 
+## 2026-12-27
+
+### Guida ai contributi e segnalazione delle vulnerabilità
+
+**Perché:** mancavano le indicazioni per chi vuole contribuire o segnalare una vulnerabilità (issue #152).
+
+**Cosa:** `SECURITY.md` (segnalazione riservata tramite GitHub, supportata solo l'ultima versione di ogni pacchetto) e `CONTRIBUTING.md` (branch da `develop`, Conventional Commits, build e test richiesti).
+
+**Dove:** `SECURITY.md`, `CONTRIBUTING.md`, `README.md`.
+
+**Verifica:** restore in modalità bloccata, build e test citati nella guida eseguiti.
+
+**Note:** la segnalazione privata di GitHub va attivata nelle impostazioni del repository.
+
+### Gli avvisi di compilazione sono errori
+
+**Perché:** con la build a zero avvisi, ogni avviso nuovo va fermato subito (issue #150).
+
+**Cosa:** `TreatWarningsAsErrors` attivo per sorgenti e test; `NU1901` e `NU1902` restano avvisi.
+
+**Dove:** `Directory.Build.props`, `src/Directory.Build.props`.
+
+**Verifica:** un avviso di prova ferma la build in `src` e in `tests`; senza, 0 avvisi e 471 test superati.
+
+### Estensioni per enum, stringhe e collezioni
+
+**Perché:** restavano guard mancanti, ricerche ripetute e due eccezioni di `GetDescriptions` (issue #149).
+
+**Cosa:**
+- Cambia il comportamento: `GetDescriptions` accetta gli enum basati su `byte`, `short`, `long` e simili (`OverflowException` solo se un valore non sta in `int`) e, per i valori duplicati, tiene la prima descrizione.
+- Cambia il comportamento: gli argomenti `null` di `ForEach`, `ForEachAsync`, `SelectAsync`, `ToListAsync`, `Remove` e delle estensioni degli enum producono `ArgumentNullException`.
+- `Remove` su `List<T>` usa `RemoveAll`: con elementi uguali ora rimuove quello che soddisfa il predicato, non il primo uguale.
+- Prestazioni: `GetFlags` lavora su un array, i `ResourceManager` sono in cache, `FirstCharToUpper` alloca una sola stringa.
+
+**Dove:** `src/AppEngine/Extensions/`, `src/AppEngine.Tools/Extensions/StringExtensions.cs`.
+
+**Verifica:** build Release con 0 avvisi, 471 test superati.
+
+### Nessun avviso di compilazione
+
+**Perché:** i 33 avvisi nascondevano quelli nuovi e impedivano di trattarli come errori (issue #148).
+
+**Cosa:**
+- Cambia il comportamento: `ShortDateConverter` e `UtcDateTimeConverter` scrivono le date con la cultura invariante (prima, con culture come `th-TH` o `ar-SA`, l'anno seguiva il calendario locale).
+- Cambia il comportamento: `FirstCharToUpper` di `AppEngine` e `AppEngine.Tools` usa la cultura invariante.
+- Cambia il comportamento: `KeyCloakSettings.AddOpenApiKeyCloakSettings` lascia i valori predefiniti, invece di `null`, per le chiavi mancanti.
+- Senza cambi di comportamento: cultura esplicita su numeri, enum e risorse; rimossi gli inizializzatori superflui; i gestori CRUD con parametri di tipo generico passano come `Delegate`, perché mandavano in errore l'analizzatore ASP.NET (`AD0001`).
+- `AV0029` è soppresso con motivazione: la registrazione per versione dei documenti OpenAPI serve alle app che usano `MapOpenApi`.
+
+**Dove:** `AppEngine`, `AppEngine.Serialization`, `AppEngine.Tools`, `AppEngine.EFCore`, `AppEngine.OpenApi`.
+
+**Verifica:** build Release con 0 avvisi; 468 test superati; i test sulle tre modifiche di comportamento fallivano prima della correzione.
+
+### Ispezione dei pacchetti NuGet
+
+**Perché:** prima del rilascio va controllato che cosa finisce nei `.nupkg` (issue #146).
+
+**Cosa:** nessuna modifica al codice. I tredici pacchetti hanno licenza MIT, README, icona, documentazione XML e le dipendenze attese.
+
+**Verifica:** `dotnet list package --vulnerable --include-transitive` senza vulnerabilità note; `--outdated` segnala solo versioni major più nuove (legate a .NET 11 e `OperationResultTools` 2.x), e con `--highest-minor` non resta nulla da aggiornare.
+
+### Workflow di pubblicazione per tutti i pacchetti
+
+**Perché:** cinque pacchetti non avevano un workflow di pubblicazione (issue #145) e il metapacchetto dipende da pacchetti che devono stare sul feed; le action erano referenziate per tag, che può essere spostato.
+
+**Cosa:** nuovi `publish_auth`, `publish_openapi`, `publish_logging_serilog`, `publish_efcore_repositories` e `publish_efcore_unitofwork`. In tutti i tredici workflow di pubblicazione le action sono fissate al commit SHA, con la versione in commento. La pubblicazione sul feed resta a cura dell'autore.
+
+**Dove:** `.github/workflows/`.
+
+**Verifica:** ogni workflow nuovo punta a un progetto esistente e ripristino, build, test e `dotnet pack` sono stati eseguiti in locale; i workflow non sono ancora stati eseguiti su GitHub.
+
+**Note:** al primo rilascio su `main` partono insieme più workflow: se `TinyAppEngine` viene pubblicato prima delle sue dipendenze, l'installazione riesce solo quando anche quelle sono sul feed.
+
+### TinyAppEngine diventa un metapacchetto
+
+**Perché:** nella v2 chi installa `TinyAppEngine` deve ricevere i pacchetti dell'engine senza aggiungerli uno per uno (issue #144).
+
+**Cosa:** `TinyAppEngine` dipende da `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Serialization`, `Tools` e `Validations`; il codice del core resta nel pacchetto. Fuori gli opzionali `EFCore.Repositories`, `EFCore.UnitOfWork` e `Logging.Serilog`. La versione resta 1.0 fino al rilascio 2.0.0.
+
+**Dove:** `src/AppEngine/AppEngine.csproj`, lock file, README, due righe dei test di routing.
+
+**Verifica:** build Release e test superati; il `.nupkg` dichiara le nove dipendenze e un'app di prova che installa solo `TinyAppEngine` riceve le dieci assembly.
+
+**Note:** nel codice in un namespace `AppEngine.*`, `Results` ora indica il namespace `AppEngine.Results`: per quello di ASP.NET Core serve il nome completo.
+
+### Un solo filtro di validazione
+
+**Perché:** `ValidatorFilter` era duplicato tra `EFCore` e `Validations`, e la copia del CRUD ignorava `ConfigureValidation`; il titolo degli errori era una frase fissa in inglese (issue #143).
+
+**Cosa:** `TinyAppEngine.EFCore` dipende da `TinyAppEngine.Validations` e ne usa il filtro. Il titolo predefinito è la chiave `ERROR_VALIDATION`; il `400` del filtro è un ProblemDetails. Rotture: negli endpoint CRUD `errors` è di default un oggetto per campo e non più una lista (la lista si ottiene con `ErrorResponseFormat.List`); il titolo cambia.
+
+**Dove:** `src/AppEngine.Validations`, `src/AppEngine.EFCore`, test e README dei due pacchetti.
+
+**Verifica:** test superati, compresi JSON malformato o con tipi errati (`400`), corpo oltre il limite di Kestrel (`413`) e `ConfigureValidation` sugli endpoint CRUD.
+
+### Rimozione dei residui di paginazione e dei wrapper asincroni
+
+**Perché:** `PagedResult<T>` duplicava il tipo di `OperationResultTools` e alcuni metodi aggiungevano `async`/`await` senza motivo (issue #142).
+
+**Cosa:** `PagedResult<T>` risulta già rimosso con l'adozione di `PaginatedList<T>`; i wrapper del repository sono eliminati con il nuovo pacchetto, quello di `UnitOfWork.SaveChangesAsync` qui. Nessun cambio di comportamento.
+
+**Dove:** `src/AppEngine.EFCore.UnitOfWork/UnitOfWork.cs`.
+
+**Verifica:** ricerca di `PagedResult` in `src` e `tests` senza risultati; test della soluzione superati.
+
+### Unit of work in un pacchetto facoltativo
+
+**Perché:** il core di EFCore non deve imporre la unit of work, e la registrazione ripetuta la duplicava (issue #141).
+
+**Cosa:** nuovo `TinyAppEngine.EFCore.UnitOfWork`. Rotture: `IUnitOfWork` e `UnitOfWork<TDbContext>` passano da `AppEngine.EFCore.UoW` a `AppEngine.EFCore.UnitOfWork`; la registrazione è `AddUnitOfWork<TDbContext>()`, una sola volta, e un secondo `DbContext` produce un errore all'avvio.
+
+**Dove:** `src/AppEngine.EFCore.UnitOfWork`, `tests/AppEngine.EFCore.UnitOfWork.Tests`, `src/AppEngine.EFCore`, `AppEngine.slnx`, README.
+
+**Verifica:** test superati, compreso quello di più scritture in un solo `SaveChanges`.
+
+### Repository in un pacchetto facoltativo che non salva mai
+
+**Perché:** il repository salvava a ogni scrittura, rendendo inutile la unit of work, e le pagine non erano ordinate né limitate (issue #140 e #163).
+
+**Cosa:** nuovo `TinyAppEngine.EFCore.Repositories`. Rotture: il repository esce da `TinyAppEngine.EFCore`; `AddAsync`, `AddRangeAsync`, `UpdateAsync`, `UpdateRangeAsync`, `DeleteAsync`, `DeleteRangeAsync` sono rimossi; `DeleteByIdAsync` diventa `RemoveByIdAsync`, che non salva; `AddPersistenceUoW` è sostituito da `AddPersistence` più `AddUnitOfWork`. `GetPagedAsync` è sempre ordinata, accetta `sortBy` solo da una `SortMap` registrata e rispetta il `pageSize` massimo. `ExistsAsync` usa `AnyAsync`.
+
+**Dove:** `src/AppEngine.EFCore.Repositories`, `tests/AppEngine.EFCore.Repositories.Tests`, `src/AppEngine.EFCore` (registrazione e README), `AppEngine.slnx`, README.
+
+**Verifica:** test dei repository e del core superati, con nomi di ordinamento ostili e valori fuori limite.
+
+### Interceptor anche su SaveChanges, indipendenti dall'ordine
+
+**Perché:** gli interceptor agivano solo su `SaveChangesAsync`: con `SaveChanges` la cancellazione logica diventava una cancellazione vera e l'auditing veniva saltato. Il risultato dipendeva inoltre dall'ordine di registrazione (issue #139).
+
+**Cosa:** audit e soft delete valgono anche per `SaveChanges`; la cancellazione logica valorizza `Deleted*` e `Updated*` con lo stesso istante, in qualsiasi ordine. Le date vengono da `TimeProvider` (`AddInterceptors` registra quello di sistema se manca). Nuovo `ApplySoftDeleteQueryFilter()`, facoltativo.
+
+**Dove:** `src/AppEngine.EFCore` (`Interceptors`, `Filtering/ModelBuilderExtensions.cs`, `DependencyInjection`, README); test in `tests/AppEngine.EFCore.Tests`.
+
+**Verifica:** test di EFCore superati, con le due modalità di salvataggio e i due ordini degli interceptor; build Release senza nuovi avvisi.
+
+### CRUD di EFCore sul DbContext, con elenco paginato
+
+**Perché:** il core di EFCore deve funzionare senza repository né unit of work (issue #138), e l'elenco CRUD restituiva intere tabelle.
+
+**Cosa:** `MapCrudEndpoints` usa il `DbContext` e riceve il suo tipo come ultimo parametro generico (rottura). `GET /` è paginato (`pageNumber`, `pageSize`), ordinato per chiave, e risponde con `PaginatedList<T>` invece di un array (rottura); `pageSize` predefinito 20 e massimo 100, configurabile con `AddPaging`; valori fuori limite ricevono 400. I record cancellati logicamente rispondono 404 in tutti gli endpoint. Nuovi: `WhereActive`, `ForTenant` con `ITenantEntity<TTenantId>`, `PagingOptions`.
+
+**Dove:** `src/AppEngine.EFCore` (`Endpoints`, `Filtering`, `Options`, `Entities/Interfaces`, `DependencyInjection`, README); test in `tests/AppEngine.EFCore.Tests`.
+
+**Verifica:** test di EFCore superati, compresi i casi ostili di paginazione, tenant e record cancellati; build Release senza nuovi avvisi.
+
+### Caratteri a capo nello User-Agent nei log
+
+**Perché:** lo user agent entrava nel log così com'era: un header con CR e LF poteva far comparire righe false nei sink testuali (log forging, issue #137).
+
+**Cosa:** `HttpContextEnricher` sostituisce CR e LF dello User-Agent con le sequenze visibili `\r` e `\n`. Il valore resta leggibile, ma non può più aprire una riga nuova.
+
+**Dove:** `src/AppEngine.Logging.Serilog/HttpContextLogEventEnricher.cs`, `tests/AppEngine.Logging.Serilog.Tests/HttpContextEnricherTests.cs` (il test che documentava il comportamento precedente è sostituito dal test di regressione), `src/AppEngine.Logging.Serilog/README.md`.
+
+**Verifica:** il test di regressione fallisce prima della correzione (valore con a capo reale) e passa dopo. `AppEngine.Logging.Serilog.Tests` 5 superati su 5; soluzione: build Release con 0 errori e 33 avvisi, 425 test superati e 0 falliti.
+
 ## 2026-12-26
+
+### Algoritmo JWT accettato anche sulle richieste HTTP
+
+**Perché:** il servizio `JwtBearerService` accettava solo l'algoritmo configurato, ma il middleware HTTP no: con una chiave HMAC, un token firmato con un altro algoritmo HMAC (HS384, HS512) era accettato sulle richieste protette. Non è sfruttabile con una chiave segreta condivisa, ma è una difesa mancante.
+
+**Cosa:** il middleware imposta `ValidAlgorithms` con l'algoritmo configurato in `JwtBearerSettings.Algorithm`. Un token con un altro algoritmo riceve 401.
+
+**Dove:** `src/AppEngine.Auth/SimpleAuthenticationExtensions.cs`; test in `tests/AppEngine.Auth.Tests/JwtBearerHttpLimitsTests.cs` (il test fallisce senza la correzione, con 200 al posto di 401); `src/AppEngine.Auth/README.md`.
+
+**Verifica:** build Release senza errori; test di tutta la soluzione verdi.
+
+### Compatibilità, avvisi di sicurezza ed esempi verificati
+
+**Perché:** il README di ogni pacchetto non diceva su quale framework e con quali dipendenze funziona, gli avvisi di sicurezza erano sparsi e non coerenti, e gli esempi non erano mai stati compilati (issue #151).
+
+**Cosa:** ogni pacchetto ha le sezioni `Compatibilità` (framework, dipendenze fissate, pacchetti AppEngine richiesti) e `Sicurezza` (rischi specifici del pacchetto). Gli esempi sono compilati e, dove possibile, avviati. Correzioni: l'esempio di `Auth` era incompleto e il JSON di configurazione non era valido; l'esempio di Swagger UI usava una firma sbagliata e non mostrava la protezione con credenziali; `Localization` dichiarava «rifiutati» i fusi orari non validi, mentre il tempo resta in UTC senza errore.
+
+**Dove:** `README.md` e `src/*/README.md`.
+
+**Verifica:** ogni esempio compilato in un progetto di prova fuori dal repository, con riferimento ai progetti locali, senza warning propri. Avvio con la configurazione del README: con chiave mancante o troppo corta l'avvio si blocca. Richieste HTTP: Swagger UI 200 aperta e 401 con la protezione attiva; `/status` di `Tools` 204; `/missing` 404 e `/duplicate` 409 in `Results`; `/boom` 500 senza messaggio in `Errors`; corpo non valido 422 in `Validations`; `+01:00` e `Mars/Olympus` danno UTC. Versioni di `OperationResultTools` lette dal feed NuGet: la 2.0.5 è `net11.0`, la 1.0.39 è `net8.0`, `net9.0` e `net10.0`. L'esempio di EF Core è compilato ma non avviato.
+
+**Note:** i warning del build sono nei sorgenti delle librerie (baseline noto), non negli esempi.
+
+### Icone e banner distinti per pacchetto
+
+**Perché:** `OpenApi` e `Tools` avevano la stessa icona, `Auth` ne usava una quasi uguale, `Results` e `Validations` usavano simboli poco pertinenti. Mancavano i banner di `Auth` e `OpenApi`, e il banner della radice mostrava otto pacchetti su dieci.
+
+**Cosa:** icone nuove per `Auth` (lucchetto), `OpenApi` (documento), `Results` (bandiera) e `Validations` (lista di controllo). Banner nuovi per `Auth` e `OpenApi`; banner di `Tools`, `Results` e `Validations` aggiornati; banner della radice con dieci pacchetti. Tutti i banner usano lo stesso schema grafico.
+
+**Dove:** `src/*/icon.png`, `docs/images/banner*.png`, `README.md`, `src/AppEngine.Auth/README.md`, `src/AppEngine.OpenApi/README.md`, `src/AppEngine.Tools/README.md`.
+
+**Verifica:** nessun doppione tra le dieci icone (hash); `dotnet pack` di `TinyAppEngine.Auth` include `icon.png` e `README.md`.
+
+**Note:** la sezione JWT del README di `Tools` rimanda a `TinyAppEngine.Auth`; il README della radice elenca `TinyAppEngine.OpenApi` e ha l'albero della struttura completo. L'issue #147 (icona unica per la famiglia) è chiusa: l'icona è una per pacchetto.
+
+### Lunghezza minima della chiave HMAC
+
+**Perché:** la chiave di firma HS256 non aveva una lunghezza minima, quindi una chiave come `a` avviava l'applicazione. Una chiave corta si può indovinare offline da un token già ottenuto. La regola del progetto chiede almeno 256 bit per HS256 (issue #133).
+
+**Cosa:** `JwtBearerSettingsValidator` rifiuta una `SecurityKey` più corta del minimo dell'algoritmo: 32 byte per `HS256`, 48 per `HS384`, 64 per `HS512` (la lunghezza dell'hash, RFC 7518). Il controllo avviene alla registrazione e all'avvio. Il messaggio non riporta il valore della chiave.
+
+**Dove:** `src/AppEngine.Auth/JwtBearer/Settings/JwtBearerSettingsValidator.cs`, README di `AppEngine.Auth`.
+
+**Verifica:** `tests/AppEngine.Auth.Tests/JwtBearerSettingsValidatorTests.cs`: matrice lunghezza e algoritmo ai limiti, messaggio senza chiave, avvio rifiutato con chiave di un byte.
+
+### Limiti dei token anche sulle richieste HTTP
+
+**Perché:** i limiti di dimensione e di numero di claim valevano solo per le chiamate dirette a `IJwtBearerService`. Le richieste HTTP autenticate passano dal middleware JWT e non li applicavano.
+
+**Cosa:** il middleware controlla gli stessi limiti (`MaxTokenSizeBytes`, `MaxClaims`) in `OnMessageReceived`, prima della verifica della firma: un token che li supera riceve `401`. Un token non leggibile passa a validazione, che lo rifiuta come prima.
+
+**Dove:** `src/AppEngine.Auth/SimpleAuthenticationExtensions.cs`.
+
+**Verifica:** `tests/AppEngine.Auth.Tests/JwtBearerHttpLimitsTests.cs`: un token piccolo valido riceve `200`; un token oltre 8192 byte e uno con 70 claim ricevono `401`. I due test di rifiuto falliscono senza la correzione.
+
+### Utente corrente basato sui claim
+
+**Perché:** `ICurrentUserService` esponeva solo il nome utente, quindi chi serve l'identificativo o lo stato di autenticazione doveva leggere `HttpContext` a mano (issue #134).
+
+**Cosa:** `ICurrentUserService` (`AppEngine.EFCore`) aggiunge `UserId`, letto dal claim `sub` o, se manca, da `ClaimTypes.NameIdentifier`, e `IsAuthenticated`. `UserName` non cambia. Chi implementa l'interfaccia a mano deve aggiungere i due membri.
+
+**Dove:** `src/AppEngine.EFCore/Services/CurrentUserService.cs`, `src/AppEngine.EFCore/Services/Interfaces/ICurrentUserService.cs`.
+
+**Verifica:** `tests/AppEngine.EFCore.Tests/Services/CurrentUserServiceTests.cs` copre utente anonimo, assenza di contesto HTTP, precedenza di `sub` su `NameIdentifier` e utente autenticato.
+
+### Test del percorso Keycloak
+
+**Perché:** il percorso Keycloak (`KeyCloakSettings`, schema OAuth2 nella documentazione) non aveva test, e il refactoring di `AppEngine.Auth` doveva lasciarlo invariato (issue #135).
+
+**Cosa:** nessun cambio di comportamento e nessun adattatore nuovo: si aggiungono test sulle impostazioni, che leggono la sezione `Keycloak` e costruiscono gli endpoint OpenID Connect del realm.
+
+**Dove:** `tests/AppEngine.Tools.Tests/Settings/KeyCloakSettingsTests.cs`.
+
+**Verifica:** i test coprono lettura della sezione, URL di autorizzazione e di token, e argomenti nulli.
+
+### Nuovo pacchetto AppEngine.Auth
+
+**Perché:** l'autenticazione JWT Bearer stava in `AppEngine.Tools`, insieme agli schemi OpenAPI. Un progetto che usa solo il JWT non deve portarsi dietro OpenAPI, e viceversa (issue #133).
+
+**Cosa:** nuovo pacchetto `TinyAppEngine.Auth` (`src/AppEngine.Auth`, namespace `AppEngine.Auth.*`) con `JwtBearerService`, `IJwtBearerService`, `JwtBearerSettings`, `ClaimExtensions` e `AddSimpleAuthentication`, spostati da `AppEngine.Tools.SimpleAuthentication`. Il codice non cambia comportamento: `ClockSkew` resta a 5 minuti e `iss` e `aud` restano verificati solo se configurati.
+
+**Dove:** `src/AppEngine.Auth/` (nuovo, con csproj, README, icona e `version.json`), `src/AppEngine.Tools/AppEngine.Tools.csproj` (dipende da Auth e non più da `Microsoft.AspNetCore.Authentication.JwtBearer`), `src/AppEngine.Tools/OpenApi/SimpleAuthentication/AuthenticationDocumentTransformer.cs` (namespace di `JwtBearerSettings`), `tests/AppEngine.Auth.Tests/` (nuovo, con i 23 test JWT spostati da `AppEngine.Tools.Tests`), `AppEngine.slnx`, `README.md`, `src/AppEngine.Tools/README.md`.
+
+**Verifica:** `dotnet build AppEngine.slnx -c Release --no-incremental`: 0 errori, 42 avvisi (baseline). Test: `AppEngine.Auth.Tests` 23 superati, `AppEngine.Tools.Tests` 2 superati, `AppEngine.OpenApi.Tests` 27 superati.
+
+**Note:** rottura voluta: il namespace passa da `AppEngine.Tools.SimpleAuthentication` ad `AppEngine.Auth`, e chi usa il JWT deve aggiungere il pacchetto `TinyAppEngine.Auth`. Il pacchetto `TinyAppEngine.Tools` lo porta comunque come dipendenza, quindi l'installazione esistente continua a compilare dopo il cambio di `using`.
+
+### Validazione e limiti dei token JWT
+
+**Perché:** un token molto grande o con troppi claim consuma risorse durante la validazione, e le impostazioni JWT sbagliate venivano scoperte solo alla prima richiesta, o non venivano scoperte affatto (issue #133).
+
+**Cosa:** `JwtBearerService` rifiuta i token oltre `MaxTokenSizeBytes` (default 8192 byte) e con più di `MaxClaims` claim (default 64), prima della verifica della firma. Le impostazioni JWT si validano con `JwtBearerSettingsValidator` alla registrazione e all'avvio dell'host (`ValidateOnStart`). La chiave di firma si costruisce una sola volta. I due controlli su `Issuers` e `Audiences` usano `Length > 0` al posto di `Any()`, senza cambiare comportamento.
+
+**Dove:** `src/AppEngine.Auth/JwtBearer/JwtBearerService.cs`, `src/AppEngine.Auth/JwtBearer/Settings/JwtBearerSettings.cs`, `src/AppEngine.Auth/JwtBearer/Settings/JwtBearerSettingsValidator.cs` (nuovo), `src/AppEngine.Auth/SimpleAuthenticationExtensions.cs`, `tests/AppEngine.Auth.Tests/JwtBearerServiceTests.cs`, `tests/AppEngine.Auth.Tests/JwtBearerSettingsValidatorTests.cs` (nuovo), `src/AppEngine.Auth/README.md`.
+
+**Verifica:** `dotnet build AppEngine.slnx -c Release --no-incremental`: 0 errori, 40 avvisi (erano 42: i 2 CA1860 di `Issuers`/`Audiences` sono corretti). Test: `AppEngine.Auth.Tests` 38 superati (15 nuovi: token oltre il limite di dimensione, oltre il limite di claim, con i default e con valori configurati; validazione di ogni campo; registrazione con e senza chiave); in totale 368 superati su 10 progetti.
+
+**Note:** rottura: un progetto con impostazioni JWT incomplete non si avvia più, mentre prima falliva alla prima richiesta. I limiti sono in configurazione e i default sono quelli scelti per la v2.
+
+### Esposizione OpenAPI configurabile
+
+**Perché:** l'esposizione del documento OpenAPI si decideva a mano in ogni progetto con `IsDevelopment()`, senza un'opzione per nasconderla del tutto o per proteggerla in produzione (issue #131).
+
+**Cosa:** nuova chiave `OpenApi:Exposure` con valori `None`, `Development` (predefinito) e `Authenticated`, letta da `OpenApiExposureResolver`. `MapOpenApiExposure()` mappa il documento di ogni versione e, con `Authenticated`, richiede la policy di autorizzazione predefinita. `MapDocumentationTool` non mostra più la UI quando il documento non è esposto. Un valore sconosciuto blocca l'avvio.
+
+**Modificato:** con la configurazione predefinita, in produzione la UI (Scalar o Swagger UI) non è più mostrata. Chi la voleva lì imposta `Authenticated`.
+
+**Dove:** `src/AppEngine.OpenApi/` (`Enums/OpenApiExposure.cs`, `Settings/OpenApiExposureResolver.cs`, `DependencyInjection/ServiceCollectionExtensions.cs`), README di `AppEngine.OpenApi` e `AppEngine.Tools`.
+
+**Verifica:** `tests/AppEngine.OpenApi.Tests/Exposure/OpenApiExposureTests.cs`: risoluzione del valore (default, maiuscole, valori sconosciuti), matrice esposizione e ambiente, endpoint reali del documento e della UI Swagger. Suite OpenAPI: 64 test verdi.
+
+### Warning CS0618 e orario dal TimeProvider nel documento OpenAPI
+
+**Perché:** i transformer usavano API OpenAPI obsolete (`Example`, `AllowEmptyValue`) e `DateTime.Now`, che rendeva l'esempio di orario non deterministico (piano, Fase 6 punti 10 e 13; sub-issue #132).
+
+**Cosa:** `TimeExampleSchemaTransformer` legge l'orario dal `TimeProvider` iniettato (registrato con `TryAddSingleton` se l'app non ne fornisce uno) e scrive `Examples` al posto di `Example`; `WriteNumberAsStringSchemaTransformer` copia `Examples`; `CamelCaseQueryParametersOperationTransformer` non copia più `AllowEmptyValue`.
+
+**Dove:** `src/AppEngine.OpenApi/TimeExampleSchemaTransformer.cs`, `WriteNumberAsStringSchemaTransformer.cs`, `CamelCaseQueryParametersOperationTransformer.cs`, `DependencyInjection/ServiceCollectionExtensions.cs`, `tests/AppEngine.OpenApi.Tests/Transformers/TimeExampleSchemaTransformerTests.cs` (nuovo).
+
+**Verifica:** build Release senza warning CS0618 nel progetto OpenApi; test con orologio fisso che verificano l'esempio `10:20:30` nella proprietà `examples` e documento identico a parità di orologio.
+
+**Note:** **Modifica dell'output:** il documento OpenAPI esprime l'esempio degli orari con `examples` invece di `example`; `allowEmptyValue` non viene più generato sui parametri in camelCase (ASP.NET non lo imposta di default).
+
+### Middleware Swagger: header malformati e confronto a tempo costante
+
+**Perché:** con un header `Authorization` malformato (base64 non valido o header non parsabile) il middleware di Swagger lanciava un'eccezione e rispondeva 500; il confronto di user name e password non era a tempo costante (piano, Fase 6 punto 5; sub-issue #130).
+
+**Cosa:** il middleware legge le credenziali senza eccezioni (`AuthenticationHeaderValue.TryParse`, `Convert.TryFromBase64String`) e confronta user name e password con `CryptographicOperations.FixedTimeEquals`, valutando entrambi i confronti. Lo schema `Basic` è riconosciuto senza distinguere maiuscole e minuscole, come da RFC 7235. Un header non valido risponde 401 con la challenge `WWW-Authenticate: Basic`.
+
+**Dove:** `src/AppEngine.OpenApi/Middleware/SwaggerBasicAuthenticationMiddleware.cs`, `tests/AppEngine.OpenApi.Tests/Middleware/SwaggerBasicAuthenticationMiddlewareTests.cs`.
+
+**Verifica:** test su header malformati (base64 non valido, parametro vuoto, un solo segmento, caratteri di controllo), credenziali vuote e non ASCII. Con il codice precedente cinque casi malformati falliscono; con la correzione tutti i test passano.
+
+**Note:** `FixedTimeEquals` restituisce `false` subito se le lunghezze differiscono: la lunghezza di user name e password resta osservabile, come negli altri confronti dell'engine.
+
+### Il versionamento applica la sua configurazione
+
+**Perché:** `AddApiVersioning(options => options = apiVersionOptions)` riassegnava solo il parametro della lambda, quindi il reader per segmento di URL e le policy di versione non arrivavano mai ad Asp.Versioning (piano, Fase 6, punto 1; sub-issue #129).
+
+**Cosa:** `AddVersioningApi` applica direttamente alle opzioni di `AddApiVersioning` il reader per segmento di URL e le policy di versione tramite `ApplyApiVersioningOptions`; rimosso `SetApiVersioningOptions`, che non era usato altrove.
+
+**Dove:** `src/AppEngine.OpenApi/DependencyInjection/ServiceCollectionExtensions.cs`, `tests/AppEngine.OpenApi.Tests/Versioning/ApiVersioningConfigurationTests.cs` (nuovo).
+
+**Verifica:** i test `ApiVersioningConfigurationTests` passano con la correzione e il test sul query string fallisce con il codice precedente.
+
+**Note:** **Rottura:** le route cambiano per chi dipendeva dal bug. Con il reader per segmento di URL la versione va nel path (`/api/v1/...`) e non più nella query string. Le policy di versione emettono header solo con `ReportApiVersions` attivo, che non è impostato: la scelta è aperta.
+
+### Nuovo pacchetto AppEngine.Logging.Serilog (opzionale)
+
+**Perché:** l'arricchimento dei log con i dati HTTP era nel core, che quindi dipendeva da Serilog anche per chi non lo usa (piano, Fase H; sub-issue #136).
+
+**Cosa:** nuovo pacchetto `TinyAppEngine.Logging.Serilog` (`src/AppEngine.Logging.Serilog`, namespace `AppEngine.Logging.Serilog`) con `HttpContextEnricher`, spostato dal core senza modifiche di comportamento. `TinyAppEngine` non dipende più da `Serilog.AspNetCore`.
+
+**Dove:** `src/AppEngine.Logging.Serilog/` (nuovo, con csproj, README, icona e `version.json`), `src/AppEngine/AppEngine.csproj` (rimosso `Serilog.AspNetCore`), `tests/AppEngine.Logging.Serilog.Tests/` (nuovo; spostati i test dell'enricher da `AppEngine.Tests`), `AppEngine.slnx`, `README.md`.
+
+**Verifica:** build Release senza nuovi warning (42, baseline); tutti i test verdi (5 test dell'enricher ora nel nuovo progetto); pacchetto `TinyAppEngine.Logging.Serilog` creato con DLL, README e icona.
+
+**Note:** **Rottura:** chi usava `AppEngine.Logging.HttpContextEnricher` deve aggiungere `TinyAppEngine.Logging.Serilog` e cambiare il namespace in `AppEngine.Logging.Serilog`. Il nome della classe resta `HttpContextEnricher`. Lo user agent non è ancora sanificato da CR/LF: è la sub-issue #137.
 
 ### Rilascio 2.1.0
 

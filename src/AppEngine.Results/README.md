@@ -55,6 +55,17 @@ app.Run();
 > [!WARNING]
 > Usare `ToApiResponse`, non `ToResponse` o `CreateResponse` del pacchetto di base: quelli copiano i messaggi delle eccezioni nella risposta. Un messaggio passato a `Fail` esce così com'è: passare sempre una chiave, mai `exception.Message`.
 
+## Compatibilità
+
+- **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
+- **Dipendenze:** `OperationResultTools` e `OperationResultTools.AspNetCore.Http` 1.0.39, fissate a `[1.0.39]` in `Directory.Packages.props`. La 2.x è solo per `net11.0`.
+- **Pacchetti AppEngine:** nessuno.
+
+## Sicurezza
+
+- Il messaggio passato a `Fail` esce nella risposta così com'è: passare sempre una chiave di traduzione, mai `exception.Message` né dati inseriti dall'utente.
+- Le eccezioni non escono mai nella risposta: vengono registrate nei log.
+
 ## Licenza
 
 Distribuito con licenza MIT: vedi [LICENSE](https://github.com/AngeloDotNet/appengine/blob/main/LICENSE).

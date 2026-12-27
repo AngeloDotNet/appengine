@@ -23,12 +23,12 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         fetch-depth: 0 # avoid shallow clone so nbgv can do its work.
 
     - name: Setup .NET SDK ${{ env.NET_VERSION }}
-      uses: actions/setup-dotnet@v6
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
       with:
         dotnet-version: ${{ env.NET_VERSION }}
         dotnet-quality: 'ga'
@@ -43,7 +43,7 @@ jobs:
       run: dotnet test --configuration Release --no-build
 
     - name: Nerdbank.GitVersioning 
-      uses: dotnet/nbgv@v0.5
+      uses: dotnet/nbgv@705dad19ab067f12f4e9eeaa60812e01edef5d25 # v0.5.2
       id: nbgv
       with:        
         path: ${{ env.PROJECT_NAME }}
