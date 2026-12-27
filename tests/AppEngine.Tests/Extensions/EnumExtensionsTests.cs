@@ -34,6 +34,11 @@ public class EnumExtensionsTests
         B = 2
     }
 
+    public enum HugeEnum : long
+    {
+        Big = long.MaxValue
+    }
+
     [Fact]
     public void GetDescription_SingleValue_NoAttribute_UsesName() =>
         Assert.Equal("Red", Color.Red.GetDescription());
@@ -95,17 +100,23 @@ public class EnumExtensionsTests
     }
 
     [Fact]
-    public void Current_GetDescriptions_NonIntBackedEnum_Throws()
+    public void GetDescriptions_NonIntBackedEnum_ConvertsTheValues()
     {
-        // Documents current behavior: the underlying value is cast with (int) on a boxed byte.
-        Assert.Throws<InvalidCastException>(() => EnumExtensions.GetDescriptions<SmallEnum>());
+        var descriptions = EnumExtensions.GetDescriptions<SmallEnum>();
+
+        Assert.Equal("A", descriptions[1]);
+        Assert.Equal("B", descriptions[2]);
     }
 
     [Fact]
-    public void Current_GetDescriptions_DuplicateValues_Throw()
+    public void GetDescriptions_DuplicateValues_KeepsTheFirstDescription()
     {
-        // Documents current behavior: enum members that share a value
-        // make Dictionary.Add throw.
-        Assert.Throws<ArgumentException>(() => EnumExtensions.GetDescriptions<Aliased>());
+        var descriptions = EnumExtensions.GetDescriptions<Aliased>();
+
+        Assert.Equal("First", Assert.Single(descriptions).Value);
     }
+
+    [Fact]
+    public void GetDescriptions_ValueOutsideInt_Throws() =>
+        Assert.Throws<OverflowException>(() => EnumExtensions.GetDescriptions<HugeEnum>());
 }

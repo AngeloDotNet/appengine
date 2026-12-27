@@ -38,7 +38,7 @@ public static class StringExtensions
         /// </summary>
         /// <param name="value">The text to look for.</param>
         /// <returns><see langword="true"/> if the string contains the value; <see langword="false"/> also when the string is <see langword="null"/>.</returns>
-        public bool ContainsIgnoreCase(string value) => input?.IndexOf(value, StringComparison.OrdinalIgnoreCase) >= 0;
+        public bool ContainsIgnoreCase(string value) => input?.Contains(value, StringComparison.OrdinalIgnoreCase) ?? false;
 
         /// <summary>
         /// Returns the string, or <see langword="null"/> when it is null, empty or white space.
@@ -85,15 +85,13 @@ public static class StringExtensions
         /// </summary>
         /// <returns>The string with its first character in upper case, or an empty string when the input is empty.</returns>
         public string FirstCharToUpper()
-        {
-            var result = input switch
-            {
-                null or "" => string.Empty,
-                _ => string.Concat(input[0].ToString().ToUpperInvariant(), input.AsSpan(1))
-            };
-
-            return result;
-        }
+            => string.IsNullOrEmpty(input)
+                ? string.Empty
+                : string.Create(input.Length, input, static (span, source) =>
+                {
+                    source.CopyTo(span);
+                    span[0] = char.ToUpperInvariant(span[0]);
+                });
     }
 
     extension([NotNullWhen(true)] string? input)

@@ -236,4 +236,29 @@ public class CollectionExtensionsTests
         Assert.Equal(4L, values.GetLongCount());
         Assert.Equal(3L, values.GetLongCount(i => i > 1));
     }
+
+    [Fact]
+    public void Remove_ByPredicate_EqualElements_RemovesTheMatchingInstance()
+    {
+        var keep = new Tag("a");
+        var drop = new Tag("a");
+        var list = new List<Tag> { keep, drop };
+
+        AppCollection.Remove(list, tag => ReferenceEquals(tag, drop));
+
+        Assert.Same(keep, Assert.Single(list));
+    }
+
+    [Fact]
+    public void NullArguments_ThrowArgumentNullException()
+    {
+        List<int> missing = null!;
+
+        Assert.Throws<ArgumentNullException>(() => AppCollection.Remove(missing, i => i > 0));
+        Assert.Throws<ArgumentNullException>(() => AppCollection.Remove(new List<int>(), null!));
+        Assert.Throws<ArgumentNullException>(() => missing.ForEach<int>(_ => { }));
+        Assert.Throws<ArgumentNullException>(() => new[] { 1 }.ForEach<int>(null!));
+    }
+
+    private sealed record Tag(string Name);
 }

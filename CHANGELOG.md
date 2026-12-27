@@ -4,6 +4,20 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### Estensioni per enum, stringhe e collezioni
+
+**Perché:** restavano guard mancanti, ricerche ripetute e due eccezioni di `GetDescriptions` (issue #149).
+
+**Cosa:**
+- Cambia il comportamento: `GetDescriptions` accetta gli enum basati su `byte`, `short`, `long` e simili (`OverflowException` solo se un valore non sta in `int`) e, per i valori duplicati, tiene la prima descrizione.
+- Cambia il comportamento: gli argomenti `null` di `ForEach`, `ForEachAsync`, `SelectAsync`, `ToListAsync`, `Remove` e delle estensioni degli enum producono `ArgumentNullException`.
+- `Remove` su `List<T>` usa `RemoveAll`: con elementi uguali ora rimuove quello che soddisfa il predicato, non il primo uguale.
+- Prestazioni: `GetFlags` lavora su un array, i `ResourceManager` sono in cache, `FirstCharToUpper` alloca una sola stringa.
+
+**Dove:** `src/AppEngine/Extensions/`, `src/AppEngine.Tools/Extensions/StringExtensions.cs`.
+
+**Verifica:** build Release con 0 avvisi, 471 test superati.
+
 ### Nessun avviso di compilazione
 
 **Perché:** i 33 avvisi nascondevano quelli nuovi e impedivano di trattarli come errori (issue #148).
