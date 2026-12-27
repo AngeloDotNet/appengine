@@ -4,6 +4,16 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### Rimozione dei residui di paginazione e dei wrapper asincroni
+
+**Perché:** `PagedResult<T>` duplicava il tipo di `OperationResultTools` e alcuni metodi aggiungevano `async`/`await` senza motivo (issue #142).
+
+**Cosa:** `PagedResult<T>` risulta già rimosso con l'adozione di `PaginatedList<T>`; i wrapper del repository sono eliminati con il nuovo pacchetto, quello di `UnitOfWork.SaveChangesAsync` qui. Nessun cambio di comportamento.
+
+**Dove:** `src/AppEngine.EFCore.UnitOfWork/UnitOfWork.cs`.
+
+**Verifica:** ricerca di `PagedResult` in `src` e `tests` senza risultati; test della soluzione superati.
+
 ### Unit of work in un pacchetto facoltativo
 
 **Perché:** il core di EFCore non deve imporre la unit of work, e la registrazione ripetuta la duplicava (issue #141).
