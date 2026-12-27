@@ -2,6 +2,18 @@
 
 Registro degli interventi sul progetto, uno per intervento, con i giorni più recenti in alto.
 
+## 2026-12-27
+
+### Caratteri a capo nello User-Agent nei log
+
+**Perché:** lo user agent entrava nel log così com'era: un header con CR e LF poteva far comparire righe false nei sink testuali (log forging, issue #137).
+
+**Cosa:** `HttpContextEnricher` sostituisce CR e LF dello User-Agent con le sequenze visibili `\r` e `\n`. Il valore resta leggibile, ma non può più aprire una riga nuova.
+
+**Dove:** `src/AppEngine.Logging.Serilog/HttpContextLogEventEnricher.cs`, `tests/AppEngine.Logging.Serilog.Tests/HttpContextEnricherTests.cs` (il test che documentava il comportamento precedente è sostituito dal test di regressione), `src/AppEngine.Logging.Serilog/README.md`.
+
+**Verifica:** il test di regressione fallisce prima della correzione (valore con a capo reale) e passa dopo. `AppEngine.Logging.Serilog.Tests` 5 superati su 5; soluzione: build Release con 0 errori e 33 avvisi, 425 test superati e 0 falliti.
+
 ## 2026-12-26
 
 ### Algoritmo JWT accettato anche sulle richieste HTTP

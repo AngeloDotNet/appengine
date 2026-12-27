@@ -9,7 +9,7 @@ Arricchimento opzionale dei log [Serilog](https://serilog.net/) per ASP.NET Core
 - `LevelNumber`: il livello del log come numero;
 - `IsHttp`: `true` quando l'evento avviene durante una richiesta HTTP;
 - `UserName`: il nome dell'utente autenticato, quando presente;
-- `User-Agent`: lo user agent della richiesta, quando presente.
+- `User-Agent`: lo user agent della richiesta, quando presente. I caratteri CR e LF sono sostituiti con le sequenze visibili `\r` e `\n`, così un header non può aggiungere righe ai log.
 
 Richiede `AddHttpContextAccessor()`.
 

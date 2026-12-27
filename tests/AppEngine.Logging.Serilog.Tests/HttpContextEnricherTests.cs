@@ -75,16 +75,15 @@ public class HttpContextEnricherTests
     }
 
     [Fact]
-    public void Current_Enrich_UserAgentWithControlCharacters_IsStoredVerbatim()
+    public void Enrich_UserAgentWithCrLf_EscapesLineBreaksSoLogStaysOnOneLine()
     {
-        // Documents current behavior: the header is not sanitized. Structured sinks keep it as data, but plain-text
-        // sinks could be exposed to log forging through CR/LF, so it is worth keeping in mind in Phase 6.
+        // Regression for log forging: a CR/LF in the User-Agent must not start a new line in plain-text sinks.
         var context = new DefaultHttpContext();
         context.Request.Headers.UserAgent = "agent\r\nFAKE LOG LINE";
         var logEvent = NewEvent();
 
         new HttpContextEnricher(new HttpContextAccessor { HttpContext = context }).Enrich(logEvent, new PropertyFactory());
 
-        Assert.Equal("agent\r\nFAKE LOG LINE", Value(logEvent, "User-Agent"));
+        Assert.Equal("agent\\r\\nFAKE LOG LINE", Value(logEvent, "User-Agent"));
     }
 }
