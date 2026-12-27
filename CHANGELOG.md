@@ -4,6 +4,21 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### Rilascio 3.0.0
+**Aggiunto:** pacchetti `TinyAppEngine.Auth`, `Logging.Serilog`, `EFCore.Repositories` e `EFCore.UnitOfWork`; esposizione configurabile di OpenAPI; CRUD paginato, filtri `WhereActive` e `ForTenant`, filtro facoltativo per la cancellazione logica; `UserId` e `IsAuthenticated` in `ICurrentUserService`; `SECURITY.md`, `CONTRIBUTING.md` e [guida di migrazione](docs/migrazione-v2.md).
+
+**Modificato:** `TinyAppEngine` 2.0 diventa un metapacchetto; `TinyAppEngine.Tools` 3.0 contiene solo gli schemi di sicurezza OpenAPI. **Rottura:** JWT, repository, unit of work ed enricher Serilog cambiano pacchetto; il repository non salva mai; `StringExtensions` esce da `AppEngine.Tools`; gli endpoint CRUD paginano l'elenco e usano un solo formato di validazione; diversi cambi di comportamento sono elencati nella [guida di migrazione](docs/migrazione-v2.md).
+
+**Corretto:** il soft delete conserva i dati collegati e vale anche per `SaveChanges`; il versionamento applica la sua configurazione; date e stringhe non dipendono dalla cultura corrente.
+
+**Sicurezza:** il middleware HTTP accetta solo l'algoritmo JWT configurato, con limiti su dimensione e claim del token e lunghezza minima delle chiavi HMAC; l'autenticazione di Swagger rifiuta gli header malformati e confronta a tempo costante; lo `User-Agent` nei log è sanificato.
+
+### Guida di migrazione e chiusura del piano precedente
+**Perché:** chi usa la v1 non aveva un elenco unico di cosa cambiare (issue #153), e non era scritto quali punti di `PLAN.md` sono confluiti nella v2 (issue #154).
+**Cosa:** nuova guida `docs/migrazione-v2.md`, richiamata dal README; appendice nell'ADR 0001. `CLAUDE.md` controllato: nessuna modifica necessaria.
+**Dove:** `docs/`, `README.md`.
+**Verifica:** namespace confrontati con il codice v1 (`32d26ff`) e con quello attuale; build e test invariati, solo documentazione.
+
 ### StringExtensions solo in TinyAppEngine
 **Perché:** `AppEngine.Tools` e `TinyAppEngine` avevano le stesse estensioni in due namespace: chi installava il metapacchetto e importava entrambi otteneva chiamate ambigue (`CS0121`).
 **Cosa:** rimossa la classe `AppEngine.Tools.Extensions.StringExtensions`; resta `AppEngine.Extensions.StringExtensions`. `TinyAppEngine.Tools` passa a 3.0 e `TinyAppEngine` a 2.0.
