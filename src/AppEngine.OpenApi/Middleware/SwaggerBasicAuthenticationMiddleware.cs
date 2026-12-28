@@ -14,8 +14,8 @@ public sealed class SwaggerBasicAuthenticationMiddleware(RequestDelegate next, I
     /// <returns>A task that represents the completion of the request processing.</returns>
     public async Task InvokeAsync(HttpContext context)
     {
-        var isAuthenticationRequired = (context.Request.Path == "/index.html"
-            || context.Request.Path.StartsWithSegments("/swagger")) && !string.IsNullOrWhiteSpace(settings.UserName) && !string.IsNullOrWhiteSpace(settings.Password);
+        var isAuthenticationRequired = IsSwaggerPath(context.Request.Path)
+            && !string.IsNullOrWhiteSpace(settings.UserName) && !string.IsNullOrWhiteSpace(settings.Password);
 
         if (!isAuthenticationRequired)
         {
@@ -33,6 +33,20 @@ public sealed class SwaggerBasicAuthenticationMiddleware(RequestDelegate next, I
 
         context.Response.Headers.WWWAuthenticate = new StringValues("Basic");
         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+    }
+
+    /// <summary>
+    /// Tells whether the path targets Swagger. Empty segments are ignored, as routing does, so repeated slashes cannot bypass the check.
+    /// </summary>
+    /// <param name="path">The path of the current request.</param>
+    /// <returns>True for the Swagger UI page at the root and for every path under /swagger.</returns>
+    private static bool IsSwaggerPath(PathString path)
+    {
+        var segments = path.Value?.Split('/', StringSplitOptions.RemoveEmptyEntries) ?? [];
+
+        return segments.Length > 0
+            && (string.Equals(segments[0], "swagger", StringComparison.OrdinalIgnoreCase)
+                || (segments.Length == 1 && string.Equals(segments[0], "index.html", StringComparison.OrdinalIgnoreCase)));
     }
 
     /// <summary>

@@ -75,7 +75,7 @@ if (app.Environment.IsDevelopment())
 app.Run();
 ```
 
-Con `RequireAuthentication` attivo, Swagger UI chiede utente e password (`UserName` e `Password`) e senza credenziali risponde `401`. Il middleware va registrato prima di `MapToolSwaggerUI`, come sopra.
+Con `RequireAuthentication` attivo, Swagger UI chiede utente e password (`UserName` e `Password`) e senza credenziali risponde `401`. Il middleware va registrato prima di `MapToolSwaggerUI`, come sopra. Con `MapDocumentationTool` il middleware è registrato dal metodo, che usa le credenziali ricevute o, se mancano, quelle di `Configure<SwaggerSettings>`.
 
 ## Configurazione
 

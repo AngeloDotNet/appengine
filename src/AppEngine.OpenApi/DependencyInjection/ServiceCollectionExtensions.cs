@@ -27,7 +27,15 @@ public static class ServiceCollectionExtensions
             case ApiDocumentationTool.SwaggerUI:
                 if (swaggerSettings.RequireAuthentication)
                 {
-                    app.UseMiddleware<SwaggerBasicAuthenticationMiddleware>();
+                    // Il middleware deve controllare le credenziali ricevute qui; senza, restano quelle registrate con Configure<SwaggerSettings>.
+                    if (!string.IsNullOrWhiteSpace(swaggerSettings.UserName) && !string.IsNullOrWhiteSpace(swaggerSettings.Password))
+                    {
+                        app.UseMiddleware<SwaggerBasicAuthenticationMiddleware>(Microsoft.Extensions.Options.Options.Create(swaggerSettings));
+                    }
+                    else
+                    {
+                        app.UseMiddleware<SwaggerBasicAuthenticationMiddleware>();
+                    }
                 }
 
                 app.MapToolSwaggerUI(appSettings, swaggerSettings, true);

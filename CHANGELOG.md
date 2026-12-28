@@ -4,6 +4,12 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-28
 
+### Protezione di Swagger UI
+**Perché:** la pagina restava aperta se le credenziali arrivavano solo a `MapDocumentationTool`, e si raggiungeva senza password con barre ripetute nel percorso.
+**Cosa:** il middleware controlla le credenziali passate al metodo e, se mancano, quelle registrate; il controllo del percorso ignora i segmenti vuoti.
+**Dove:** `src/AppEngine.OpenApi`.
+**Verifica:** test nuovi, visti fallire prima della correzione; build Release senza avvisi e tutti i test.
+
 ### Durata dei token obbligatoria
 **Perché:** senza `ExpirationTime` i token emessi scadevano nel 9999.
 **Cosa:** **Rottura:** `ExpirationTime` è obbligatorio e positivo; `TinyAppEngine.Auth` passa a 3.0.

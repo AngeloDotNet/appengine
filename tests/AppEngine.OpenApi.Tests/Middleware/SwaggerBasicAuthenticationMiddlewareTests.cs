@@ -56,6 +56,9 @@ public class SwaggerBasicAuthenticationMiddlewareTests
     [InlineData("/index.html")]
     [InlineData("/swagger")]
     [InlineData("/swagger/v1/swagger.json")]
+    [InlineData("//index.html")]
+    [InlineData("///index.html")]
+    [InlineData("//swagger/index.html")]
     public async Task Path_Protected_WithoutHeader_Returns401WithChallenge(string path)
     {
         var (middleware, nextCalled) = Create();
