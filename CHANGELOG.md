@@ -4,6 +4,12 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-28
 
+### Sorgente unica per i pacchetti
+**Perché:** senza mapping un pacchetto omonimo poteva arrivare da un altro feed configurato sul PC.
+**Cosa:** `NuGet.config` con la sola sorgente `nuget.org` e `packageSourceMapping`; la pubblicazione sul feed non cambia.
+**Dove:** `NuGet.config`, `AppEngine.slnx`.
+**Verifica:** restore in modalità bloccata in una cartella pacchetti vuota.
+
 ### Action fissate al commit
 **Perché:** tre action usavano un tag, che può essere spostato su codice diverso.
 **Cosa:** fissate al commit SHA, con la versione in commento; Dependabot continua ad aggiornarle.
