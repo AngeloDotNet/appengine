@@ -58,7 +58,11 @@ public class JwtBearerServiceTests
     [Fact]
     public async Task CreateToken_UsesFirstConfiguredIssuerAndAudience()
     {
-        var service = CreateService(s => { s.Issuers = ["issuer-a", "issuer-b"]; s.Audiences = ["aud-a"]; });
+        var service = CreateService(s =>
+        {
+            s.Issuers = ["issuer-a", "issuer-b"];
+            s.Audiences = ["aud-a"];
+        });
 
         var principal = await service.ValidateTokenAsync(await service.CreateTokenAsync("mario"));
 
@@ -126,7 +130,11 @@ public class JwtBearerServiceTests
     [Fact]
     public async Task ValidateToken_DifferentAlgorithmThanConfigured_IsRejected()
     {
-        var hs512 = CreateService(s => { s.SecurityKey = LongKey; s.Algorithm = SecurityAlgorithms.HmacSha512; });
+        var hs512 = CreateService(s =>
+        {
+            s.SecurityKey = LongKey;
+            s.Algorithm = SecurityAlgorithms.HmacSha512;
+        });
         var hs256 = CreateService(s => s.SecurityKey = LongKey);
 
         var token = await hs512.CreateTokenAsync("mario");
