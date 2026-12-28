@@ -10,6 +10,8 @@
     <File Path="src/Directory.Build.props" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/AppEngine.Caching.Tests/AppEngine.Caching.Tests.csproj" />
+    <Project Path="tests/AppEngine.Caching.Redis.Tests/AppEngine.Caching.Redis.Tests.csproj" />
     <Project Path="tests/AppEngine.Results.Tests/AppEngine.Results.Tests.csproj" />
     <Project Path="tests/AppEngine.Serialization.Tests/AppEngine.Serialization.Tests.csproj" />
     <Project Path="tests/AppEngine.Localization.Tests/AppEngine.Localization.Tests.csproj" />
@@ -37,4 +39,6 @@
   <Project Path="src/AppEngine.Results/AppEngine.Results.csproj" />
   <Project Path="src/AppEngine.OpenApi/AppEngine.OpenApi.csproj" />
   <Project Path="src/AppEngine.Logging.Serilog/AppEngine.Logging.Serilog.csproj" />
+  <Project Path="src/AppEngine.Caching/AppEngine.Caching.csproj" />
+  <Project Path="src/AppEngine.Caching.Redis/AppEngine.Caching.Redis.csproj" />
 </Solution>
