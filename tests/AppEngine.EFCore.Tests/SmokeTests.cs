@@ -1,5 +1,3 @@
-using System.Reflection;
-
 namespace AppEngine.EFCore.Tests;
 
 public class SmokeTests

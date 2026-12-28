@@ -1,7 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
-using System.Linq.Expressions;
-
-namespace AppEngine.Extensions;
+﻿namespace AppEngine.Extensions;
 
 /// <summary>
 /// Provides extension methods for collections, enumerables, queryables and async streams.
@@ -10,33 +7,6 @@ public static class CollectionExtensions
 {
     extension<TSource>(IEnumerable<TSource> source)
     {
-        /// <summary>
-        /// Returns distinct elements of the sequence, comparing them by the key produced by the selector.
-        /// </summary>
-        /// <param name="keySelector">Function that extracts the comparison key from each element.</param>
-        /// <param name="comparer">Optional comparer used to compare the keys.</param>
-        /// <returns>The first element found for each distinct key.</returns>
-        public IEnumerable<TSource> DistinctBy<TKey>(Func<TSource, TKey> keySelector, IEqualityComparer<TKey>? comparer = null)
-            => source.GroupBy(keySelector, comparer).Select(x => x.First());
-
-        /// <summary>
-        /// Splits the sequence into consecutive chunks of at most the given size.
-        /// </summary>
-        /// <param name="chunkSize">Maximum number of elements in each chunk; it must be greater than zero.</param>
-        /// <returns>A sequence of arrays, each holding up to <paramref name="chunkSize"/> elements.</returns>
-        public IEnumerable<TSource[]> Chunk(int chunkSize)
-        {
-            if (chunkSize < 1)
-            {
-                throw new ArgumentOutOfRangeException(nameof(chunkSize), "Chunk size must be greater than 0");
-            }
-
-            return source
-                .Select((value, index) => new { Index = index, Value = value })
-                .GroupBy(x => x.Index / chunkSize)
-                .Select(g => g.Select(x => x.Value).ToArray());
-        }
-
         /// <summary>
         /// Executes an action for every element of the sequence.
         /// </summary>

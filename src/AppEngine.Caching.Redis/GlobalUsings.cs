@@ -1,0 +1,15 @@
+global using AppEngine.Caching.Redis.Options;
+global using AppEngine.Caching.Redis.Validators;
+global using Microsoft.Extensions.Caching.Distributed;
+global using Microsoft.Extensions.Caching.StackExchangeRedis;
+global using Microsoft.Extensions.Configuration;
+global using Microsoft.Extensions.DependencyInjection;
+global using Microsoft.Extensions.DependencyInjection.Extensions;
+global using Microsoft.Extensions.Logging;
+global using Microsoft.Extensions.Options;
+global using StackExchange.Redis;
+global using ZiggyCreatures.Caching.Fusion;
+global using ZiggyCreatures.Caching.Fusion.Backplane;
+global using ZiggyCreatures.Caching.Fusion.Backplane.StackExchangeRedis;
+global using ZiggyCreatures.Caching.Fusion.Serialization.SystemTextJson;
+global using ConfigOptions = Microsoft.Extensions.Options.Options;

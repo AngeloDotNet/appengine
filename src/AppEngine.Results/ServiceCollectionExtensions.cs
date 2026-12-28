@@ -1,6 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using OperationResults.AspNetCore.Http;
-
 namespace AppEngine.Results;
 
 /// <summary>

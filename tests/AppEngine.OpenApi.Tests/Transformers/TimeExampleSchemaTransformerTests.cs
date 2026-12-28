@@ -1,12 +1,3 @@
-using Asp.Versioning;
-using Asp.Versioning.Builder;
-using AppEngine.OpenApi.DependencyInjection;
-using AppEngine.OpenApi.Settings;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace AppEngine.OpenApi.Tests.Transformers;
 
 /// <summary>

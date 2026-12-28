@@ -1,13 +1,9 @@
-﻿using System.Globalization;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-
-namespace AppEngine.Serialization;
+﻿namespace AppEngine.Serialization;
 
 /// <summary>
 /// JSON converter that reads a <see cref="DateTime"/> as UTC and writes it in a UTC format.
 /// </summary>
-public class UtcDateTimeConverter(string? serializationFormat) : JsonConverter<DateTime>
+public sealed class UtcDateTimeConverter(string? serializationFormat) : JsonConverter<DateTime>
 {
     private readonly string serializationFormat = serializationFormat ?? "yyyy'-'MM'-'dd'T'HH':'mm':'ss'.'fffffff'Z'";
 

@@ -1,4 +1,8 @@
+![AppEngine.Logging.Serilog](https://raw.githubusercontent.com/AngeloDotNet/appengine/main/docs/images/banner-logging-serilog.png)
+
 # TinyAppEngine.Logging.Serilog
+
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
 
 Arricchimento opzionale dei log [Serilog](https://serilog.net/) per ASP.NET Core. Aggiunge a ogni evento i dati della richiesta HTTP corrente.
 
@@ -14,6 +18,8 @@ Arricchimento opzionale dei log [Serilog](https://serilog.net/) per ASP.NET Core
 Richiede `AddHttpContextAccessor()`.
 
 ## Installazione
+
+Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è nel [README principale](https://github.com/AngeloDotNet/appengine#installazione).
 
 ```bash
 dotnet add package TinyAppEngine.Logging.Serilog
@@ -37,4 +43,18 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
 ## Note
 
 - Il pacchetto è opzionale: `TinyAppEngine` non dipende più da Serilog. Chi usava `AppEngine.Logging.HttpContextEnricher` deve aggiungere questo pacchetto e cambiare il namespace in `AppEngine.Logging.Serilog`.
-- Il valore dello user agent non è ancora ripulito da ritorni a capo (CR/LF): la sanificazione è prevista dalla sub-issue #137.
+
+## Compatibilità
+
+- **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
+- **Dipendenze:** `Serilog.AspNetCore` 10.0.0, fissata in `Directory.Packages.props`.
+- **Pacchetti AppEngine:** nessuno.
+
+## Sicurezza
+
+- `UserName` è un dato personale: conservarlo nei log solo se serve, con tempi di conservazione definiti.
+- `User-Agent` arriva dal client: è un dato non fidato, anche dopo la sostituzione di CR e LF.
+
+## Licenza
+
+Distribuito con licenza MIT: vedi [LICENSE](https://github.com/AngeloDotNet/appengine/blob/main/LICENSE).

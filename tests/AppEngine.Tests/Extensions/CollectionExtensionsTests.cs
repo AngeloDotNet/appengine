@@ -1,7 +1,3 @@
-using System.Runtime.CompilerServices;
-using AppEngine.Extensions;
-using AppCollection = AppEngine.Extensions.CollectionExtensions;
-
 namespace AppEngine.Tests.Extensions;
 
 public class CollectionExtensionsTests
@@ -17,41 +13,17 @@ public class CollectionExtensionsTests
     }
 
     [Fact]
-    public void DistinctBy_KeepsFirstElementPerKey_InOrder()
+    public void LinqOperators_AreNotAmbiguous_WithEngineNamespaceImported()
     {
-        var result = AppCollection.DistinctBy(new[] { "apple", "avocado", "banana", "blueberry", "cherry" }, s => s[0]);
+        // Con i doppioni nell'engine queste chiamate non compilano (CS0121)
+        IEnumerable<string> source = ["a", "A", "b"];
 
-        Assert.Equal(["apple", "banana", "cherry"], result);
+        var distinct = source.DistinctBy(s => s, StringComparer.OrdinalIgnoreCase);
+        var chunks = source.Chunk(2).ToList();
+
+        Assert.Equal(["a", "b"], distinct);
+        Assert.Equal(2, chunks.Count);
     }
-
-    [Fact]
-    public void DistinctBy_UsesComparer()
-    {
-        var result = AppCollection.DistinctBy(new[] { "a", "A", "b" }, s => s, StringComparer.OrdinalIgnoreCase);
-
-        Assert.Equal(["a", "b"], result);
-    }
-
-    [Fact]
-    public void Chunk_SplitsInOrder_LastChunkPartial()
-    {
-        var result = AppCollection.Chunk(Enumerable.Range(1, 5), 2).ToList();
-
-        Assert.Equal(3, result.Count);
-        Assert.Equal([1, 2], result[0]);
-        Assert.Equal([3, 4], result[1]);
-        Assert.Equal([5], result[2]);
-    }
-
-    [Fact]
-    public void Chunk_EmptySource_ReturnsNoChunks() =>
-        Assert.Empty(AppCollection.Chunk(Array.Empty<int>(), 3));
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    public void Chunk_InvalidSize_Throws(int size) =>
-        Assert.Throws<ArgumentOutOfRangeException>(() => AppCollection.Chunk(new[] { 1 }, size));
 
     [Fact]
     public void ForEach_InvokesActionAndReturnsSource()

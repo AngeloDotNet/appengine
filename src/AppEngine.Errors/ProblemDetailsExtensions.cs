@@ -1,10 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.Features;
-using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-
-namespace AppEngine.Errors;
+﻿namespace AppEngine.Errors;
 
 /// <summary>
 /// Provides extension methods to register and customize the problem details responses.
@@ -45,6 +39,7 @@ public static class ProblemDetailsExtensions
             {
                 context.ProblemDetails.Detail ??= context.Exception?.Message;
             }
+
             context.ProblemDetails.Instance ??= $"{context.HttpContext.Request.Method} {context.HttpContext.Request.Path}";
 
             var activity = context.HttpContext.Features.Get<IHttpActivityFeature>()?.Activity;

@@ -1,13 +1,9 @@
-﻿using AppEngine.EFCore.UnitOfWork.Interfaces;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
-
-namespace AppEngine.EFCore.UnitOfWork;
+﻿namespace AppEngine.EFCore.UnitOfWork;
 
 /// <summary>
 /// Unit of work implemented on top of an EF Core database context.
 /// </summary>
-public class UnitOfWork<TDbContext>(TDbContext dbContext) : IUnitOfWork where TDbContext : DbContext
+public sealed class UnitOfWork<TDbContext>(TDbContext dbContext) : IUnitOfWork where TDbContext : DbContext
 {
     private readonly TDbContext dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
     private IDbContextTransaction? transaction;

@@ -1,19 +1,3 @@
-using System.Net;
-using System.Net.Http.Json;
-using System.Text;
-using System.Text.Json;
-using AppEngine.Validations.DependencyInjection;
-using AppEngine.Validations.Validation;
-using FluentValidation;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-
 namespace AppEngine.Validations.Tests.Validation;
 
 public class WithValidationTests
@@ -30,9 +14,7 @@ public class WithValidationTests
     }
 
     private static async Task<IHost> StartAsync(Action<IServiceCollection>? configure = null, bool statusCodePages = false,
-        Action<IWebHostBuilder>? server = null)
-    {
-        return await new HostBuilder()
+        Action<IWebHostBuilder>? server = null) => await new HostBuilder()
             .ConfigureWebHost(web => (server is null ? web.UseTestServer() : Apply(web, server))
                 .ConfigureServices(services =>
                 {
@@ -57,7 +39,6 @@ public class WithValidationTests
                     });
                 }))
             .StartAsync();
-    }
 
     private static IWebHostBuilder Apply(IWebHostBuilder web, Action<IWebHostBuilder> server)
     {

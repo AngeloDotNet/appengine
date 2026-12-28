@@ -1,7 +1,3 @@
-using AppEngine.EFCore.Entities;
-using AppEngine.EFCore.Entities.Interfaces;
-using Microsoft.EntityFrameworkCore;
-
 namespace AppEngine.EFCore.Tests.TestSupport;
 
 public class Product : BaseSoftDelete<int>

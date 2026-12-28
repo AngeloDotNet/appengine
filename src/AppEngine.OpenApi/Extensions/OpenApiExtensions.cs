@@ -1,9 +1,4 @@
-﻿using AppEngine.OpenApi.Filters;
-using AppEngine.OpenApi.Options;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.Extensions.DependencyInjection;
-
-namespace AppEngine.OpenApi.Extensions;
+﻿namespace AppEngine.OpenApi.Extensions;
 
 /// <summary>
 /// Provides extension methods to configure the OpenAPI document generation.

@@ -1,18 +1,3 @@
-using System.Net;
-using System.Net.Http.Json;
-using System.Text;
-using System.Text.Json;
-using AppEngine.EFCore.DependencyInjection;
-using AppEngine.EFCore.Endpoints;
-using AppEngine.EFCore.Tests.TestSupport;
-using AppEngine.Validations.Validation;
-using FluentValidation;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-
 namespace AppEngine.EFCore.Tests.Endpoints;
 
 public class GenericCrudEndpointsTests : IAsyncLifetime

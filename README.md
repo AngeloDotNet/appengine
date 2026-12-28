@@ -4,16 +4,18 @@
 
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
 
-Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso comune, registrazione automatica degli endpoint minimal API, accesso ai dati con Entity Framework Core, infrastruttura per OpenAPI e autenticazione, serializzazione JSON, localizzazione, gestione delle eccezioni, validazione delle richieste.
+Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso comune, registrazione automatica degli endpoint minimal API, accesso ai dati con Entity Framework Core, infrastruttura per OpenAPI e autenticazione, serializzazione JSON, localizzazione, gestione delle eccezioni, validazione delle richieste, cache.
 
 ## Pacchetti
 
-`TinyAppEngine` è il metapacchetto della v2: oltre alle proprie estensioni porta con sé `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Serialization`, `Tools` e `Validations`. Restano fuori, da aggiungere quando servono, `EFCore.Repositories`, `EFCore.UnitOfWork` e `Logging.Serilog`. Ogni altro pacchetto si può installare anche da solo.
+`TinyAppEngine` è il metapacchetto della v2: oltre alle proprie estensioni porta con sé `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Serialization`, `Tools` e `Validations`. Restano fuori, da aggiungere quando servono, `EFCore.Repositories`, `EFCore.UnitOfWork`, `Logging.Serilog`, `Caching` e `Caching.Redis`. Ogni altro pacchetto si può installare anche da solo.
 
 | Pacchetto | Contenuto | Documentazione |
 |---|---|---|
 | `TinyAppEngine` | Metapacchetto: estensioni, registrazione degli endpoint e i pacchetti della v2 | questa pagina |
 | `TinyAppEngine.Logging.Serilog` | Arricchimento dei log Serilog con i dati HTTP (opzionale) | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Logging.Serilog/README.md) |
+| `TinyAppEngine.Caching` (opzionale) | Cache in memoria con FusionCache | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Caching/README.md) |
+| `TinyAppEngine.Caching.Redis` (opzionale) | Redis come livello distribuito e backplane della cache | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Caching.Redis/README.md) |
 | `TinyAppEngine.EFCore` | Entità base, auditing, soft delete, filtri, CRUD generico | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore/README.md) |
 | `TinyAppEngine.EFCore.UnitOfWork` (opzionale) | Unit of work con transazioni esplicite | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore.UnitOfWork/README.md) |
 | `TinyAppEngine.EFCore.Repositories` (opzionale) | Repository che non salva mai, paginazione ordinata con allow-list | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore.Repositories/README.md) |
@@ -66,6 +68,7 @@ dotnet add package TinyAppEngine
 Ogni gruppo di endpoint implementa `IEndpointRouteHandlerBuilder`; la registrazione avviene con una sola chiamata.
 
 ```csharp
+using AppEngine.Interfaces;
 using AppEngine.Routing;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -122,6 +125,8 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
 src/
 ├── AppEngine/                 # TinyAppEngine
 ├── AppEngine.Auth/            # TinyAppEngine.Auth
+├── AppEngine.Caching/         # TinyAppEngine.Caching (opzionale)
+├── AppEngine.Caching.Redis/   # TinyAppEngine.Caching.Redis (opzionale)
 ├── AppEngine.EFCore/          # TinyAppEngine.EFCore
 ├── AppEngine.EFCore.Repositories/  # TinyAppEngine.EFCore.Repositories (opzionale)
 ├── AppEngine.EFCore.UnitOfWork/    # TinyAppEngine.EFCore.UnitOfWork (opzionale)

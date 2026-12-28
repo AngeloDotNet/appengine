@@ -1,5 +1,3 @@
-using AppEngine.EFCore.Entities.Interfaces;
-
 namespace AppEngine.EFCore.Filtering;
 
 /// <summary>

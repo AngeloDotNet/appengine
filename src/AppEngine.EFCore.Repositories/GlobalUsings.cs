@@ -1,0 +1,9 @@
+global using System.Linq.Expressions;
+global using AppEngine.EFCore.Interfaces;
+global using AppEngine.EFCore.Options;
+global using AppEngine.EFCore.Repositories.Interfaces;
+global using Microsoft.EntityFrameworkCore;
+global using Microsoft.Extensions.DependencyInjection;
+global using Microsoft.Extensions.DependencyInjection.Extensions;
+global using Microsoft.Extensions.Options;
+global using OperationResults;

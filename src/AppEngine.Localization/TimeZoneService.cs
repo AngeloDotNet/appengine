@@ -1,12 +1,9 @@
-﻿using AppEngine.Localization.Interfaces;
-using Microsoft.AspNetCore.Http;
-
-namespace AppEngine.Localization;
+﻿namespace AppEngine.Localization;
 
 /// <summary>
 /// Reads the time zone requested by the client from the <c>x-time-zone</c> request header.
 /// </summary>
-public class TimeZoneService(IHttpContextAccessor httpContextAccessor) : ITimeZoneService
+public sealed class TimeZoneService(IHttpContextAccessor httpContextAccessor) : ITimeZoneService
 {
     /// <summary>
     /// The name of the request header that carries the time zone identifier.

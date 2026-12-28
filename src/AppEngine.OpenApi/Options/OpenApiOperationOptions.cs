@@ -1,11 +1,9 @@
-﻿using Microsoft.OpenApi;
-
-namespace AppEngine.OpenApi.Options;
+﻿namespace AppEngine.OpenApi.Options;
 
 /// <summary>
 /// Options that describe the extra parameters added to every OpenAPI operation.
 /// </summary>
-public class OpenApiOperationOptions
+public sealed class OpenApiOperationOptions
 {
     internal OpenApiOperationOptions()
     { }

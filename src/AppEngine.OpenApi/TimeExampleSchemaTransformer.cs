@@ -1,8 +1,3 @@
-using System.Globalization;
-using System.Text.Json.Nodes;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.OpenApi;
-
 namespace AppEngine.OpenApi;
 
 /// <summary>
@@ -10,7 +5,7 @@ namespace AppEngine.OpenApi;
 /// </summary>
 /// <remarks>The example time is read from the injected <see cref="TimeProvider"/>, so the generated document can be tested with a fixed clock.</remarks>
 /// <param name="timeProvider">The clock used to build the example value.</param>
-public class TimeExampleSchemaTransformer(TimeProvider timeProvider) : IOpenApiSchemaTransformer
+public sealed class TimeExampleSchemaTransformer(TimeProvider timeProvider) : IOpenApiSchemaTransformer
 {
     private readonly TimeProvider timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
 

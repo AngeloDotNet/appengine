@@ -1,6 +1,3 @@
-using AppEngine.EFCore.Tests.TestSupport;
-using Microsoft.EntityFrameworkCore;
-
 namespace AppEngine.EFCore.UnitOfWork.Tests;
 
 public class UnitOfWorkTests : IDisposable

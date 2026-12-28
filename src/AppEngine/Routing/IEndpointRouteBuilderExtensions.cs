@@ -1,7 +1,4 @@
-﻿using System.Reflection;
-using Microsoft.AspNetCore.Routing;
-
-namespace AppEngine.Routing;
+﻿namespace AppEngine.Routing;
 
 /// <summary>
 /// Provides extension methods to discover and map endpoints that implement <see cref="IEndpointRouteHandlerBuilder"/>.

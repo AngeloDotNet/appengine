@@ -15,6 +15,8 @@ Autenticazione JWT Bearer per ASP.NET Core, configurata da `appsettings.json`: c
 
 ## Installazione
 
+Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è nel [README principale](https://github.com/AngeloDotNet/appengine#installazione).
+
 ```bash
 dotnet add package TinyAppEngine.Auth
 ```
@@ -71,7 +73,9 @@ Con questo esempio `/status` risponde `401` senza un token valido.
 
 | Cartella | Contenuto |
 |---|---|
-| `JwtBearer/` | `IJwtBearerService`, `JwtBearerService`, `JwtBearerSettings` |
+| `Interfaces/` | `IJwtBearerService` |
+| `JwtBearer/` | `JwtBearerService`, `JwtBearerValidationResult` |
+| `Options/` | `JwtBearerSettings` e il suo validatore |
 | `Abstractions/` | `ClaimExtensions` |
 | radice | `SimpleAuthenticationExtensions` (registrazione) |
 

@@ -1,17 +1,12 @@
-using AppEngine.EFCore.Entities.Interfaces;
-using AppEngine.EFCore.Services.Interfaces;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
-
 namespace AppEngine.EFCore.Interceptors;
 
 /// <summary>
-/// EF Core interceptor that fills the <see cref="Entities.Interfaces.IAuditable"/> properties of added and modified entities,
+/// EF Core interceptor that fills the <see cref="IAuditable"/> properties of added and modified entities,
 /// both on <c>SaveChanges</c> and on <c>SaveChangesAsync</c>.
 /// </summary>
 /// <param name="currentUserService">Provides the name of the current user.</param>
 /// <param name="timeProvider">Provides the current time; the system clock when <see langword="null"/>.</param>
-public class AuditSaveChangesInterceptor(ICurrentUserService currentUserService, TimeProvider? timeProvider = null) : SaveChangesInterceptor
+public sealed class AuditSaveChangesInterceptor(ICurrentUserService currentUserService, TimeProvider? timeProvider = null) : SaveChangesInterceptor
 {
     private readonly ICurrentUserService currentUserService = currentUserService ?? throw new ArgumentNullException(nameof(currentUserService));
     private readonly TimeProvider timeProvider = timeProvider ?? TimeProvider.System;

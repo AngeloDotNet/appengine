@@ -1,6 +1,4 @@
-﻿using AppEngine.EFCore.Entities.Interfaces;
-
-namespace AppEngine.EFCore.Entities;
+﻿namespace AppEngine.EFCore.Entities;
 
 /// <summary>
 /// Base class for entities that track who created and last modified them, and when.

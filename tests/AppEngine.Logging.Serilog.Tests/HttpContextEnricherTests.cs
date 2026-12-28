@@ -1,10 +1,3 @@
-using System.Security.Claims;
-using AppEngine.Logging.Serilog;
-using Microsoft.AspNetCore.Http;
-using Serilog.Core;
-using Serilog.Events;
-using Serilog.Parsing;
-
 namespace AppEngine.Logging.Serilog.Tests;
 
 public class HttpContextEnricherTests

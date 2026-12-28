@@ -1,9 +1,4 @@
-﻿using System.Globalization;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Localization;
-using Microsoft.Extensions.DependencyInjection;
-
-namespace AppEngine.Localization;
+﻿namespace AppEngine.Localization;
 
 /// <summary>
 /// Provides extension methods to configure request localization.
@@ -36,6 +31,20 @@ public static class LocalizationExtensions
                 options.DefaultRequestCulture = new RequestCulture(supportedCultures.First());
                 providersConfiguration?.Invoke(options.RequestCultureProviders);
             });
+
+            return services;
+        }
+
+        /// <summary>
+        /// Registers the services that read the time zone of the client: <see cref="ITimeZoneService"/> and
+        /// <see cref="ClientTimeProvider"/>, both scoped. Existing registrations are kept.
+        /// </summary>
+        /// <returns>The service collection, to allow chaining.</returns>
+        public IServiceCollection AddClientTimeZone()
+        {
+            services.AddHttpContextAccessor();
+            services.TryAddScoped<ITimeZoneService, TimeZoneService>();
+            services.TryAddScoped<ClientTimeProvider>();
 
             return services;
         }

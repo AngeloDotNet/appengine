@@ -1,8 +1,3 @@
-using AppEngine.Tools.Extensions;
-using AppEngine.Tools.Settings;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.Extensions.Configuration;
-
 namespace AppEngine.Tools.Tests.Settings;
 
 public class KeyCloakSettingsTests

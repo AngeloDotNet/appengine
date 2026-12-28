@@ -1,12 +1,4 @@
-﻿using AppEngine.OpenApi.Helpers;
-using AppEngine.Auth.JwtBearer.Settings;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Net.Http.Headers;
-using Microsoft.OpenApi;
-
-namespace AppEngine.Tools.OpenApi.SimpleAuthentication;
+﻿namespace AppEngine.Tools.OpenApi.SimpleAuthentication;
 
 internal sealed class AuthenticationDocumentTransformer(IConfiguration configuration, string sectionName, IEnumerable<OpenApiSecurityRequirement> additionalSecurityRequirements, IEnumerable<string> additionalSecurityDefinitionNames) : IOpenApiDocumentTransformer
 {

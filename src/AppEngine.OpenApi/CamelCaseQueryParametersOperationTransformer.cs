@@ -1,13 +1,9 @@
-﻿using System.Text.Json;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.OpenApi;
-
-namespace AppEngine.OpenApi;
+﻿namespace AppEngine.OpenApi;
 
 /// <summary>
 /// OpenAPI operation transformer that describes the query string parameters in camel case.
 /// </summary>
-public class CamelCaseQueryParametersOperationTransformer : IOpenApiOperationTransformer
+public sealed class CamelCaseQueryParametersOperationTransformer : IOpenApiOperationTransformer
 {
     /// <inheritdoc />
     public Task TransformAsync(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)

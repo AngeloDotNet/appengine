@@ -2,7 +2,161 @@
 
 Registro degli interventi sul progetto, uno per intervento, con i giorni più recenti in alto.
 
+## 2026-12-28
+
+### Rilascio 4.0.0
+**Aggiunto:** pacchetti opzionali `TinyAppEngine.Caching` (FusionCache in memoria, cache con nome, chiavi per tenant e utente, attivazione di `HybridCache`) e `TinyAppEngine.Caching.Redis` (livello distribuito e backplane), con i rispettivi workflow di pubblicazione; `AddClientTimeZone()` in `Localization`.
+
+**Modificato:** **Rottura:** cartelle e namespace riordinati e classi pubbliche non pensate per essere estese ora `sealed`; gli spostamenti sono nella [guida di migrazione](docs/migrazione-v2.md). Versioni dei pacchetti: `TinyAppEngine` 3.0, `Auth` 2.0, `EFCore` 3.0, `EFCore.UnitOfWork` 3.0, `Localization` 2.0, `Logging.Serilog` 2.0, `OpenApi` 2.0, `Serialization` 2.0, `Tools` 4.0, `Validations` 2.0, `Caching` 1.0 e `Caching.Redis` 1.0; `EFCore.Repositories` resta 2.0, `Errors` e `Results` restano 1.0. Icone, banner e README completati.
+
+**Corretto:** **Rottura:** rimossi `Chunk` e `DistinctBy` di `TinyAppEngine`, che rendevano ambigue le chiamate con LINQ; l'esempio di `HybridCache` ora compila; `dotnet format` non segnala più errori.
+
+**Note:** `TinyAppEngine.Caching.Redis` non è ancora stato provato su un server Redis vero (#254).
+
+### Guida di migrazione aggiornata
+**Perché:** la tabella dei namespace era precedente al riordino delle cartelle (#260).
+**Cosa:** namespace e versioni attuali; per chi usa la 2.x, gli spostamenti e le classi diventate `sealed`.
+**Dove:** `docs/migrazione-v2.md`.
+**Verifica:** namespace confrontati con il codice v1 (`32d26ff`) e con quello attuale.
+
+### README dei pacchetti completati
+**Perché:** l'esempio di `HybridCache` non compilava senza `using ZiggyCreatures.Caching.Fusion;` e alcuni README non avevano installazione dal feed, compatibilità, sicurezza o licenza.
+**Cosa:** riga aggiunta e sezioni mancanti completate.
+**Dove:** `README.md`, README di `Auth`, `Caching`, `Caching.Redis`, `Logging.Serilog`, `Localization`.
+**Verifica:** esempi C# di tutti i README compilati contro i progetti del repository.
+
+### Banner per ogni pacchetto
+**Perché:** cinque README non avevano il banner, quello di `EFCore` scriveva male "Entità" e quello principale mostrava 10 pacchetti su 15.
+**Cosa:** banner nuovi per `Caching`, `Caching.Redis`, `EFCore.Repositories`, `EFCore.UnitOfWork` e `Logging.Serilog`; corretto quello di `EFCore`; quello principale con tutte le icone; badge nei README che non li avevano.
+**Dove:** `docs/images/`, README dei cinque pacchetti.
+**Verifica:** controllo visivo di ogni immagine.
+**Note:** i README puntano a `main`: i banner nuovi si vedono dopo il merge di `develop` in `main`.
+
+### Icone distinte per ogni pacchetto
+**Perché:** `Logging.Serilog` aveva la stessa icona di `Tools`, `EFCore.Repositories` e `EFCore.UnitOfWork` la stessa di `EFCore`.
+**Cosa:** tre icone nuove, nello stile delle altre.
+**Dove:** `icon.png` di `AppEngine.Logging.Serilog`, `AppEngine.EFCore.Repositories` e `AppEngine.EFCore.UnitOfWork`.
+**Verifica:** hash delle 15 icone tutti diversi; `dotnet pack` dei tre pacchetti con l'icona nuova.
+
+### Workflow di pubblicazione di Caching.Redis
+**Perché:** era l'unico pacchetto senza workflow e non si poteva pubblicare sul feed (#249).
+**Cosa:** nuovo workflow, uguale a quello di `Caching`.
+**Dove:** `.github/workflows/publish_caching_redis.yml`.
+**Verifica:** restore in modalità bloccata, build Release, test e `dotnet pack` eseguiti in locale; il workflow parte solo su `main`.
+**Note:** il pacchetto non è ancora stato provato su un server Redis vero (#254).
+
+### Formattazione pulita
+**Perché:** `dotnet format` segnalava errori e non si poteva usare come verifica (#255).
+**Cosa:** una riga vuota dopo un blocco e le istruzioni delle lambda su righe separate; il comportamento non cambia.
+**Dove:** `ProblemDetailsExtensions.cs`, `JwtBearerServiceTests.cs`, `SwaggerBasicAuthenticationMiddlewareTests.cs`.
+**Verifica:** `dotnet format AppEngine.slnx --verify-no-changes --severity warn` senza segnalazioni, build Release e test superati.
+
+### Rimossa la nota superata sullo User-Agent
+**Perché:** il README di `Logging.Serilog` diceva ancora che CR/LF non erano rimossi (#242).
+**Cosa:** nota eliminata.
+**Dove:** `src/AppEngine.Logging.Serilog/README.md`.
+**Verifica:** controllo del testo; il codice non cambia.
+
 ## 2026-12-27
+
+### Sito di documentazione
+**Perché:** le pagine di AppEngine nel wiki erano ferme alla versione 2 non pubblicata.
+**Cosa:** nel repository `wiki` (`docs/appengine/`) una pagina per pacchetto, pagine generali aggiornate e pagina «Novità»; il codice non ancora rilasciato è segnalato.
+**Dove:** repository `wiki`.
+**Verifica:** `npm run typecheck` e `npm run build` del wiki superati.
+
+### Cartelle, using globali ed expression body
+**Perché:** le regole del backend chiedono una sola cartella `Interfaces/` e `Options/` per progetto, gli `using` in `GlobalUsings.cs` e l'expression body per i metodi a una sola espressione.
+**Cosa:** metodi a una sola espressione riscritti con `=>`, `using` spostati in `GlobalUsings.cs`, cartelle riordinate. **Rottura** per chi usa i pacchetti, con questi cambi di namespace:
+
+| Prima | Dopo |
+|---|---|
+| `AppEngine.Auth.JwtBearer.Interfaces` | `AppEngine.Auth.Interfaces` |
+| `AppEngine.Auth.JwtBearer.Settings` | `AppEngine.Auth.Options` |
+| `AppEngine.EFCore.Entities.Interfaces`, `AppEngine.EFCore.Services.Interfaces` | `AppEngine.EFCore.Interfaces` |
+| `AppEngine.OpenApi.Settings` (classi di impostazioni) | `AppEngine.OpenApi.Options` |
+| `AppEngine.Versioning.Options` (`ApiPoliciesSettings`) | `AppEngine.OpenApi.Options` |
+| `AppEngine.Tools.Settings` | `AppEngine.Tools.Options` |
+| `AppEngine.Validations.Validation` (solo `ValidationOptions`) | `AppEngine.Validations.Options` |
+| `AppEngine.Routing` (solo `IEndpointRouteHandlerBuilder`) | `AppEngine.Interfaces` |
+
+`OpenApiExposureResolver` resta in `AppEngine.OpenApi.Settings`.
+**Dove:** `src/`, `tests/`, README, `CLAUDE.md`.
+**Verifica:** build Release senza avvisi, `IDE0005` pulito e test superati.
+
+### Classi pubbliche sigillate
+**Perché:** le classi pubbliche non pensate per essere estese devono essere `sealed`.
+**Cosa:** **rottura** per chi eredita da una di queste classi: interceptor, service di utente corrente e fuso orario, `ClientTimeProvider`, `UnitOfWork`, transformer OpenAPI, middleware di Swagger, convertitori JSON, classi di impostazioni e opzioni, `JwtBearerValidationResult` ed enricher Serilog. Restano estensibili `Repository` e `JwtBearerService`. Nuova versione major per `Auth` 2.0, `EFCore` 3.0, `EFCore.UnitOfWork` 3.0, `Localization` 2.0, `Logging.Serilog` 2.0, `OpenApi` 2.0, `Serialization` 2.0, `Tools` 4.0 e `Validations` 2.0; il metapacchetto `TinyAppEngine` passa a 3.0 perché porta con sé queste versioni.
+**Dove:** `src/`, `CLAUDE.md`.
+**Verifica:** build Release senza avvisi e test superati; nessuna classe del repository ereditava da quelle sigillate.
+
+### Registrazione del fuso orario del client
+**Perché:** il pacchetto Localization non registrava `TimeZoneService` e `ClientTimeProvider`: ogni applicazione doveva farlo a mano.
+**Cosa:** nuovo metodo `AddClientTimeZone()`, che mantiene le registrazioni già presenti; chi registra i servizi a mano non deve cambiare nulla. Aggiunto il test che risolve `IJwtBearerService` dal contenitore.
+**Dove:** `src/AppEngine.Localization/`, `tests/AppEngine.Localization.Tests/`, `tests/AppEngine.Auth.Tests/`.
+**Verifica:** build Release senza avvisi e test superati.
+
+### Pacchetto Caching.Redis: livello distribuito e backplane
+**Perché:** con più istanze la cache va condivisa e le invalidazioni devono propagarsi (issue #243).
+**Cosa:** nuovo pacchetto opzionale `TinyAppEngine.Caching.Redis` con `WithEngineRedis`: L2 Redis, backplane, serializzazione con `System.Text.Json`, connessione dalla sezione `Redis` validata all'avvio, canale del backplane uguale al prefisso delle chiavi.
+**Dove:** `src/AppEngine.Caching.Redis/`, `tests/AppEngine.Caching.Redis.Tests/`, `Directory.Packages.props`, `AppEngine.slnx`, `README.md`.
+**Verifica:** 21 test con doppi in memoria, ripetuti 30 volte senza errori; senza il backplane i test di invalidazione falliscono.
+**Note:** due test su un Redis vero, attivati dalle variabili `TestRedis__*` e saltati senza server (deroga in `CLAUDE.md`); non ancora eseguiti su un server vero.
+
+### Pacchetto Caching: impostazioni del livello distribuito
+**Perché:** i pacchetti che aggiungono L2 o backplane devono poter usare le relative opzioni, senza cambiare il comportamento di chi usa solo la memoria (issue #243).
+**Cosa:** `AllowDistributedCacheSettings` e `AllowBackplaneSettings` sul builder fanno accettare le opzioni solo per quella cache; validate anche le durate distribuite.
+**Dove:** `src/AppEngine.Caching/`, `tests/AppEngine.Caching.Tests/`.
+**Verifica:** build Release senza avvisi e 78 test del pacchetto superati.
+
+### Pacchetto Caching: HybridCache
+**Perché:** il codice che usa l'astrazione di Microsoft deve poter lavorare sulla cache dell'engine (issue #243).
+**Cosa:** attivazione con `AsHybridCache` di FusionCache, documentata e coperta da test; nessun codice né dipendenza in più.
+**Dove:** `src/AppEngine.Caching/README.md`, `tests/AppEngine.Caching.Tests/`, `CLAUDE.md`.
+**Verifica:** test di registrazione, condivisione delle voci e del prefisso, invalidazione per tag e cache con nome.
+
+### Pacchetto Caching: documentazione e pubblicazione
+**Perché:** il pacchetto deve essere usabile e pubblicabile come gli altri (issue #235).
+**Cosa:** README con tutte le opzioni in memoria, esempi e limiti con più istanze; nuovo workflow di pubblicazione su BaGet, avviato dal merge su `main` che tocca il pacchetto o a mano.
+**Dove:** `src/AppEngine.Caching/README.md`, `README.md`, `.github/workflows/publish_caching.yml`.
+**Verifica:** `dotnet pack` eseguito: nel `.nupkg` ci sono README, documentazione XML e la sola dipendenza FusionCache 2.10.0; nessun pacchetto vulnerabile.
+
+### Pacchetto Caching: chiavi per tenant e utente
+**Perché:** un dato in cache non deve passare da un tenant o da un utente all'altro (issue #235).
+**Cosa:** nuovo `CacheKeys` con `ForTenant`, `ForUser` e `ForTenantUser`, che rifiuta gli identificativi vuoti, troppo lunghi o con separatori e caratteri di controllo.
+**Dove:** `src/AppEngine.Caching/`, `tests/AppEngine.Caching.Tests/`.
+**Verifica:** build Release senza avvisi, test superati: isolamento, identificativi ostili, fail-safe, timeout della factory, eager refresh, tag e stampede.
+
+### Pacchetto Caching: cache con nome
+**Perché:** dati diversi possono richiedere durate e prefissi diversi (issue #235).
+**Cosa:** `AddEngineCaching(nome, ...)` registra una cache con nome, configurata da `Caching:<nome>` o da codice, risolvibile con `IFusionCacheProvider` o come servizio keyed. Ha gli stessi controlli all'avvio della cache predefinita.
+**Dove:** `src/AppEngine.Caching/`, `tests/AppEngine.Caching.Tests/`.
+**Verifica:** build Release senza avvisi, test superati, compresi l'isolamento tra due cache, i nomi non validi e le configurazioni errate.
+
+### Pacchetto Caching: opzioni e validazione
+**Perché:** la cache deve essere configurabile e un errore di configurazione deve emergere all'avvio (issue #235).
+**Cosa:** `AddEngineCaching` legge la sezione `Caching`, modificabile da codice, oppure si configura solo da codice; prefisso e durata predefinita sono obbligatori; valori non validi, chiavi sconosciute e opzioni di L2 e backplane sono rifiutati. La variante senza parametri è stata rimossa (il pacchetto non è ancora pubblicato).
+**Dove:** `src/AppEngine.Caching/`, `tests/AppEngine.Caching.Tests/`.
+**Verifica:** build Release senza avvisi, test superati, compresi il binding di ogni opzione in memoria e i casi con valori ostili.
+
+### Pacchetto Caching: scheletro
+**Perché:** l'engine non offriva una cache (issue #235).
+**Cosa:** nuovo pacchetto opzionale `TinyAppEngine.Caching` con `AddEngineCaching`, che registra FusionCache 2.10.0 (MIT) in sola memoria e ne restituisce il builder. Icona dedicata: un chip di memoria con un orologio.
+**Dove:** `src/AppEngine.Caching/`, `tests/AppEngine.Caching.Tests/`, `Directory.Packages.props`, `AppEngine.slnx`, `README.md`.
+**Verifica:** build Release senza avvisi, test superati, nessun pacchetto vulnerabile.
+
+### Regole della cache attivate
+**Perché:** l'engine avrà un pacchetto per la cache, e le regole relative stavano in un modulo non caricato.
+**Cosa:** `backend-infra.md` spostato tra i moduli attivi; in `CLAUDE.md` registrate l'attivazione e la scelta della cache (FusionCache, solo L1).
+**Dove:** `.claude/rules/`, `CLAUDE.md`.
+**Verifica:** build Release e test eseguiti, nessun file di codice modificato.
+
+### Rimossi i doppioni di LINQ da TinyAppEngine
+**Perché:** `Chunk` e `DistinctBy` dell'engine avevano la stessa firma dei metodi di LINQ: con `using AppEngine.Extensions;` le chiamate erano ambigue (`CS0121`).
+**Cosa:** rimossi i due metodi da `CollectionExtensions`; `TinyAppEngine` passa a 3.0.
+**Dove:** `src/AppEngine/`, `tests/AppEngine.Tests/Extensions/CollectionExtensionsTests.cs`, `docs/migrazione-v2.md`.
+**Verifica:** test di regressione visto fallire con `CS0121` prima della correzione; build Release senza avvisi e test superati.
+**Note:** **rottura** per chi li chiama in forma statica (`CollectionExtensions.Chunk(...)`) o compila senza `using System.Linq;`.
 
 ### Rilascio 3.0.0
 **Aggiunto:** pacchetti `TinyAppEngine.Auth`, `Logging.Serilog`, `EFCore.Repositories` e `EFCore.UnitOfWork`; esposizione configurabile di OpenAPI; CRUD paginato, filtri `WhereActive` e `ForTenant`, filtro facoltativo per la cancellazione logica; `UserId` e `IsAuthenticated` in `ICurrentUserService`; `SECURITY.md`, `CONTRIBUTING.md` e [guida di migrazione](docs/migrazione-v2.md).

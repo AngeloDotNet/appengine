@@ -1,8 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.OpenApi;
-
-namespace AppEngine.Tools.OpenApi.SimpleAuthentication;
+﻿namespace AppEngine.Tools.OpenApi.SimpleAuthentication;
 
 internal sealed class DefaultResponseDocumentTransformer : IOpenApiDocumentTransformer
 {
