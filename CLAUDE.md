@@ -6,7 +6,8 @@ I moduli sono in `.claude/rules/` e Claude Code li carica da solo. Sempre carica
 Con la sincronizzazione attiva per il progetto (`"sincronizzazione": true` nella sua voce di `~/.claude/kit-progetti.json`, spenta per default) le regole si allineano da sole all'avvio della sessione; le domande in sospeso si risolvono una alla volta con `/kit:regole` (caso C).
 
 - **Versione delle regole copiate:** `core.md` v4.11 del 2026-12-26
-- **Moduli rimossi o non attivati (fuori ambito):** frontend, frontend-angular, frontend-sicurezza-test, blazor, mobile (libreria .NET senza frontend né client mobile); docker, backend-email, backend-infra, feature-workflow (in `.claude/rules-optional/`)
+- **Moduli rimossi o non attivati (fuori ambito):** frontend, frontend-angular, frontend-sicurezza-test, blazor, mobile (libreria .NET senza frontend né client mobile); docker, backend-email, feature-workflow (in `.claude/rules-optional/`)
+- **Moduli opzionali attivati:** `backend-infra.md` (2026-12-27), per la cache del pacchetto `TinyAppEngine.Caching`; le parti su RabbitMQ, outbox ed eventi non sono in uso.
 
 ## Progetto
 - **Profilo:** standard (dichiarato dall'utente, 2026-12-26)
@@ -47,6 +48,7 @@ Con la sincronizzazione attiva per il progetto (`"sincronizzazione": true` nella
 - **Repository e Unit of Work:** non sono il pattern di default; vivono in pacchetti opzionali e separati. Il repository non salva mai.
 - **Libreria dei risultati:** `OperationResults` di Minerva (dipendenza NuGet, versione fissa).
 - **Esposizione OpenAPI:** solo in Development di default.
+- **Cache:** FusionCache; L1 in memoria nel pacchetto opzionale `TinyAppEngine.Caching`, L2 Redis con backplane nel pacchetto opzionale `TinyAppEngine.Caching.Redis` (entrambi fuori dal metapacchetto); si espongono i tipi di FusionCache; `HybridCache` attivabile a richiesta con `AsHybridCache` (issue #243). Piano: issue #235. Decisione dell'utente (2026-12-27).
 - **Test di integrazione:** SQLite in memoria; mai EF Core InMemory (deroga motivata in «Eccezioni alle regole globali»).
 - **Regole MUST del backend (`backend.md`):** si applicano a tutto il codice, anche a quello esistente, in una fase dedicata del piano (Fase N, issue #101); lo spostamento di file delle altre fasi non le applica di iniziativa.
 - **Fine riga:** gestite da `.gitattributes` (`git-flusso.md`).
@@ -56,6 +58,7 @@ Con la sincronizzazione attiva per il progetto (`"sincronizzazione": true` nella
 - **Integration test su SQLite in memoria (deroga a `core.md` §4):** i test di integrazione dell'engine usano SQLite in memoria invece di un database reale dello stesso motore del progetto, perché l'engine è una libreria senza un motore database proprio e i test devono restare veloci e senza server. Mai EF Core InMemory. Quando entreranno concorrenza, multi-tenancy e vincoli unique si pianifica anche un set ridotto su un motore reale (SQL Server o PostgreSQL, da chiedere in quel momento).
 - **Classi di configurazione (deroga a `backend.md` §3):** `Settings/*` e `JwtBearerSettings` restano `class` mutabili, e non `record` come le Options. Motivo: sono già in uso e vengono associati da `IConfiguration` con `Bind` e `Configure<T>`; il passaggio a `record` cambierebbe il binding senza un vantaggio concreto. Decisione dell'utente (2026-11-06). Il resto delle Options resta soggetto alla regola.
 - **DTO nei test (deroga a `backend.md` §2, «Cartelle `Requests/` e `Responses/`»):** i tipi di supporto dei test (es. `PersonDto`, `TagReadDto`) restano annidati e `sealed` nei file di test, senza cartelle `Requests/` e `Responses/`: sono usati da un solo test e spostarli li renderebbe visibili a tutto il progetto di test. Decisione dell'utente (2026-11-06).
+- **Test su Redis vero saltati senza server (deroga a `qualita.md` §4, «Scorciatoie vietate»):** i test marcati `RealRedisFact` risultano saltati, con il motivo, quando la variabile `TestRedis__Host` manca. Motivo: Redis non c'è su tutti i PC né nella CI, e il fallimento bloccherebbe build e pubblicazione. Si eseguono con `TestRedis__Host` e `TestRedis__Password` (facoltative `TestRedis__Port` e `TestRedis__UseTls`). Decisione dell'utente (2026-12-27).
 - **Interceptor EF Core (criterio di `backend.md` §2, «Service e interfacce»):** gli interceptor (`SaveChangesInterceptor`) sono estensioni di EF Core, non service: restano classi concrete senza interfaccia. Decisione dell'utente (2026-11-06).
 <!-- Integrazione GitHub: riga fissa letta dal hook guard-commands (git-flusso.md, «Integrazione GitHub: operazioni consentite e GitHub CLI»). GitHub CLI installata e autenticata; registrata il 2026-11-26. -->
 
