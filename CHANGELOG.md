@@ -4,6 +4,12 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-28
 
+### Guida di migrazione aggiornata
+**Perché:** la tabella dei namespace era precedente al riordino delle cartelle (#260).
+**Cosa:** namespace e versioni attuali; per chi usa la 2.x, gli spostamenti e le classi diventate `sealed`.
+**Dove:** `docs/migrazione-v2.md`.
+**Verifica:** namespace confrontati con il codice v1 (`32d26ff`) e con quello attuale.
+
 ### README dei pacchetti completati
 **Perché:** l'esempio di `HybridCache` non compilava senza `using ZiggyCreatures.Caching.Fusion;` e alcuni README non avevano installazione dal feed, compatibilità, sicurezza o licenza.
 **Cosa:** riga aggiunta e sezioni mancanti completate.
