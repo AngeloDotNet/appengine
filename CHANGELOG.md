@@ -2,6 +2,14 @@
 
 Registro degli interventi sul progetto, uno per intervento, con i giorni più recenti in alto.
 
+## 2026-12-28
+
+### Rimossa la nota superata sullo User-Agent
+**Perché:** il README di `Logging.Serilog` diceva ancora che CR/LF non erano rimossi (#242).
+**Cosa:** nota eliminata.
+**Dove:** `src/AppEngine.Logging.Serilog/README.md`.
+**Verifica:** controllo del testo; il codice non cambia.
+
 ## 2026-12-27
 
 ### Rimossi i doppioni di LINQ da TinyAppEngine
