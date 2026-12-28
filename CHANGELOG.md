@@ -4,6 +4,13 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-28
 
+### Durata dei token obbligatoria
+**Perché:** senza `ExpirationTime` i token emessi scadevano nel 9999.
+**Cosa:** **Rottura:** `ExpirationTime` è obbligatorio e positivo; `TinyAppEngine.Auth` passa a 3.0.
+**Dove:** `src/AppEngine.Auth`, `docs/migrazione-v2.md`.
+**Verifica:** test nuovi, visti fallire prima della correzione; build Release senza avvisi e tutti i test.
+**Note:** i token già emessi restano validi finché non cambia la chiave di firma.
+
 ### Sorgente unica per i pacchetti
 **Perché:** senza mapping un pacchetto omonimo poteva arrivare da un altro feed configurato sul PC.
 **Cosa:** `NuGet.config` con la sola sorgente `nuget.org` e `packageSourceMapping`; la pubblicazione sul feed non cambia.

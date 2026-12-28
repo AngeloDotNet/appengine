@@ -95,3 +95,9 @@ La versione 3.0 riordina anche cartelle e namespace. Chi usa una versione 2.x ag
 Inoltre le classi pubbliche non pensate per essere estese sono `sealed`: chi ne eredita deve usare la composizione. Sono interceptor, servizi dell'utente corrente e del fuso orario, `ClientTimeProvider`, `UnitOfWork`, transformer OpenAPI, middleware di Swagger, convertitori JSON, classi di impostazioni e opzioni, `JwtBearerValidationResult` ed enricher Serilog. Restano estensibili `Repository` e `JwtBearerService`.
 
 Versioni dei pacchetti interessati: `Auth` 2.0, `EFCore` 3.0, `EFCore.UnitOfWork` 3.0, `Localization` 2.0, `Logging.Serilog` 2.0, `OpenApi` 2.0, `Serialization` 2.0, `Tools` 4.0 e `Validations` 2.0.
+
+## Da TinyAppEngine.Auth 2.x a 3.0
+
+`JwtBearerSettings.ExpirationTime` è obbligatorio e maggiore di zero: senza, `AddSimpleAuthentication` lancia `OptionsValidationException` e l'applicazione non si avvia. Prima venivano emessi token con scadenza nell'anno 9999. Aggiungere la durata alla configurazione, per esempio `"ExpirationTime": "00:15:00"`. Chi costruisce `JwtBearerService` a mano senza durata riceve `InvalidOperationException` da `CreateTokenAsync`, salvo che passi la scadenza.
+
+I token già emessi senza scadenza restano validi: per invalidarli va sostituita la chiave di firma.
