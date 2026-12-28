@@ -4,6 +4,61 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### Pacchetto Caching.Redis: livello distribuito e backplane
+**Perché:** con più istanze la cache va condivisa e le invalidazioni devono propagarsi (issue #243).
+**Cosa:** nuovo pacchetto opzionale `TinyAppEngine.Caching.Redis` con `WithEngineRedis`: L2 Redis, backplane, serializzazione con `System.Text.Json`, connessione dalla sezione `Redis` validata all'avvio, canale del backplane uguale al prefisso delle chiavi.
+**Dove:** `src/AppEngine.Caching.Redis/`, `tests/AppEngine.Caching.Redis.Tests/`, `Directory.Packages.props`, `AppEngine.slnx`, `README.md`.
+**Verifica:** 21 test con doppi in memoria, ripetuti 30 volte senza errori; senza il backplane i test di invalidazione falliscono.
+**Note:** due test su un Redis vero, attivati dalle variabili `TestRedis__*` e saltati senza server (deroga in `CLAUDE.md`); non ancora eseguiti su un server vero.
+
+### Pacchetto Caching: impostazioni del livello distribuito
+**Perché:** i pacchetti che aggiungono L2 o backplane devono poter usare le relative opzioni, senza cambiare il comportamento di chi usa solo la memoria (issue #243).
+**Cosa:** `AllowDistributedCacheSettings` e `AllowBackplaneSettings` sul builder fanno accettare le opzioni solo per quella cache; validate anche le durate distribuite.
+**Dove:** `src/AppEngine.Caching/`, `tests/AppEngine.Caching.Tests/`.
+**Verifica:** build Release senza avvisi e 78 test del pacchetto superati.
+
+### Pacchetto Caching: HybridCache
+**Perché:** il codice che usa l'astrazione di Microsoft deve poter lavorare sulla cache dell'engine (issue #243).
+**Cosa:** attivazione con `AsHybridCache` di FusionCache, documentata e coperta da test; nessun codice né dipendenza in più.
+**Dove:** `src/AppEngine.Caching/README.md`, `tests/AppEngine.Caching.Tests/`, `CLAUDE.md`.
+**Verifica:** test di registrazione, condivisione delle voci e del prefisso, invalidazione per tag e cache con nome.
+
+### Pacchetto Caching: documentazione e pubblicazione
+**Perché:** il pacchetto deve essere usabile e pubblicabile come gli altri (issue #235).
+**Cosa:** README con tutte le opzioni in memoria, esempi e limiti con più istanze; nuovo workflow di pubblicazione su BaGet, avviato dal merge su `main` che tocca il pacchetto o a mano.
+**Dove:** `src/AppEngine.Caching/README.md`, `README.md`, `.github/workflows/publish_caching.yml`.
+**Verifica:** `dotnet pack` eseguito: nel `.nupkg` ci sono README, documentazione XML e la sola dipendenza FusionCache 2.10.0; nessun pacchetto vulnerabile.
+
+### Pacchetto Caching: chiavi per tenant e utente
+**Perché:** un dato in cache non deve passare da un tenant o da un utente all'altro (issue #235).
+**Cosa:** nuovo `CacheKeys` con `ForTenant`, `ForUser` e `ForTenantUser`, che rifiuta gli identificativi vuoti, troppo lunghi o con separatori e caratteri di controllo.
+**Dove:** `src/AppEngine.Caching/`, `tests/AppEngine.Caching.Tests/`.
+**Verifica:** build Release senza avvisi, test superati: isolamento, identificativi ostili, fail-safe, timeout della factory, eager refresh, tag e stampede.
+
+### Pacchetto Caching: cache con nome
+**Perché:** dati diversi possono richiedere durate e prefissi diversi (issue #235).
+**Cosa:** `AddEngineCaching(nome, ...)` registra una cache con nome, configurata da `Caching:<nome>` o da codice, risolvibile con `IFusionCacheProvider` o come servizio keyed. Ha gli stessi controlli all'avvio della cache predefinita.
+**Dove:** `src/AppEngine.Caching/`, `tests/AppEngine.Caching.Tests/`.
+**Verifica:** build Release senza avvisi, test superati, compresi l'isolamento tra due cache, i nomi non validi e le configurazioni errate.
+
+### Pacchetto Caching: opzioni e validazione
+**Perché:** la cache deve essere configurabile e un errore di configurazione deve emergere all'avvio (issue #235).
+**Cosa:** `AddEngineCaching` legge la sezione `Caching`, modificabile da codice, oppure si configura solo da codice; prefisso e durata predefinita sono obbligatori; valori non validi, chiavi sconosciute e opzioni di L2 e backplane sono rifiutati. La variante senza parametri è stata rimossa (il pacchetto non è ancora pubblicato).
+**Dove:** `src/AppEngine.Caching/`, `tests/AppEngine.Caching.Tests/`.
+**Verifica:** build Release senza avvisi, test superati, compresi il binding di ogni opzione in memoria e i casi con valori ostili.
+
+### Pacchetto Caching: scheletro
+**Perché:** l'engine non offriva una cache (issue #235).
+**Cosa:** nuovo pacchetto opzionale `TinyAppEngine.Caching` con `AddEngineCaching`, che registra FusionCache 2.10.0 (MIT) in sola memoria e ne restituisce il builder. Icona dedicata: un chip di memoria con un orologio.
+**Dove:** `src/AppEngine.Caching/`, `tests/AppEngine.Caching.Tests/`, `Directory.Packages.props`, `AppEngine.slnx`, `README.md`.
+**Verifica:** build Release senza avvisi, test superati, nessun pacchetto vulnerabile.
+
+### Regole della cache attivate
+**Perché:** l'engine avrà un pacchetto per la cache, e le regole relative stavano in un modulo non caricato.
+**Cosa:** `backend-infra.md` spostato tra i moduli attivi; in `CLAUDE.md` registrate l'attivazione e la scelta della cache (FusionCache, solo L1).
+**Dove:** `.claude/rules/`, `CLAUDE.md`.
+**Verifica:** build Release e test eseguiti, nessun file di codice modificato.
+
 ### Rilascio 3.0.0
 **Aggiunto:** pacchetti `TinyAppEngine.Auth`, `Logging.Serilog`, `EFCore.Repositories` e `EFCore.UnitOfWork`; esposizione configurabile di OpenAPI; CRUD paginato, filtri `WhereActive` e `ForTenant`, filtro facoltativo per la cancellazione logica; `UserId` e `IsAuthenticated` in `ICurrentUserService`; `SECURITY.md`, `CONTRIBUTING.md` e [guida di migrazione](docs/migrazione-v2.md).
 
