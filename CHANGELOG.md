@@ -4,6 +4,13 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-28
 
+### Banner per ogni pacchetto
+**Perché:** cinque README non avevano il banner, quello di `EFCore` scriveva male "Entità" e quello principale mostrava 10 pacchetti su 15.
+**Cosa:** banner nuovi per `Caching`, `Caching.Redis`, `EFCore.Repositories`, `EFCore.UnitOfWork` e `Logging.Serilog`; corretto quello di `EFCore`; quello principale con tutte le icone; badge nei README che non li avevano.
+**Dove:** `docs/images/`, README dei cinque pacchetti.
+**Verifica:** controllo visivo di ogni immagine.
+**Note:** i README puntano a `main`: i banner nuovi si vedono dopo il merge di `develop` in `main`.
+
 ### Icone distinte per ogni pacchetto
 **Perché:** `Logging.Serilog` aveva la stessa icona di `Tools`, `EFCore.Repositories` e `EFCore.UnitOfWork` la stessa di `EFCore`.
 **Cosa:** tre icone nuove, nello stile delle altre.

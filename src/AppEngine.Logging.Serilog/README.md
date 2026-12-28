@@ -1,4 +1,8 @@
+![AppEngine.Logging.Serilog](https://raw.githubusercontent.com/AngeloDotNet/appengine/main/docs/images/banner-logging-serilog.png)
+
 # TinyAppEngine.Logging.Serilog
+
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
 
 Arricchimento opzionale dei log [Serilog](https://serilog.net/) per ASP.NET Core. Aggiunge a ogni evento i dati della richiesta HTTP corrente.
 

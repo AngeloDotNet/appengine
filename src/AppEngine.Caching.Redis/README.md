@@ -1,4 +1,8 @@
+![AppEngine.Caching.Redis](https://raw.githubusercontent.com/AngeloDotNet/appengine/main/docs/images/banner-caching-redis.png)
+
 # TinyAppEngine.Caching.Redis
+
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
 
 Aggiunge Redis a [TinyAppEngine.Caching](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Caching/README.md): livello distribuito (L2), backplane tra le istanze e serializzazione con `System.Text.Json`.
 

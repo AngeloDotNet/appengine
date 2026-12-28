@@ -1,4 +1,8 @@
+![AppEngine.Caching](https://raw.githubusercontent.com/AngeloDotNet/appengine/main/docs/images/banner-caching.png)
+
 # TinyAppEngine.Caching
+
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
 
 Cache in memoria (L1) opzionale basata su [FusionCache](https://github.com/ZiggyCreatures/FusionCache).
 

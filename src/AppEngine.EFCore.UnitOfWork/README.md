@@ -1,3 +1,5 @@
+![AppEngine.EFCore.UnitOfWork](https://raw.githubusercontent.com/AngeloDotNet/appengine/main/docs/images/banner-efcore-unitofwork.png)
+
 # TinyAppEngine.EFCore.UnitOfWork
 
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
