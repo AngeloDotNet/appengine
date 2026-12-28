@@ -1,0 +1,9 @@
+global using System.Globalization;
+global using System.Reflection;
+global using AppEngine.Caching;
+global using Microsoft.Extensions.Caching.Hybrid;
+global using Microsoft.Extensions.Caching.Memory;
+global using Microsoft.Extensions.Configuration;
+global using Microsoft.Extensions.DependencyInjection;
+global using Microsoft.Extensions.Options;
+global using ZiggyCreatures.Caching.Fusion;
