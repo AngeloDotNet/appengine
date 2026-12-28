@@ -1,7 +1,3 @@
-using AppEngine.EFCore.Interceptors;
-using AppEngine.EFCore.Tests.TestSupport;
-using Microsoft.EntityFrameworkCore;
-
 namespace AppEngine.EFCore.Tests.Interceptors;
 
 public class InterceptorTests : IDisposable

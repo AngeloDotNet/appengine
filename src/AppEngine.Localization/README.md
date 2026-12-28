@@ -12,6 +12,8 @@ Localizzazione delle richieste e fuso orario del client per ASP.NET Core. Fa par
 - `TimeZoneService`: fuso orario IANA o Windows dall'intestazione `x-time-zone`, risolto una volta per richiesta. Gli scostamenti come `+01:00` e i valori non validi non danno errore: il fuso orario resta UTC.
 - `ClientTimeProvider`: `TimeProvider` con il fuso orario del client (UTC se manca) e un orologio sostituibile nei test.
 
+- `AddClientTimeZone()`: registra `ITimeZoneService`, `ClientTimeProvider` e l'accesso al contesto HTTP. Le registrazioni già presenti restano.
+
 ## Installazione
 
 Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è nel [README principale](https://github.com/AngeloDotNet/appengine#installazione).
@@ -24,14 +26,11 @@ dotnet add package TinyAppEngine.Localization
 
 ```csharp
 using AppEngine.Localization;
-using AppEngine.Localization.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRequestLocalization("it", "en");
-builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<ITimeZoneService, TimeZoneService>();
-builder.Services.AddScoped<ClientTimeProvider>();
+builder.Services.AddClientTimeZone();
 
 var app = builder.Build();
 

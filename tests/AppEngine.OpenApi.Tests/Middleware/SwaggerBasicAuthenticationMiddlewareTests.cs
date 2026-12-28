@@ -1,9 +1,3 @@
-using System.Text;
-using AppEngine.OpenApi.Middleware;
-using AppEngine.OpenApi.Settings;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Options;
-
 namespace AppEngine.OpenApi.Tests.Middleware;
 
 /// <summary>

@@ -1,9 +1,4 @@
-﻿using System.Globalization;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.OpenApi;
-
-namespace AppEngine.Routing;
+﻿namespace AppEngine.Routing;
 
 /// <summary>
 /// Provides extension methods that enrich the OpenAPI metadata of route handlers.

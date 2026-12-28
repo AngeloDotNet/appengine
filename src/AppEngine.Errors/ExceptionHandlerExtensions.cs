@@ -1,6 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-
-namespace AppEngine.Errors;
+﻿namespace AppEngine.Errors;
 
 /// <summary>
 /// Provides extension methods to register the default exception handler.

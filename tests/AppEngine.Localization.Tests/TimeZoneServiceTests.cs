@@ -1,6 +1,3 @@
-using Microsoft.AspNetCore.Http;
-using AppEngine.Localization;
-
 namespace AppEngine.Localization.Tests;
 
 public class TimeZoneServiceTests

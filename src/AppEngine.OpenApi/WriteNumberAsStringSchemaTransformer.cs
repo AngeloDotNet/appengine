@@ -1,9 +1,4 @@
-﻿using System.Reflection;
-using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.OpenApi;
-
-namespace AppEngine.OpenApi;
+﻿namespace AppEngine.OpenApi;
 
 internal sealed class WriteNumberAsStringSchemaTransformer : IOpenApiSchemaTransformer
 {

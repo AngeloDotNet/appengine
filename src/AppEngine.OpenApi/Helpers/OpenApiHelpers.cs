@@ -1,8 +1,4 @@
-﻿using System.Net.Mime;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.OpenApi;
-
-namespace AppEngine.OpenApi.Helpers;
+﻿namespace AppEngine.OpenApi.Helpers;
 
 internal static class OpenApiHelpers
 {

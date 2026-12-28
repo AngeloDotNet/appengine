@@ -1,5 +1,3 @@
-using AppEngine.Localization.Interfaces;
-
 namespace AppEngine.Localization;
 
 /// <summary>
@@ -7,7 +5,7 @@ namespace AppEngine.Localization;
 /// </summary>
 /// <param name="timeZoneService">The service that reads the time zone of the client.</param>
 /// <param name="timeProvider">The clock to use; <see cref="TimeProvider.System"/> when not provided.</param>
-public class ClientTimeProvider(ITimeZoneService timeZoneService, TimeProvider? timeProvider = null) : TimeProvider
+public sealed class ClientTimeProvider(ITimeZoneService timeZoneService, TimeProvider? timeProvider = null) : TimeProvider
 {
     private readonly TimeProvider clock = timeProvider ?? System;
 

@@ -28,7 +28,7 @@ dotnet add package TinyAppEngine.OpenApi
 
 ```csharp
 using AppEngine.OpenApi.DependencyInjection;
-using AppEngine.OpenApi.Settings;
+using AppEngine.OpenApi.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -50,7 +50,7 @@ Per Swagger UI si usa `MapToolSwaggerUI`, con le impostazioni della sezione `Swa
 ```csharp
 using AppEngine.OpenApi.DependencyInjection;
 using AppEngine.OpenApi.Middleware;
-using AppEngine.OpenApi.Settings;
+using AppEngine.OpenApi.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 

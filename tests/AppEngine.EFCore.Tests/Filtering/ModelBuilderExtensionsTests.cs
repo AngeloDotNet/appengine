@@ -1,8 +1,3 @@
-using AppEngine.EFCore.Filtering;
-using AppEngine.EFCore.Tests.TestSupport;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-
 namespace AppEngine.EFCore.Tests.Filtering;
 
 public class ModelBuilderExtensionsTests

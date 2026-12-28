@@ -1,17 +1,3 @@
-using System.Net;
-using Asp.Versioning;
-using AppEngine.OpenApi.DependencyInjection;
-using AppEngine.OpenApi.Enums;
-using AppEngine.OpenApi.Settings;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace AppEngine.OpenApi.Tests.Exposure;
 
 public class OpenApiExposureTests

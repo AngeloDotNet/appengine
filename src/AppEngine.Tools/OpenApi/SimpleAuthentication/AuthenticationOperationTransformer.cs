@@ -1,13 +1,4 @@
-﻿using System.Globalization;
-using System.Net;
-using AppEngine.OpenApi.Helpers;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Authorization.Infrastructure;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.OpenApi;
-
-namespace AppEngine.Tools.OpenApi.SimpleAuthentication;
+﻿namespace AppEngine.Tools.OpenApi.SimpleAuthentication;
 
 internal sealed class AuthenticationOperationTransformer(IAuthorizationPolicyProvider authorizationPolicyProvider) : IOpenApiOperationTransformer
 {

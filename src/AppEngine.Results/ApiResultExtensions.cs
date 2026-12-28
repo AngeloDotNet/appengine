@@ -1,9 +1,3 @@
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using OperationResults;
-using OperationResults.AspNetCore.Http;
-
 namespace AppEngine.Results;
 
 /// <summary>

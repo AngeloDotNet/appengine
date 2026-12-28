@@ -1,14 +1,3 @@
-using System.Security.Claims;
-using System.Text;
-using System.Text.Json;
-using AppEngine.Auth.Abstractions;
-using AppEngine.Auth.JwtBearer;
-using AppEngine.Auth.JwtBearer.Settings;
-using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.JsonWebTokens;
-using Microsoft.IdentityModel.Tokens;
-
 namespace AppEngine.Auth.Tests;
 
 public class JwtBearerServiceTests
@@ -20,7 +9,7 @@ public class JwtBearerServiceTests
     {
         var settings = new JwtBearerSettings { SecurityKey = Key, ClockSkew = TimeSpan.Zero };
         configure?.Invoke(settings);
-        return new JwtBearerService(Options.Create(settings));
+        return new JwtBearerService(Microsoft.Extensions.Options.Options.Create(settings));
     }
 
     private static string Base64Url(string json) => WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(json));

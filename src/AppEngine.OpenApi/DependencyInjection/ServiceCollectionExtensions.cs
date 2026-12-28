@@ -1,18 +1,4 @@
-﻿using AppEngine.OpenApi.Enums;
-using AppEngine.OpenApi.Extensions;
-using AppEngine.OpenApi.Middleware;
-using AppEngine.OpenApi.Settings;
-using AppEngine.OpenApi.Versioning.Transformers;
-using AppEngine.Versioning.Options;
-using Asp.Versioning;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Scalar.AspNetCore;
-
-namespace AppEngine.OpenApi.DependencyInjection;
+﻿namespace AppEngine.OpenApi.DependencyInjection;
 
 /// <summary>
 /// Provides extension methods to configure the API documentation, versioning and OpenAPI services.

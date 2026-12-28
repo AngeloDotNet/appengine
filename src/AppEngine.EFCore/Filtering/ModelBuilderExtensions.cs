@@ -1,7 +1,3 @@
-using System.Linq.Expressions;
-using AppEngine.EFCore.Entities.Interfaces;
-using Microsoft.EntityFrameworkCore;
-
 namespace AppEngine.EFCore.Filtering;
 
 /// <summary>

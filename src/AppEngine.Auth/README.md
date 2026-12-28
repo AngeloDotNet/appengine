@@ -71,7 +71,9 @@ Con questo esempio `/status` risponde `401` senza un token valido.
 
 | Cartella | Contenuto |
 |---|---|
-| `JwtBearer/` | `IJwtBearerService`, `JwtBearerService`, `JwtBearerSettings` |
+| `Interfaces/` | `IJwtBearerService` |
+| `JwtBearer/` | `JwtBearerService`, `JwtBearerValidationResult` |
+| `Options/` | `JwtBearerSettings` e il suo validatore |
 | `Abstractions/` | `ClaimExtensions` |
 | radice | `SimpleAuthenticationExtensions` (registrazione) |
 

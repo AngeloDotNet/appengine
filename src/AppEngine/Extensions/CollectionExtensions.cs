@@ -1,7 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
-using System.Linq.Expressions;
-
-namespace AppEngine.Extensions;
+﻿namespace AppEngine.Extensions;
 
 /// <summary>
 /// Provides extension methods for collections, enumerables, queryables and async streams.

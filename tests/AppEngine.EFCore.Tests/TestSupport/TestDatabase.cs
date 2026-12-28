@@ -1,8 +1,3 @@
-using AppEngine.EFCore.Interceptors;
-using AppEngine.EFCore.Services.Interfaces;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-
 namespace AppEngine.EFCore.Tests.TestSupport;
 
 public sealed class FakeCurrentUser(string? userName) : ICurrentUserService

@@ -1,13 +1,9 @@
-﻿using System.Globalization;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-
-namespace AppEngine.Serialization;
+﻿namespace AppEngine.Serialization;
 
 /// <summary>
 /// JSON converter that reads and writes a <see cref="DateTime"/> as a short date.
 /// </summary>
-public class ShortDateConverter(string? serializationFormat) : JsonConverter<DateTime>
+public sealed class ShortDateConverter(string? serializationFormat) : JsonConverter<DateTime>
 {
     private readonly string serializationFormat = serializationFormat ?? "yyyy-MM-dd";
 

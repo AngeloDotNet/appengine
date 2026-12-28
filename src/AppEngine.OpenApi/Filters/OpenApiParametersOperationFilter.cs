@@ -1,8 +1,4 @@
-﻿using AppEngine.OpenApi.Options;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.OpenApi;
-
-namespace AppEngine.OpenApi.Filters;
+﻿namespace AppEngine.OpenApi.Filters;
 
 internal sealed class OpenApiParametersOperationFilter(OpenApiOperationOptions options) : IOpenApiOperationTransformer
 {

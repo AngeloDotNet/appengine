@@ -1,15 +1,3 @@
-using System.Text.Json;
-using Asp.Versioning;
-using Asp.Versioning.Builder;
-using AppEngine.OpenApi.DependencyInjection;
-using AppEngine.OpenApi.Settings;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-
 namespace AppEngine.OpenApi.Tests.Versioning;
 
 /// <summary>

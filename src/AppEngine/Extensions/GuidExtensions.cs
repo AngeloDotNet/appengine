@@ -1,7 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
-using AppEngine.Enums;
-
-namespace AppEngine.Extensions;
+﻿namespace AppEngine.Extensions;
 
 /// <summary>
 /// Provides extension methods for <see cref="Guid"/> and nullable <see cref="Guid"/> values.

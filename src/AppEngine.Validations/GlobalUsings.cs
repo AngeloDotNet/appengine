@@ -1,0 +1,9 @@
+global using System.Diagnostics;
+global using AppEngine.Validations.FluentValidation;
+global using AppEngine.Validations.Options;
+global using AppEngine.Validations.Validation;
+global using FluentValidation;
+global using Microsoft.AspNetCore.Builder;
+global using Microsoft.AspNetCore.Http;
+global using Microsoft.Extensions.DependencyInjection;
+global using Microsoft.Extensions.Options;

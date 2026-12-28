@@ -1,19 +1,9 @@
-using System.Net.Http.Headers;
-using System.Security.Cryptography;
-using System.Text;
-using AppEngine.OpenApi.Extensions;
-using AppEngine.OpenApi.Settings;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Primitives;
-using Microsoft.Net.Http.Headers;
-
 namespace AppEngine.OpenApi.Middleware;
 
 /// <summary>
 /// Middleware that protects the Swagger endpoints with HTTP basic authentication.
 /// </summary>
-public class SwaggerBasicAuthenticationMiddleware(RequestDelegate next, IOptions<SwaggerSettings> settingsOptions)
+public sealed class SwaggerBasicAuthenticationMiddleware(RequestDelegate next, IOptions<SwaggerSettings> settingsOptions)
 {
     private readonly SwaggerSettings settings = settingsOptions.Value;
 

@@ -1,10 +1,4 @@
-﻿using System.Diagnostics;
-using AppEngine.Validations.Validation;
-using FluentValidation;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Options;
-
-namespace AppEngine.Validations.FluentValidation;
+﻿namespace AppEngine.Validations.FluentValidation;
 
 internal sealed class ValidatorFilter<TModel>(IValidator<TModel> validator, IOptions<ValidationOptions> options) : IEndpointFilter where TModel : class
 {

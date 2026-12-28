@@ -1,25 +1,18 @@
-using AppEngine.EFCore.Entities.Interfaces;
-using AppEngine.EFCore.Services.Interfaces;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.EntityFrameworkCore.Metadata;
-
 namespace AppEngine.EFCore.Interceptors;
 
 /// <summary>
-/// EF Core interceptor that turns the deletion of <see cref="Entities.Interfaces.ISoftDelete"/> entities into a logical deletion,
+/// EF Core interceptor that turns the deletion of <see cref="ISoftDelete"/> entities into a logical deletion,
 /// both on <c>SaveChanges</c> and on <c>SaveChangesAsync</c>. It also sets the update properties of <see cref="IAuditable"/> entities.
 /// </summary>
 /// <remarks>
 /// The data related to a logically deleted entity is kept: owned types, dependents of required relationships and foreign keys of
-/// optional relationships are not touched, while the <see cref="Entities.Interfaces.ISoftDelete"/> dependents reached by the cascade
-/// are logically deleted too. A dependent that is not <see cref="Entities.Interfaces.ISoftDelete"/> and is removed or unlinked in the
+/// optional relationships are not touched, while the <see cref="ISoftDelete"/> dependents reached by the cascade
+/// are logically deleted too. A dependent that is not <see cref="ISoftDelete"/> and is removed or unlinked in the
 /// same save as its principal keeps its data and its link, because this cannot be told apart from the effect of the cascade.
 /// </remarks>
 /// <param name="currentUserService">Provides the name of the current user.</param>
 /// <param name="timeProvider">Provides the current time; the system clock when <see langword="null"/>.</param>
-public class SoftDeleteInterceptor(ICurrentUserService currentUserService, TimeProvider? timeProvider = null) : SaveChangesInterceptor
+public sealed class SoftDeleteInterceptor(ICurrentUserService currentUserService, TimeProvider? timeProvider = null) : SaveChangesInterceptor
 {
     private readonly ICurrentUserService currentUserService = currentUserService ?? throw new ArgumentNullException(nameof(currentUserService));
     private readonly TimeProvider timeProvider = timeProvider ?? TimeProvider.System;

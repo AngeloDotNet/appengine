@@ -12,6 +12,43 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### Sito di documentazione
+**Perché:** le pagine di AppEngine nel wiki erano ferme alla versione 2 non pubblicata.
+**Cosa:** nel repository `wiki` (`docs/appengine/`) una pagina per pacchetto, pagine generali aggiornate e pagina «Novità»; il codice non ancora rilasciato è segnalato.
+**Dove:** repository `wiki`.
+**Verifica:** `npm run typecheck` e `npm run build` del wiki superati.
+
+### Cartelle, using globali ed expression body
+**Perché:** le regole del backend chiedono una sola cartella `Interfaces/` e `Options/` per progetto, gli `using` in `GlobalUsings.cs` e l'expression body per i metodi a una sola espressione.
+**Cosa:** metodi a una sola espressione riscritti con `=>`, `using` spostati in `GlobalUsings.cs`, cartelle riordinate. **Rottura** per chi usa i pacchetti, con questi cambi di namespace:
+
+| Prima | Dopo |
+|---|---|
+| `AppEngine.Auth.JwtBearer.Interfaces` | `AppEngine.Auth.Interfaces` |
+| `AppEngine.Auth.JwtBearer.Settings` | `AppEngine.Auth.Options` |
+| `AppEngine.EFCore.Entities.Interfaces`, `AppEngine.EFCore.Services.Interfaces` | `AppEngine.EFCore.Interfaces` |
+| `AppEngine.OpenApi.Settings` (classi di impostazioni) | `AppEngine.OpenApi.Options` |
+| `AppEngine.Versioning.Options` (`ApiPoliciesSettings`) | `AppEngine.OpenApi.Options` |
+| `AppEngine.Tools.Settings` | `AppEngine.Tools.Options` |
+| `AppEngine.Validations.Validation` (solo `ValidationOptions`) | `AppEngine.Validations.Options` |
+| `AppEngine.Routing` (solo `IEndpointRouteHandlerBuilder`) | `AppEngine.Interfaces` |
+
+`OpenApiExposureResolver` resta in `AppEngine.OpenApi.Settings`.
+**Dove:** `src/`, `tests/`, README, `CLAUDE.md`.
+**Verifica:** build Release senza avvisi, `IDE0005` pulito e test superati.
+
+### Classi pubbliche sigillate
+**Perché:** le classi pubbliche non pensate per essere estese devono essere `sealed`.
+**Cosa:** **rottura** per chi eredita da una di queste classi: interceptor, service di utente corrente e fuso orario, `ClientTimeProvider`, `UnitOfWork`, transformer OpenAPI, middleware di Swagger, convertitori JSON, classi di impostazioni e opzioni, `JwtBearerValidationResult` ed enricher Serilog. Restano estensibili `Repository` e `JwtBearerService`. Nuova versione major per `Auth` 2.0, `EFCore` 3.0, `EFCore.UnitOfWork` 3.0, `Localization` 2.0, `Logging.Serilog` 2.0, `OpenApi` 2.0, `Serialization` 2.0, `Tools` 4.0 e `Validations` 2.0; il metapacchetto `TinyAppEngine` passa a 3.0 perché porta con sé queste versioni.
+**Dove:** `src/`, `CLAUDE.md`.
+**Verifica:** build Release senza avvisi e test superati; nessuna classe del repository ereditava da quelle sigillate.
+
+### Registrazione del fuso orario del client
+**Perché:** il pacchetto Localization non registrava `TimeZoneService` e `ClientTimeProvider`: ogni applicazione doveva farlo a mano.
+**Cosa:** nuovo metodo `AddClientTimeZone()`, che mantiene le registrazioni già presenti; chi registra i servizi a mano non deve cambiare nulla. Aggiunto il test che risolve `IJwtBearerService` dal contenitore.
+**Dove:** `src/AppEngine.Localization/`, `tests/AppEngine.Localization.Tests/`, `tests/AppEngine.Auth.Tests/`.
+**Verifica:** build Release senza avvisi e test superati.
+
 ### Pacchetto Caching.Redis: livello distribuito e backplane
 **Perché:** con più istanze la cache va condivisa e le invalidazioni devono propagarsi (issue #243).
 **Cosa:** nuovo pacchetto opzionale `TinyAppEngine.Caching.Redis` con `WithEngineRedis`: L2 Redis, backplane, serializzazione con `System.Text.Json`, connessione dalla sezione `Redis` validata all'avvio, canale del backplane uguale al prefisso delle chiavi.

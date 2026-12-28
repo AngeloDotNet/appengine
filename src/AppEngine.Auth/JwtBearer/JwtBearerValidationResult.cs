@@ -1,12 +1,9 @@
-﻿using System.Diagnostics.CodeAnalysis;
-using System.Security.Claims;
-
-namespace AppEngine.Auth.JwtBearer;
+﻿namespace AppEngine.Auth.JwtBearer;
 
 /// <summary>
 /// Represents the outcome of a token validation.
 /// </summary>
-public class JwtBearerValidationResult
+public sealed class JwtBearerValidationResult
 {
     /// <summary>
     /// Gets or sets a value indicating whether the token is valid.

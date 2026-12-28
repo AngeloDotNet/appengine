@@ -1,9 +1,3 @@
-using AppEngine.Tools.OpenApi.SimpleAuthentication;
-using AppEngine.Tools.Settings;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.Extensions.Configuration;
-using Microsoft.OpenApi;
-
 namespace AppEngine.Tools.Extensions;
 
 /// <summary>
@@ -18,10 +12,7 @@ public static class OpenApiAuthenticationExtensions
         /// </summary>
         /// <param name="configuration">The application configuration.</param>
         /// <param name="sectionName">The name of the configuration section that holds the authentication settings.</param>
-        public void AddSimpleAuthentication(IConfiguration configuration, string sectionName)
-        {
-            options.AddSimpleAuthentication(configuration, sectionName, [], []);
-        }
+        public void AddSimpleAuthentication(IConfiguration configuration, string sectionName) => options.AddSimpleAuthentication(configuration, sectionName, [], []);
 
         /// <summary>
         /// Adds the security definitions of the simple authentication to the OpenAPI document, with additional security requirements.
