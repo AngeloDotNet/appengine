@@ -37,4 +37,3 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
 ## Note
 
 - Il pacchetto è opzionale: `TinyAppEngine` non dipende più da Serilog. Chi usava `AppEngine.Logging.HttpContextEnricher` deve aggiungere questo pacchetto e cambiare il namespace in `AppEngine.Logging.Serilog`.
-- Il valore dello user agent non è ancora ripulito da ritorni a capo (CR/LF): la sanificazione è prevista dalla sub-issue #137.
