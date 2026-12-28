@@ -66,6 +66,7 @@ dotnet add package TinyAppEngine
 Ogni gruppo di endpoint implementa `IEndpointRouteHandlerBuilder`; la registrazione avviene con una sola chiamata.
 
 ```csharp
+using AppEngine.Interfaces;
 using AppEngine.Routing;
 
 var builder = WebApplication.CreateBuilder(args);
