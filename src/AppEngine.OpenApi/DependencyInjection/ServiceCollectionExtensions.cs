@@ -26,12 +26,13 @@ public static class ServiceCollectionExtensions
         switch (toolDocumentation)
         {
             case ApiDocumentationTool.SwaggerUI:
-                if (swaggerSettings.RequireAuthentication)
+                // La protezione vale se è richiesta nell'argomento o nelle opzioni registrate con Configure<SwaggerSettings>.
+                var registeredSettings = app.Services.GetRequiredService<IOptions<SwaggerSettings>>().Value;
+
+                if (swaggerSettings.RequireAuthentication || registeredSettings.RequireAuthentication)
                 {
-                    // Il middleware deve controllare le credenziali ricevute qui; senza, restano quelle registrate con Configure<SwaggerSettings>.
-                    var credentials = swaggerSettings.HasCredentials
-                        ? swaggerSettings
-                        : app.Services.GetRequiredService<IOptions<SwaggerSettings>>().Value;
+                    // Il middleware deve controllare le credenziali ricevute qui; senza, restano quelle registrate.
+                    var credentials = swaggerSettings.HasCredentials ? swaggerSettings : registeredSettings;
 
                     if (!credentials.HasCredentials)
                     {

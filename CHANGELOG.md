@@ -11,7 +11,7 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 **Verifica:** build Release senza avvisi e tutti i test.
 
 ### Protezione di Swagger UI
-**Perché:** la pagina restava aperta se le credenziali arrivavano solo a `MapDocumentationTool`, e si raggiungeva senza password con barre ripetute nel percorso.
+**Perché:** la pagina restava aperta se le credenziali arrivavano solo a `MapDocumentationTool` o se `RequireAuthentication` era attivo solo nelle opzioni registrate, e si raggiungeva senza password con barre ripetute nel percorso.
 **Cosa:** il middleware controlla le credenziali passate al metodo e, se mancano, quelle registrate; il controllo del percorso ignora i segmenti vuoti. **Rottura:** con `RequireAuthentication` e credenziali vuote l’applicazione non si avvia; `TinyAppEngine.OpenApi` passa a 3.0.
 **Dove:** `src/AppEngine.OpenApi`.
 **Verifica:** test nuovi, visti fallire prima della correzione; build Release senza avvisi e tutti i test.

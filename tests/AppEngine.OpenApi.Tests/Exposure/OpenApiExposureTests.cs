@@ -211,6 +211,36 @@ public class OpenApiExposureTests
         await app.StartAsync();
     }
 
+    [Theory]
+    [InlineData("s3cret", HttpStatusCode.Unauthorized)]
+    [InlineData("", null)]
+    public async Task MapDocumentationTool_AuthenticationOnlyRegistered_IsEnforced(string password, HttpStatusCode? expected)
+    {
+        // Il flag è attivo solo nelle opzioni registrate: la UI va protetta comunque; senza password l'avvio si blocca.
+        async Task<HttpStatusCode> GetPageAsync()
+        {
+            await using var app = BuildApp("Development", "Development", mapSwaggerUi: true, registeredSettings: settings =>
+            {
+                settings.RequireAuthentication = true;
+                settings.UserName = "admin";
+                settings.Password = password;
+            });
+            await app.StartAsync();
+
+            using var client = app.GetTestClient();
+            return (await client.GetAsync("/index.html")).StatusCode;
+        }
+
+        if (expected is null)
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(GetPageAsync);
+        }
+        else
+        {
+            Assert.Equal(expected, await GetPageAsync());
+        }
+    }
+
     private static SwaggerSettings ProtectedSettings() => new() { RequireAuthentication = true, UserName = "admin", Password = "s3cret" };
 
     [Fact]
