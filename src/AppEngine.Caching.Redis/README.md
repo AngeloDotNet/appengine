@@ -1,0 +1,63 @@
+# TinyAppEngine.Caching.Redis
+
+Aggiunge Redis a [TinyAppEngine.Caching](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Caching/README.md): livello distribuito (L2), backplane tra le istanze e serializzazione con `System.Text.Json`.
+
+```bash
+dotnet add package TinyAppEngine.Caching.Redis
+```
+
+Serve quando più istanze o container devono condividere la cache. Con una sola istanza basta `TinyAppEngine.Caching`.
+
+## Utilizzo
+
+```csharp
+using AppEngine.Caching;
+using AppEngine.Caching.Redis;
+
+builder.Services.AddEngineCaching(builder.Configuration).WithEngineRedis(builder.Configuration);
+
+// Vale anche per una cache con nome
+builder.Services.AddEngineCaching("products", builder.Configuration).WithEngineRedis(builder.Configuration);
+```
+
+La connessione si può impostare o completare da codice con `WithEngineRedis(builder.Configuration, options => ...)` o `WithEngineRedis(options => ...)`.
+
+## Configurazione
+
+```json
+{
+  "Redis": {
+    "Host": "redis",
+    "Port": 6379,
+    "Password": "CHANGE-ME-placeholder",
+    "UseTls": false
+  }
+}
+```
+
+| Chiave | Predefinito | Significato |
+| --- | --- | --- |
+| `Host` | nessuno, **obbligatorio** | Nome o indirizzo del server |
+| `Port` | `6379` | Porta |
+| `Password` | nessuna, **obbligatoria** | Password del server |
+| `UseTls` | `false` | Cifra la connessione: obbligatorio se il traffico esce dalla rete interna |
+
+- La password non va in un file versionato: passala con la variabile d'ambiente `Redis__Password` o da un archivio di segreti.
+- L'applicazione non parte se manca un valore, se è fuori dai limiti o se la sezione ha una chiave sconosciuta. I messaggi di validazione non riportano i valori.
+- Tutte le cache usano la stessa istanza di Redis.
+- Sono supportati un server singolo e la sola password: niente utenti ACL, Sentinel o Cluster.
+
+Con il pacchetto, la cache accetta nella sezione `Caching` (o `Caching:<nome>`) le opzioni del livello distribuito, del backplane e dell'auto-recovery, per esempio `DefaultEntryOptions:DistributedCacheDuration`. `EnableAutoClone` funziona, perché il serializzatore è registrato.
+
+## Più applicazioni sullo stesso Redis
+
+`CacheKeyPrefix` separa sia le chiavi sia le notifiche: ogni applicazione deve avere il suo. Il canale del backplane è il prefisso, salvo che si imposti `BackplaneChannelPrefix`. Le istanze di una stessa applicazione devono avere lo stesso prefisso.
+
+Il prefisso separa i dati, non li protegge: chi ha la password di Redis legge le voci di tutte le applicazioni.
+
+## Limiti
+
+- L'invalidazione tra istanze non è immediata: la notifica arriva poco dopo la scrittura.
+- I valori devono essere serializzabili con `System.Text.Json`.
+- Redis va usato solo come cache: ciò che contiene deve essere ricostruibile dalla fonte dei dati.
+- Le voci in Redis non sono cifrate: metti dati sensibili solo se necessario, e tieni il server sulla rete interna.
