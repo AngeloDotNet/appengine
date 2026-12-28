@@ -13,6 +13,7 @@ public static class ServiceCollectionExtensions
     /// <param name="swaggerSettings">Configuration settings for Swagger UI.</param>
     /// <param name="scalarSettings">Configuration settings for Scalar.</param>
     /// <param name="app">The web application to configure.</param>
+    /// <exception cref="InvalidOperationException">The exposure setting has an unknown value, or Swagger UI requires authentication without user name and password.</exception>
     public static void MapDocumentationTool(AppSettings appSettings, ApiDocumentationTool toolDocumentation, SwaggerSettings swaggerSettings,
         ScalarSettings scalarSettings, WebApplication app)
     {
@@ -28,14 +29,16 @@ public static class ServiceCollectionExtensions
                 if (swaggerSettings.RequireAuthentication)
                 {
                     // Il middleware deve controllare le credenziali ricevute qui; senza, restano quelle registrate con Configure<SwaggerSettings>.
-                    if (!string.IsNullOrWhiteSpace(swaggerSettings.UserName) && !string.IsNullOrWhiteSpace(swaggerSettings.Password))
+                    var credentials = swaggerSettings.HasCredentials
+                        ? swaggerSettings
+                        : app.Services.GetRequiredService<IOptions<SwaggerSettings>>().Value;
+
+                    if (!credentials.HasCredentials)
                     {
-                        app.UseMiddleware<SwaggerBasicAuthenticationMiddleware>(Microsoft.Extensions.Options.Options.Create(swaggerSettings));
+                        throw new InvalidOperationException(SwaggerBasicAuthenticationMiddleware.MissingCredentialsMessage);
                     }
-                    else
-                    {
-                        app.UseMiddleware<SwaggerBasicAuthenticationMiddleware>();
-                    }
+
+                    app.UseMiddleware<SwaggerBasicAuthenticationMiddleware>(Microsoft.Extensions.Options.Options.Create(credentials));
                 }
 
                 app.MapToolSwaggerUI(appSettings, swaggerSettings, true);

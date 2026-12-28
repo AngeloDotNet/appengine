@@ -197,4 +197,14 @@ public class SwaggerBasicAuthenticationMiddlewareTests
         Assert.False(nextCalled());
         Assert.Equal(StatusCodes.Status401Unauthorized, context.Response.StatusCode);
     }
+
+    [Theory]
+    [InlineData(null, "secret")]
+    [InlineData("admin", "  ")]
+    public void Settings_RequireAuthenticationWithoutCompleteCredentials_Throws(string? userName, string? password)
+    {
+        var settings = Microsoft.Extensions.Options.Options.Create(new SwaggerSettings { RequireAuthentication = true, UserName = userName, Password = password });
+
+        Assert.Throws<InvalidOperationException>(() => new SwaggerBasicAuthenticationMiddleware(_ => Task.CompletedTask, settings));
+    }
 }

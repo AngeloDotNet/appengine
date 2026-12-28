@@ -187,6 +187,30 @@ public class OpenApiExposureTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("admin", "")]
+    [InlineData("   ", "s3cret")]
+    public async Task MapDocumentationTool_AuthenticationWithoutCredentials_ThrowsAtStartup(string? userName, string? password)
+    {
+        var settings = new SwaggerSettings { RequireAuthentication = true, UserName = userName, Password = password };
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        {
+            await using var app = BuildApp("Development", "Development", mapSwaggerUi: true, swaggerSettings: settings);
+            await app.StartAsync();
+        });
+    }
+
+    [Fact]
+    public async Task MapDocumentationTool_UiNotExposed_DoesNotRequireCredentials()
+    {
+        var app = BuildApp("Production", "Development", mapSwaggerUi: true, swaggerSettings: new SwaggerSettings { RequireAuthentication = true });
+        await using var _ = app;
+
+        await app.StartAsync();
+    }
+
     private static SwaggerSettings ProtectedSettings() => new() { RequireAuthentication = true, UserName = "admin", Password = "s3cret" };
 
     [Fact]

@@ -5,7 +5,9 @@ namespace AppEngine.OpenApi.Middleware;
 /// </summary>
 public sealed class SwaggerBasicAuthenticationMiddleware(RequestDelegate next, IOptions<SwaggerSettings> settingsOptions)
 {
-    private readonly SwaggerSettings settings = settingsOptions.Value;
+    internal const string MissingCredentialsMessage = "SwaggerSettings.RequireAuthentication is enabled but UserName or Password is empty.";
+
+    private readonly SwaggerSettings settings = Validate(settingsOptions.Value);
 
     /// <summary>
     /// Challenges the request for credentials when it targets Swagger and a user name and password are configured; otherwise invokes the next middleware.
@@ -34,6 +36,11 @@ public sealed class SwaggerBasicAuthenticationMiddleware(RequestDelegate next, I
         context.Response.Headers.WWWAuthenticate = new StringValues("Basic");
         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
     }
+
+    // Con l'autenticazione richiesta e senza credenziali la UI resterebbe aperta: meglio non avviare l'applicazione.
+    private static SwaggerSettings Validate(SwaggerSettings value) => value.RequireAuthentication && !value.HasCredentials
+        ? throw new InvalidOperationException(MissingCredentialsMessage)
+        : value;
 
     /// <summary>
     /// Tells whether the path targets Swagger. Empty segments are ignored, as routing does, so repeated slashes cannot bypass the check.
