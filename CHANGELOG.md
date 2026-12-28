@@ -29,6 +29,19 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 **Dove:** `icon.png` di `AppEngine.Logging.Serilog`, `AppEngine.EFCore.Repositories` e `AppEngine.EFCore.UnitOfWork`.
 **Verifica:** hash delle 15 icone tutti diversi; `dotnet pack` dei tre pacchetti con l'icona nuova.
 
+### Workflow di pubblicazione di Caching.Redis
+**Perché:** era l'unico pacchetto senza workflow e non si poteva pubblicare sul feed (#249).
+**Cosa:** nuovo workflow, uguale a quello di `Caching`.
+**Dove:** `.github/workflows/publish_caching_redis.yml`.
+**Verifica:** restore in modalità bloccata, build Release, test e `dotnet pack` eseguiti in locale; il workflow parte solo su `main`.
+**Note:** il pacchetto non è ancora stato provato su un server Redis vero (#254).
+
+### Formattazione pulita
+**Perché:** `dotnet format` segnalava errori e non si poteva usare come verifica (#255).
+**Cosa:** una riga vuota dopo un blocco e le istruzioni delle lambda su righe separate; il comportamento non cambia.
+**Dove:** `ProblemDetailsExtensions.cs`, `JwtBearerServiceTests.cs`, `SwaggerBasicAuthenticationMiddlewareTests.cs`.
+**Verifica:** `dotnet format AppEngine.slnx --verify-no-changes --severity warn` senza segnalazioni, build Release e test superati.
+
 ### Rimossa la nota superata sullo User-Agent
 **Perché:** il README di `Logging.Serilog` diceva ancora che CR/LF non erano rimossi (#242).
 **Cosa:** nota eliminata.
