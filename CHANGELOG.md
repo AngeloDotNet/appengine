@@ -4,6 +4,15 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-28
 
+### Rilascio 4.0.0
+**Aggiunto:** pacchetti opzionali `TinyAppEngine.Caching` (FusionCache in memoria, cache con nome, chiavi per tenant e utente, attivazione di `HybridCache`) e `TinyAppEngine.Caching.Redis` (livello distribuito e backplane), con i rispettivi workflow di pubblicazione; `AddClientTimeZone()` in `Localization`.
+
+**Modificato:** **Rottura:** cartelle e namespace riordinati e classi pubbliche non pensate per essere estese ora `sealed`; gli spostamenti sono nella [guida di migrazione](docs/migrazione-v2.md). Versioni dei pacchetti: `TinyAppEngine` 3.0, `Auth` 2.0, `EFCore` 3.0, `EFCore.UnitOfWork` 3.0, `Localization` 2.0, `Logging.Serilog` 2.0, `OpenApi` 2.0, `Serialization` 2.0, `Tools` 4.0, `Validations` 2.0, `Caching` 1.0 e `Caching.Redis` 1.0; `EFCore.Repositories` resta 2.0, `Errors` e `Results` restano 1.0. Icone, banner e README completati.
+
+**Corretto:** **Rottura:** rimossi `Chunk` e `DistinctBy` di `TinyAppEngine`, che rendevano ambigue le chiamate con LINQ; l'esempio di `HybridCache` ora compila; `dotnet format` non segnala più errori.
+
+**Note:** `TinyAppEngine.Caching.Redis` non è ancora stato provato su un server Redis vero (#254).
+
 ### Guida di migrazione aggiornata
 **Perché:** la tabella dei namespace era precedente al riordino delle cartelle (#260).
 **Cosa:** namespace e versioni attuali; per chi usa la 2.x, gli spostamenti e le classi diventate `sealed`.
