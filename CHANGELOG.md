@@ -4,6 +4,31 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-28
 
+### Guida di migrazione aggiornata
+**Perché:** la tabella dei namespace era precedente al riordino delle cartelle (#260).
+**Cosa:** namespace e versioni attuali; per chi usa la 2.x, gli spostamenti e le classi diventate `sealed`.
+**Dove:** `docs/migrazione-v2.md`.
+**Verifica:** namespace confrontati con il codice v1 (`32d26ff`) e con quello attuale.
+
+### README dei pacchetti completati
+**Perché:** l'esempio di `HybridCache` non compilava senza `using ZiggyCreatures.Caching.Fusion;` e alcuni README non avevano installazione dal feed, compatibilità, sicurezza o licenza.
+**Cosa:** riga aggiunta e sezioni mancanti completate.
+**Dove:** `README.md`, README di `Auth`, `Caching`, `Caching.Redis`, `Logging.Serilog`, `Localization`.
+**Verifica:** esempi C# di tutti i README compilati contro i progetti del repository.
+
+### Banner per ogni pacchetto
+**Perché:** cinque README non avevano il banner, quello di `EFCore` scriveva male "Entità" e quello principale mostrava 10 pacchetti su 15.
+**Cosa:** banner nuovi per `Caching`, `Caching.Redis`, `EFCore.Repositories`, `EFCore.UnitOfWork` e `Logging.Serilog`; corretto quello di `EFCore`; quello principale con tutte le icone; badge nei README che non li avevano.
+**Dove:** `docs/images/`, README dei cinque pacchetti.
+**Verifica:** controllo visivo di ogni immagine.
+**Note:** i README puntano a `main`: i banner nuovi si vedono dopo il merge di `develop` in `main`.
+
+### Icone distinte per ogni pacchetto
+**Perché:** `Logging.Serilog` aveva la stessa icona di `Tools`, `EFCore.Repositories` e `EFCore.UnitOfWork` la stessa di `EFCore`.
+**Cosa:** tre icone nuove, nello stile delle altre.
+**Dove:** `icon.png` di `AppEngine.Logging.Serilog`, `AppEngine.EFCore.Repositories` e `AppEngine.EFCore.UnitOfWork`.
+**Verifica:** hash delle 15 icone tutti diversi; `dotnet pack` dei tre pacchetti con l'icona nuova.
+
 ### Workflow di pubblicazione di Caching.Redis
 **Perché:** era l'unico pacchetto senza workflow e non si poteva pubblicare sul feed (#249).
 **Cosa:** nuovo workflow, uguale a quello di `Caching`.

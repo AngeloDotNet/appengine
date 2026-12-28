@@ -1,14 +1,14 @@
 # Migrazione da AppEngine v1 a v2
 
-La v2 divide le librerie in pacchetti più piccoli e introduce rotture volute. I pacchetti 1.x già pubblicati restano disponibili sul feed. Questa guida elenca i cambi di pacchetto, di namespace e di comportamento; il dettaglio di ogni modifica è nel [CHANGELOG](../CHANGELOG.md).
+La v2 divide le librerie in pacchetti più piccoli e introduce rotture volute. I pacchetti 1.x già pubblicati restano disponibili sul feed. Questa guida elenca i cambi di pacchetto, di namespace e di comportamento; il dettaglio di ogni modifica è nel [CHANGELOG](../CHANGELOG.md). Namespace e versioni sono quelli attuali (`TinyAppEngine` 3.0).
 
 ## Pacchetti
 
 | v1 | v2 |
 |---|---|
-| `TinyAppEngine` | `TinyAppEngine` 2.0, ora metapacchetto: porta `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Serialization`, `Tools` e `Validations` |
-| `TinyAppEngine.EFCore` | `TinyAppEngine.EFCore` 2.0; repository e unit of work in `TinyAppEngine.EFCore.Repositories` e `TinyAppEngine.EFCore.UnitOfWork` (opzionali) |
-| `TinyAppEngine.Tools` | `TinyAppEngine.Tools` 3.0 (solo schemi di sicurezza OpenAPI), più `Auth`, `OpenApi`, `Results`, `Errors`, `Serialization` e `Localization` |
+| `TinyAppEngine` | `TinyAppEngine` 3.0, ora metapacchetto: porta `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Serialization`, `Tools` e `Validations` |
+| `TinyAppEngine.EFCore` | `TinyAppEngine.EFCore` 3.0; repository e unit of work in `TinyAppEngine.EFCore.Repositories` e `TinyAppEngine.EFCore.UnitOfWork` (opzionali) |
+| `TinyAppEngine.Tools` | `TinyAppEngine.Tools` 4.0 (solo schemi di sicurezza OpenAPI), più `Auth`, `OpenApi`, `Results`, `Errors`, `Serialization` e `Localization` |
 | `TinyAppEngine.Validations` | `TinyAppEngine.Validations` |
 | (nel core) `HttpContextEnricher` | `TinyAppEngine.Logging.Serilog` (opzionale) |
 
@@ -22,12 +22,12 @@ La v2 divide le librerie in pacchetti più piccoli e introduce rotture volute. I
 | `AppEngine.EFCore.UoW.Interfaces` | `AppEngine.EFCore.UnitOfWork.Interfaces` | `EFCore.UnitOfWork` |
 | `AppEngine.EFCore.Common.PagedResult<T>` | rimosso: `PaginatedList<T>` di `OperationResultTools` | `EFCore` |
 | `AppEngine.EFCore.Endpoints.Validations` | `AppEngine.Validations.FluentValidation` | `Validations` |
-| `AppEngine.Tools.SimpleAuthentication` (JWT, claim, impostazioni) | `AppEngine.Auth`, `AppEngine.Auth.Abstractions`, `AppEngine.Auth.JwtBearer` | `Auth` |
+| `AppEngine.Tools.SimpleAuthentication` (JWT, claim, impostazioni) | `AppEngine.Auth`, `.Auth.Abstractions`, `.Auth.Interfaces`, `.Auth.JwtBearer`, `.Auth.Options` | `Auth` |
 | `AppEngine.Tools.Enums` | `AppEngine.OpenApi.Enums` | `OpenApi` |
 | `AppEngine.Tools.Middleware` | `AppEngine.OpenApi.Middleware` | `OpenApi` |
 | `AppEngine.Tools.OpenApi`, `.OpenApi.Options` | `AppEngine.OpenApi`, `AppEngine.OpenApi.Options` | `OpenApi` |
-| `AppEngine.Tools.Settings` (`ApiDocs`, `OpenApi`, `Scalar`, `Swagger`, `AppSettings`) | `AppEngine.OpenApi.Settings` | `OpenApi` |
-| `AppEngine.Tools.Settings.KeyCloakSettings` | invariato | `Tools` |
+| `AppEngine.Tools.Settings` (`ApiDocs`, `OpenApi`, `Scalar`, `Swagger`, `AppSettings`) | `AppEngine.OpenApi.Options` | `OpenApi` |
+| `AppEngine.Tools.Settings.KeyCloakSettings` | `AppEngine.Tools.Options` | `Tools` |
 | `AppEngine.Tools.Versioning.Transformers` | `AppEngine.OpenApi.Versioning.Transformers` | `OpenApi` |
 | `AppEngine.Tools.Extensions` (`OpenApiExtensions`, `OpenApiSchemaHelper`) | `AppEngine.OpenApi.Extensions` | `OpenApi` |
 | `AppEngine.Tools.Extensions.StringExtensions` | rimosso: `AppEngine.Extensions` | `TinyAppEngine` |
@@ -36,6 +36,11 @@ La v2 divide le librerie in pacchetti più piccoli e introduce rotture volute. I
 | `AppEngine.Tools.TimeZoneService` e `.Interfaces` | `AppEngine.Localization` e `.Interfaces` | `Localization` |
 | `AppEngine.Tools.Serialization` | `AppEngine.Serialization` | `Serialization` |
 | `AppEngine.Tools.OperationResults` e `.AspNetCore.Http` | `OperationResults` (pacchetto `OperationResultTools`) con `AppEngine.Results` | `Results` |
+| `AppEngine.EFCore.Entities.Interfaces` e `AppEngine.EFCore.Services.Interfaces` | `AppEngine.EFCore.Interfaces` | `EFCore` |
+| `AppEngine.Routing` (solo `IEndpointRouteHandlerBuilder`) | `AppEngine.Interfaces` | `TinyAppEngine` |
+| `AppEngine.Validations.Validation` (solo `ValidationOptions`) | `AppEngine.Validations.Options` | `Validations` |
+| `AppEngine.Versioning.Options` (`ApiPoliciesSettings`) | `AppEngine.OpenApi.Options` | `OpenApi` |
+| `AppEngine.Tools.DependencyInjection` (OpenAPI, Scalar, Swagger UI, versionamento) | `AppEngine.OpenApi.DependencyInjection`; in `Tools` resta `AddVersioningApi` con `KeyCloakSettings` | `OpenApi`, `Tools` |
 
 ## Modifiche al codice
 
@@ -71,3 +76,22 @@ Questi non sempre producono un errore di compilazione: vanno controllati.
 ## Da TinyAppEngine 2.x a 3.0
 
 `CollectionExtensions.Chunk` e `CollectionExtensions.DistinctBy` sono rimossi: usare i metodi omonimi di LINQ (`using System.Linq;`, già attivo con gli using impliciti). Le chiamate sull'istanza, come `items.Chunk(10)`, non cambiano; quelle statiche (`CollectionExtensions.Chunk(items, 10)`) diventano `items.Chunk(10)`.
+
+La versione 3.0 riordina anche cartelle e namespace. Chi usa una versione 2.x aggiorna gli `using`:
+
+| Prima | Dopo |
+|---|---|
+| `AppEngine.Auth.JwtBearer.Interfaces` | `AppEngine.Auth.Interfaces` |
+| `AppEngine.Auth.JwtBearer.Settings` | `AppEngine.Auth.Options` |
+| `AppEngine.EFCore.Entities.Interfaces` e `AppEngine.EFCore.Services.Interfaces` | `AppEngine.EFCore.Interfaces` |
+| `AppEngine.OpenApi.Settings` (classi di impostazioni) | `AppEngine.OpenApi.Options` |
+| `AppEngine.Versioning.Options` (`ApiPoliciesSettings`) | `AppEngine.OpenApi.Options` |
+| `AppEngine.Tools.Settings` | `AppEngine.Tools.Options` |
+| `AppEngine.Validations.Validation` (solo `ValidationOptions`) | `AppEngine.Validations.Options` |
+| `AppEngine.Routing` (solo `IEndpointRouteHandlerBuilder`) | `AppEngine.Interfaces` |
+
+`OpenApiExposureResolver` resta in `AppEngine.OpenApi.Settings`.
+
+Inoltre le classi pubbliche non pensate per essere estese sono `sealed`: chi ne eredita deve usare la composizione. Sono interceptor, servizi dell'utente corrente e del fuso orario, `ClientTimeProvider`, `UnitOfWork`, transformer OpenAPI, middleware di Swagger, convertitori JSON, classi di impostazioni e opzioni, `JwtBearerValidationResult` ed enricher Serilog. Restano estensibili `Repository` e `JwtBearerService`.
+
+Versioni dei pacchetti interessati: `Auth` 2.0, `EFCore` 3.0, `EFCore.UnitOfWork` 3.0, `Localization` 2.0, `Logging.Serilog` 2.0, `OpenApi` 2.0, `Serialization` 2.0, `Tools` 4.0 e `Validations` 2.0.

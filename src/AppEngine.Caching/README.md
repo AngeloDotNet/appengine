@@ -1,8 +1,14 @@
+![AppEngine.Caching](https://raw.githubusercontent.com/AngeloDotNet/appengine/main/docs/images/banner-caching.png)
+
 # TinyAppEngine.Caching
+
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
 
 Cache in memoria (L1) opzionale basata su [FusionCache](https://github.com/ZiggyCreatures/FusionCache).
 
 Non fa parte del metapacchetto `TinyAppEngine`: si installa da solo.
+
+Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è nel [README principale](https://github.com/AngeloDotNet/appengine#installazione).
 
 ```bash
 dotnet add package TinyAppEngine.Caching
@@ -159,6 +165,8 @@ La cache predefinita non è necessaria per usare quelle con nome. Il nome non pu
 Per il codice che usa l'astrazione `HybridCache` di Microsoft, FusionCache offre un adattatore, da attivare sul builder:
 
 ```csharp
+using ZiggyCreatures.Caching.Fusion;
+
 builder.Services.AddEngineCaching(builder.Configuration).AsHybridCache();
 
 // Per una cache con nome: servizio keyed con il nome della cache
@@ -202,3 +210,13 @@ La cache è solo in memoria (L1), per singolo processo. Con più container o ist
 - il riavvio svuota la cache.
 
 Se serve coerenza tra istanze usa durate brevi, oppure aggiungi L2 e backplane con `TinyAppEngine.Caching.Redis`. In cache va solo ciò che si può ricostruire dalla fonte dei dati, e i dati sensibili solo se necessario.
+
+## Compatibilità
+
+- **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
+- **Dipendenze:** `ZiggyCreatures.FusionCache` 2.10.0, fissata in `Directory.Packages.props`.
+- **Pacchetti AppEngine:** nessuno. Lo usa `TinyAppEngine.Caching.Redis`.
+
+## Licenza
+
+Distribuito con licenza MIT: vedi [LICENSE](https://github.com/AngeloDotNet/appengine/blob/main/LICENSE).
