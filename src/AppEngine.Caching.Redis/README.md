@@ -6,6 +6,8 @@
 
 Aggiunge Redis a [TinyAppEngine.Caching](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Caching/README.md): livello distribuito (L2), backplane tra le istanze e serializzazione con `System.Text.Json`.
 
+Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è nel [README principale](https://github.com/AngeloDotNet/appengine#installazione).
+
 ```bash
 dotnet add package TinyAppEngine.Caching.Redis
 ```
@@ -65,3 +67,13 @@ Il prefisso separa i dati, non li protegge: chi ha la password di Redis legge le
 - I valori devono essere serializzabili con `System.Text.Json`.
 - Redis va usato solo come cache: ciò che contiene deve essere ricostruibile dalla fonte dei dati.
 - Le voci in Redis non sono cifrate: metti dati sensibili solo se necessario, e tieni il server sulla rete interna.
+
+## Compatibilità
+
+- **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
+- **Dipendenze:** `Microsoft.Extensions.Caching.StackExchangeRedis` 10.0.16; `ZiggyCreatures.FusionCache.Backplane.StackExchangeRedis` e `ZiggyCreatures.FusionCache.Serialization.SystemTextJson` 2.10.0, fissate in `Directory.Packages.props`.
+- **Pacchetti AppEngine:** `TinyAppEngine.Caching`.
+
+## Licenza
+
+Distribuito con licenza MIT: vedi [LICENSE](https://github.com/AngeloDotNet/appengine/blob/main/LICENSE).

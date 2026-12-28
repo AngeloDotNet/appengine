@@ -4,6 +4,12 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-28
 
+### README dei pacchetti completati
+**Perché:** l'esempio di `HybridCache` non compilava senza `using ZiggyCreatures.Caching.Fusion;` e alcuni README non avevano installazione dal feed, compatibilità, sicurezza o licenza.
+**Cosa:** riga aggiunta e sezioni mancanti completate.
+**Dove:** `README.md`, README di `Auth`, `Caching`, `Caching.Redis`, `Logging.Serilog`, `Localization`.
+**Verifica:** esempi C# di tutti i README compilati contro i progetti del repository.
+
 ### Banner per ogni pacchetto
 **Perché:** cinque README non avevano il banner, quello di `EFCore` scriveva male "Entità" e quello principale mostrava 10 pacchetti su 15.
 **Cosa:** banner nuovi per `Caching`, `Caching.Redis`, `EFCore.Repositories`, `EFCore.UnitOfWork` e `Logging.Serilog`; corretto quello di `EFCore`; quello principale con tutte le icone; badge nei README che non li avevano.

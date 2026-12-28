@@ -11,7 +11,6 @@ Localizzazione delle richieste e fuso orario del client per ASP.NET Core. Fa par
 - `AddRequestLocalization(...)`: culture supportate; la prima è quella predefinita.
 - `TimeZoneService`: fuso orario IANA o Windows dall'intestazione `x-time-zone`, risolto una volta per richiesta. Gli scostamenti come `+01:00` e i valori non validi non danno errore: il fuso orario resta UTC.
 - `ClientTimeProvider`: `TimeProvider` con il fuso orario del client (UTC se manca) e un orologio sostituibile nei test.
-
 - `AddClientTimeZone()`: registra `ITimeZoneService`, `ClientTimeProvider` e l'accesso al contesto HTTP. Le registrazioni già presenti restano.
 
 ## Installazione
