@@ -4,6 +4,12 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-28
 
+### Versioni di Tools e del metapacchetto
+**Perché:** dipendono da `Auth` e `OpenApi` 3.0 e senza nuova versione non avrebbero ricevuto le correzioni, o le avrebbero ricevute in una patch.
+**Cosa:** **Rottura:** `TinyAppEngine.Tools` passa a 5.0 e `TinyAppEngine` a 4.0.
+**Dove:** `src/AppEngine.Tools`, `src/AppEngine`, `docs/migrazione-v2.md`.
+**Verifica:** build Release senza avvisi e tutti i test.
+
 ### Protezione di Swagger UI
 **Perché:** la pagina restava aperta se le credenziali arrivavano solo a `MapDocumentationTool`, e si raggiungeva senza password con barre ripetute nel percorso.
 **Cosa:** il middleware controlla le credenziali passate al metodo e, se mancano, quelle registrate; il controllo del percorso ignora i segmenti vuoti. **Rottura:** con `RequireAuthentication` e credenziali vuote l’applicazione non si avvia; `TinyAppEngine.OpenApi` passa a 3.0.

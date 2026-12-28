@@ -105,3 +105,7 @@ I token già emessi senza scadenza restano validi: per invalidarli va sostituita
 ## Da TinyAppEngine.OpenApi 2.x a 3.0
 
 Con `SwaggerSettings.RequireAuthentication` attivo, `UserName` e `Password` sono obbligatori: se mancano, `MapDocumentationTool` e `SwaggerBasicAuthenticationMiddleware` lanciano `InvalidOperationException` e l’applicazione non si avvia. Prima Swagger UI restava accessibile a tutti. Aggiungere le credenziali (la password in `SwaggerSettings__Password`) o disattivare `RequireAuthentication`.
+
+## Da TinyAppEngine.Tools 4.x a 5.0 e da TinyAppEngine 3.x a 4.0
+
+I due pacchetti dipendono da `Auth` 3.0 e `OpenApi` 3.0 e ne ereditano le rotture descritte sopra: `ExpirationTime` obbligatorio e, con `RequireAuthentication`, credenziali di Swagger UI obbligatorie. `MapDocumentationTool` usa le credenziali ricevute come argomento, se complete, anche quando quelle registrate con `Configure<SwaggerSettings>` o `PostConfigure` sono diverse; solo se mancano usa quelle registrate.
