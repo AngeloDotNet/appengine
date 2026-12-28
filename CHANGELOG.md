@@ -4,6 +4,12 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-28
 
+### Action fissate al commit
+**Perché:** tre action usavano un tag, che può essere spostato su codice diverso.
+**Cosa:** fissate al commit SHA, con la versione in commento; Dependabot continua ad aggiornarle.
+**Dove:** `.github/workflows/linter.yml`, `.github/workflows/clean_workflow_run.yml`.
+**Verifica:** SHA letti dai repository originali; i workflow non sono ancora stati eseguiti.
+
 ### A capo nel nome utente dei log
 **Perché:** `UserName` arriva dai claim della richiesta e, se conteneva un a capo, poteva aggiungere righe ai log testuali.
 **Cosa:** CR e LF sostituiti con `\r` e `\n`, come già per lo `User-Agent`.
