@@ -39,6 +39,7 @@ public static class ProblemDetailsExtensions
             {
                 context.ProblemDetails.Detail ??= context.Exception?.Message;
             }
+
             context.ProblemDetails.Instance ??= $"{context.HttpContext.Request.Method} {context.HttpContext.Request.Path}";
 
             var activity = context.HttpContext.Features.Get<IHttpActivityFeature>()?.Activity;
