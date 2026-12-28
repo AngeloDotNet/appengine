@@ -4,6 +4,12 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-28
 
+### Formattazione pulita
+**Perché:** `dotnet format` segnalava errori e non si poteva usare come verifica (#255).
+**Cosa:** una riga vuota dopo un blocco e le istruzioni delle lambda su righe separate; il comportamento non cambia.
+**Dove:** `ProblemDetailsExtensions.cs`, `JwtBearerServiceTests.cs`, `SwaggerBasicAuthenticationMiddlewareTests.cs`.
+**Verifica:** `dotnet format AppEngine.slnx --verify-no-changes --severity warn` senza segnalazioni, build Release e test superati.
+
 ### Rimossa la nota superata sullo User-Agent
 **Perché:** il README di `Logging.Serilog` diceva ancora che CR/LF non erano rimossi (#242).
 **Cosa:** nota eliminata.

@@ -13,7 +13,11 @@ public class SwaggerBasicAuthenticationMiddlewareTests
     {
         var nextCalled = false;
         var middleware = new SwaggerBasicAuthenticationMiddleware(
-            _ => { nextCalled = true; return Task.CompletedTask; },
+            _ =>
+            {
+                nextCalled = true;
+                return Task.CompletedTask;
+            },
             Microsoft.Extensions.Options.Options.Create(new SwaggerSettings { UserName = userName, Password = password }));
         return (middleware, () => nextCalled);
     }
