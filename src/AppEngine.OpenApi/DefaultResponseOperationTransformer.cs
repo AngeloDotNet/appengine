@@ -1,14 +1,9 @@
-﻿using System.Net.Mime;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.OpenApi;
-
-namespace AppEngine.OpenApi;
+﻿namespace AppEngine.OpenApi;
 
 /// <summary>
 /// OpenAPI operation transformer that adds a default error response, described by the problem details schema.
 /// </summary>
-public class DefaultResponseOperationTransformer : IOpenApiOperationTransformer
+public sealed class DefaultResponseOperationTransformer : IOpenApiOperationTransformer
 {
     /// <summary>
     /// Gets or sets the key of the default response.

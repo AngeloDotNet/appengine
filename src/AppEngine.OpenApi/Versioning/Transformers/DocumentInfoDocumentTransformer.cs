@@ -1,17 +1,9 @@
-﻿using System.Text;
-using AppEngine.OpenApi.Settings;
-using Asp.Versioning.ApiExplorer;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Primitives;
-using Microsoft.OpenApi;
-
-namespace AppEngine.OpenApi.Versioning.Transformers;
+﻿namespace AppEngine.OpenApi.Versioning.Transformers;
 
 /// <summary>
-/// OpenAPI document transformer that fills the document information from the <see cref="Settings.ApiDocsSettings"/> and the API version.
+/// OpenAPI document transformer that fills the document information from the <see cref="ApiDocsSettings"/> and the API version.
 /// </summary>
-public class DocumentInfoDocumentTransformer(IApiVersionDescriptionProvider apiVersionDescriptionProvider, IOptionsMonitor<ApiDocsSettings> options) : IOpenApiDocumentTransformer
+public sealed class DocumentInfoDocumentTransformer(IApiVersionDescriptionProvider apiVersionDescriptionProvider, IOptionsMonitor<ApiDocsSettings> options) : IOpenApiDocumentTransformer
 {
     /// <inheritdoc />
     public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)

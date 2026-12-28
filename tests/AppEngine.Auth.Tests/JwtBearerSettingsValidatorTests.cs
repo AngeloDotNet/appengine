@@ -1,9 +1,3 @@
-using AppEngine.Auth.JwtBearer.Settings;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
-
 namespace AppEngine.Auth.Tests;
 
 public class JwtBearerSettingsValidatorTests

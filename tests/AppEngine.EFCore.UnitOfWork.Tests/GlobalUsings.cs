@@ -1,0 +1,9 @@
+global using AppEngine.EFCore.Entities;
+global using AppEngine.EFCore.Interceptors;
+global using AppEngine.EFCore.Interfaces;
+global using AppEngine.EFCore.Tests.TestSupport;
+global using AppEngine.EFCore.UnitOfWork.DependencyInjection;
+global using AppEngine.EFCore.UnitOfWork.Interfaces;
+global using Microsoft.Data.Sqlite;
+global using Microsoft.EntityFrameworkCore;
+global using Microsoft.Extensions.DependencyInjection;

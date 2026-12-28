@@ -1,16 +1,4 @@
-﻿using AppEngine.EFCore.Entities.Interfaces;
-using AppEngine.EFCore.Options;
-using AppEngine.Validations.DependencyInjection;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using OperationResults;
-
-namespace AppEngine.EFCore.Endpoints;
+﻿namespace AppEngine.EFCore.Endpoints;
 
 /// <summary>
 /// Provides helper methods for mapping conventional CRUD endpoints for an entity type.

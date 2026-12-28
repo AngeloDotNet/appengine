@@ -1,7 +1,4 @@
-﻿using Microsoft.AspNetCore.OpenApi;
-using Microsoft.OpenApi;
-
-namespace AppEngine.OpenApi;
+﻿namespace AppEngine.OpenApi;
 
 internal sealed class RemoveServerListDocumentTransformer : IOpenApiDocumentTransformer
 {

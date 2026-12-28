@@ -1,7 +1,4 @@
-﻿using System.Text.Json.Nodes;
-using Microsoft.OpenApi;
-
-namespace AppEngine.OpenApi.Extensions;
+﻿namespace AppEngine.OpenApi.Extensions;
 
 /// <summary>
 /// Provides helpers to build OpenAPI schemas.

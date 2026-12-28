@@ -1,0 +1,14 @@
+global using System.Collections.Concurrent;
+global using System.ComponentModel.DataAnnotations;
+global using System.Diagnostics.CodeAnalysis;
+global using System.Globalization;
+global using System.Linq.Expressions;
+global using System.Reflection;
+global using System.Resources;
+global using AppEngine.Enums;
+global using AppEngine.Interfaces;
+global using Microsoft.AspNetCore.Builder;
+global using Microsoft.AspNetCore.Http;
+global using Microsoft.AspNetCore.Routing;
+global using Microsoft.OpenApi;
+global using DisplayAttribute = System.ComponentModel.DataAnnotations.DisplayAttribute;

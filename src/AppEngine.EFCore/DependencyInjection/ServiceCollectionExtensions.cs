@@ -1,13 +1,4 @@
-﻿using AppEngine.EFCore.Interceptors;
-using AppEngine.EFCore.Options;
-using AppEngine.EFCore.Services;
-using AppEngine.EFCore.Services.Interfaces;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Hosting;
-
-namespace AppEngine.EFCore.DependencyInjection;
+﻿namespace AppEngine.EFCore.DependencyInjection;
 
 /// <summary>
 /// Provides extension methods to register the persistence services and to apply database migrations.

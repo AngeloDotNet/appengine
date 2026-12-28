@@ -1,5 +1,3 @@
-using OperationResults;
-
 namespace AppEngine.EFCore.Repositories.Interfaces;
 
 /// <summary>

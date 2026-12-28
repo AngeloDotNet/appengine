@@ -1,6 +1,4 @@
-﻿using AppEngine.EFCore.Entities.Interfaces;
-
-namespace AppEngine.EFCore.Entities;
+﻿namespace AppEngine.EFCore.Entities;
 
 /// <summary>
 /// Base class for auditable entities that are deleted logically instead of being removed.

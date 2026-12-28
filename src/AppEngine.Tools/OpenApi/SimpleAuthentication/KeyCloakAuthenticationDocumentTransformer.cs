@@ -1,8 +1,4 @@
-﻿using AppEngine.OpenApi.Helpers;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.OpenApi;
-
-namespace AppEngine.Tools.OpenApi.SimpleAuthentication;
+﻿namespace AppEngine.Tools.OpenApi.SimpleAuthentication;
 
 internal sealed class KeyCloakAuthenticationDocumentTransformer(string name, OpenApiOAuthFlow authFlow) : IOpenApiDocumentTransformer
 {

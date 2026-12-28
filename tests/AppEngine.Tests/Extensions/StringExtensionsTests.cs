@@ -1,6 +1,3 @@
-using System.Globalization;
-using AppEngine.Extensions;
-
 namespace AppEngine.Tests.Extensions;
 
 public class StringExtensionsTests
@@ -90,17 +87,12 @@ public class StringExtensionsTests
         Assert.Equal(expected, input.ReplaceIgnoreCase(pattern, replacement));
 
     [Fact]
-    public void ReplaceIgnoreCase_ReplacementIsLiteral_DollarSignsAreNotSubstitutions()
-    {
+    public void ReplaceIgnoreCase_ReplacementIsLiteral_DollarSignsAreNotSubstitutions() =>
         // Il testo sostitutivo è letterale: "$&" non deve essere interpretato come il testo trovato (issue #193).
         Assert.Equal("a$&$&c", "abc".ReplaceIgnoreCase("b", "$&$&"));
-    }
 
     [Fact]
-    public void ReplaceIgnoreCase_EmptyPattern_ReturnsInputUnchanged()
-    {
-        Assert.Equal("abc", "abc".ReplaceIgnoreCase("", "x"));
-    }
+    public void ReplaceIgnoreCase_EmptyPattern_ReturnsInputUnchanged() => Assert.Equal("abc", "abc".ReplaceIgnoreCase("", "x"));
 
     [Fact]
     public void ReplaceIgnoreCase_RegexMetacharactersInPattern_AreEscaped()

@@ -1,7 +1,3 @@
-using System.Security.Claims;
-using AppEngine.EFCore.Services;
-using Microsoft.AspNetCore.Http;
-
 namespace AppEngine.EFCore.Tests.Services;
 
 public class CurrentUserServiceTests

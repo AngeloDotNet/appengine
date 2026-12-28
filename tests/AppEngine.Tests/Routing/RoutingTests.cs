@@ -1,15 +1,3 @@
-using System.Net;
-using System.Text.Json;
-using AppEngine.Routing;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.Metadata;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-
 namespace AppEngine.Tests.Routing;
 
 public class RoutingTests
@@ -29,9 +17,7 @@ public class RoutingTests
         public static void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapGet("/abstract", () => "abstract");
     }
 
-    private static async Task<IHost> StartAsync(Action<IEndpointRouteBuilder> map, bool openApi = false)
-    {
-        return await new HostBuilder()
+    private static async Task<IHost> StartAsync(Action<IEndpointRouteBuilder> map, bool openApi = false) => await new HostBuilder()
             .ConfigureWebHost(web => web
                 .UseTestServer()
                 .ConfigureServices(services =>
@@ -55,7 +41,6 @@ public class RoutingTests
                     });
                 }))
             .StartAsync();
-    }
 
     [Fact]
     public async Task MapEndpoints_Generic_MapsSingleType()
@@ -97,10 +82,7 @@ public class RoutingTests
     }
 
     [Fact]
-    public async Task MapEndpoints_NullAssembly_Throws()
-    {
-        await Assert.ThrowsAsync<ArgumentNullException>(() => StartAsync(e => e.MapEndpoints((System.Reflection.Assembly)null!)));
-    }
+    public async Task MapEndpoints_NullAssembly_Throws() => await Assert.ThrowsAsync<ArgumentNullException>(() => StartAsync(e => e.MapEndpoints((System.Reflection.Assembly)null!)));
 
     [Fact]
     public async Task ProducesDefaultProblem_AddsOneMetadataPerStatusCode()

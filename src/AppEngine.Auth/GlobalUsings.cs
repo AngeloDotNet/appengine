@@ -1,0 +1,17 @@
+global using System.ComponentModel;
+global using System.Diagnostics.CodeAnalysis;
+global using System.Security.Claims;
+global using System.Text;
+global using AppEngine.Auth.Abstractions;
+global using AppEngine.Auth.Interfaces;
+global using AppEngine.Auth.JwtBearer;
+global using AppEngine.Auth.Options;
+global using Microsoft.AspNetCore.Authentication;
+global using Microsoft.AspNetCore.Authentication.JwtBearer;
+global using Microsoft.AspNetCore.Http;
+global using Microsoft.Extensions.Configuration;
+global using Microsoft.Extensions.DependencyInjection;
+global using Microsoft.Extensions.DependencyInjection.Extensions;
+global using Microsoft.Extensions.Options;
+global using Microsoft.IdentityModel.JsonWebTokens;
+global using Microsoft.IdentityModel.Tokens;

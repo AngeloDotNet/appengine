@@ -1,6 +1,4 @@
-﻿using AppEngine.Enums;
-
-namespace AppEngine.Extensions;
+﻿namespace AppEngine.Extensions;
 
 /// <summary>
 /// Provides range comparison extension methods for comparable values.
@@ -41,16 +39,13 @@ public static class IComparableExtensions
         /// <param name="upperValue">The upper bound.</param>
         /// <param name="boundaryType">Which bounds are included in the comparison.</param>
         /// <returns><see langword="true"/> if the value is within the range.</returns>
-        public bool IsBetween(T lowerValue, T upperValue, BoundaryType boundaryType = BoundaryType.Inclusive)
+        public bool IsBetween(T lowerValue, T upperValue, BoundaryType boundaryType = BoundaryType.Inclusive) => boundaryType switch
         {
-            return boundaryType switch
-            {
-                BoundaryType.Inclusive => value.CompareTo(lowerValue) >= 0 && value.CompareTo(upperValue) <= 0,
-                BoundaryType.LowerInclusive or BoundaryType.UpperExclusive => value.CompareTo(lowerValue) >= 0 && value.CompareTo(upperValue) < 0,
-                BoundaryType.UpperInclusive or BoundaryType.LowerExclusive => value.CompareTo(lowerValue) > 0 && value.CompareTo(upperValue) <= 0,
-                BoundaryType.Exclusive => value.CompareTo(lowerValue) > 0 && value.CompareTo(upperValue) < 0,
-                _ => throw new ArgumentOutOfRangeException(nameof(boundaryType), boundaryType, "Invalid boundary type specified.")
-            };
-        }
+            BoundaryType.Inclusive => value.CompareTo(lowerValue) >= 0 && value.CompareTo(upperValue) <= 0,
+            BoundaryType.LowerInclusive or BoundaryType.UpperExclusive => value.CompareTo(lowerValue) >= 0 && value.CompareTo(upperValue) < 0,
+            BoundaryType.UpperInclusive or BoundaryType.LowerExclusive => value.CompareTo(lowerValue) > 0 && value.CompareTo(upperValue) <= 0,
+            BoundaryType.Exclusive => value.CompareTo(lowerValue) > 0 && value.CompareTo(upperValue) < 0,
+            _ => throw new ArgumentOutOfRangeException(nameof(boundaryType), boundaryType, "Invalid boundary type specified.")
+        };
     }
 }

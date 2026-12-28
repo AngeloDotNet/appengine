@@ -1,13 +1,9 @@
-﻿using System.Security.Claims;
-using AppEngine.EFCore.Services.Interfaces;
-using Microsoft.AspNetCore.Http;
-
-namespace AppEngine.EFCore.Services;
+﻿namespace AppEngine.EFCore.Services;
 
 /// <summary>
 /// Resolves the current user from the claims of the HTTP context.
 /// </summary>
-public class CurrentUserService(IHttpContextAccessor httpContextAccessor) : ICurrentUserService
+public sealed class CurrentUserService(IHttpContextAccessor httpContextAccessor) : ICurrentUserService
 {
     /// <inheritdoc />
     public string? UserName => User?.Identity?.Name;

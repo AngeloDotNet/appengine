@@ -1,6 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
-
-namespace AppEngine.Extensions;
+﻿namespace AppEngine.Extensions;
 
 /// <summary>
 /// Provides extension methods for <see cref="string"/>.

@@ -1,6 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-
-namespace AppEngine.Validations.Validation;
+﻿namespace AppEngine.Validations.Validation;
 
 /// <summary>
 /// Provides extension methods to configure the validation behavior.

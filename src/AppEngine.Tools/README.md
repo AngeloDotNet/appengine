@@ -30,9 +30,9 @@ dotnet add package TinyAppEngine.Tools
 ```csharp
 using AppEngine.Auth;
 using AppEngine.OpenApi.DependencyInjection;
-using AppEngine.OpenApi.Settings;
+using AppEngine.OpenApi.Options;
 using AppEngine.Tools.DependencyInjection;
-using AppEngine.Tools.Settings;
+using AppEngine.Tools.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 

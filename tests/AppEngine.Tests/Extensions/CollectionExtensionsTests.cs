@@ -1,7 +1,3 @@
-using System.Runtime.CompilerServices;
-using AppEngine.Extensions;
-using AppCollection = AppEngine.Extensions.CollectionExtensions;
-
 namespace AppEngine.Tests.Extensions;
 
 public class CollectionExtensionsTests

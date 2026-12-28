@@ -1,16 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Security.Claims;
-using AppEngine.Auth.JwtBearer;
-using AppEngine.Auth.JwtBearer.Settings;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
-
 namespace AppEngine.Auth.Tests;
 
 // Verifica i limiti dei token sulle richieste HTTP reali, non solo sul servizio JwtBearerService.
@@ -94,7 +81,7 @@ public class JwtBearerHttpLimitsTests
 
     // Crea un token firmato con la stessa chiave dell'applicazione di test.
     private static Task<string> CreateTokenAsync(IList<Claim> claims, string algorithm = SecurityAlgorithms.HmacSha256, string key = Key) =>
-        new JwtBearerService(Options.Create(new JwtBearerSettings { SecurityKey = key, Algorithm = algorithm })).CreateTokenAsync("mario", claims);
+        new JwtBearerService(Microsoft.Extensions.Options.Options.Create(new JwtBearerSettings { SecurityKey = key, Algorithm = algorithm })).CreateTokenAsync("mario", claims);
 
     // Invia la richiesta protetta con il token e restituisce solo lo stato della risposta.
     private static async Task<HttpStatusCode> GetSecureAsync(WebApplication app, string token)

@@ -1,10 +1,4 @@
-﻿using AppEngine.Validations.FluentValidation;
-using FluentValidation;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
-
-namespace AppEngine.Validations.DependencyInjection;
+﻿namespace AppEngine.Validations.DependencyInjection;
 
 /// <summary>
 /// Provides extension methods to add FluentValidation validation to endpoints and to register validators.

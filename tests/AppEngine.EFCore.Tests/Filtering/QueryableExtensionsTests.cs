@@ -1,7 +1,3 @@
-using AppEngine.EFCore.Filtering;
-using AppEngine.EFCore.Tests.TestSupport;
-using Microsoft.EntityFrameworkCore;
-
 namespace AppEngine.EFCore.Tests.Filtering;
 
 public class QueryableExtensionsTests : IDisposable

@@ -1,13 +1,9 @@
-﻿using Microsoft.AspNetCore.Http;
-using Serilog.Core;
-using Serilog.Events;
-
-namespace AppEngine.Logging.Serilog;
+﻿namespace AppEngine.Logging.Serilog;
 
 /// <summary>
 /// Serilog enricher that adds the level number, an HTTP request flag and, when available, the user name and user agent to every log event.
 /// </summary>
-public class HttpContextEnricher(IHttpContextAccessor httpContextAccessor) : ILogEventEnricher
+public sealed class HttpContextEnricher(IHttpContextAccessor httpContextAccessor) : ILogEventEnricher
 {
     /// <summary>
     /// Adds the level number, the HTTP flag and, when available, the user name and user agent to the log event.

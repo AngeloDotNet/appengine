@@ -1,0 +1,17 @@
+global using System.Net;
+global using System.Net.Http.Json;
+global using System.Reflection;
+global using System.Text;
+global using System.Text.Json;
+global using AppEngine.Validations.DependencyInjection;
+global using AppEngine.Validations.Options;
+global using AppEngine.Validations.Validation;
+global using FluentValidation;
+global using Microsoft.AspNetCore.Builder;
+global using Microsoft.AspNetCore.Hosting;
+global using Microsoft.AspNetCore.Hosting.Server;
+global using Microsoft.AspNetCore.Hosting.Server.Features;
+global using Microsoft.AspNetCore.Http;
+global using Microsoft.AspNetCore.TestHost;
+global using Microsoft.Extensions.DependencyInjection;
+global using Microsoft.Extensions.Hosting;

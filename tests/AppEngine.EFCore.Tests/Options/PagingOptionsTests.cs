@@ -1,8 +1,3 @@
-using AppEngine.EFCore.DependencyInjection;
-using AppEngine.EFCore.Options;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-
 namespace AppEngine.EFCore.Tests.Options;
 
 public class PagingOptionsTests
