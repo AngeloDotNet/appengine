@@ -4,6 +4,13 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-27
 
+### Rimossi i doppioni di LINQ da TinyAppEngine
+**Perché:** `Chunk` e `DistinctBy` dell'engine avevano la stessa firma dei metodi di LINQ: con `using AppEngine.Extensions;` le chiamate erano ambigue (`CS0121`).
+**Cosa:** rimossi i due metodi da `CollectionExtensions`; `TinyAppEngine` passa a 3.0.
+**Dove:** `src/AppEngine/`, `tests/AppEngine.Tests/Extensions/CollectionExtensionsTests.cs`, `docs/migrazione-v2.md`.
+**Verifica:** test di regressione visto fallire con `CS0121` prima della correzione; build Release senza avvisi e test superati.
+**Note:** **rottura** per chi li chiama in forma statica (`CollectionExtensions.Chunk(...)`) o compila senza `using System.Linq;`.
+
 ### Rilascio 3.0.0
 **Aggiunto:** pacchetti `TinyAppEngine.Auth`, `Logging.Serilog`, `EFCore.Repositories` e `EFCore.UnitOfWork`; esposizione configurabile di OpenAPI; CRUD paginato, filtri `WhereActive` e `ForTenant`, filtro facoltativo per la cancellazione logica; `UserId` e `IsAuthenticated` in `ICurrentUserService`; `SECURITY.md`, `CONTRIBUTING.md` e [guida di migrazione](docs/migrazione-v2.md).
 

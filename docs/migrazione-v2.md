@@ -67,3 +67,7 @@ Questi non sempre producono un errore di compilazione: vanno controllati.
 | Stringhe ed enum | `FirstCharToUpper` usa la cultura invariante; `ReplaceIgnoreCase` tratta il testo sostitutivo come letterale; `GetDescriptions` accetta enum non `int`. |
 | Collezioni | Gli argomenti `null` producono `ArgumentNullException`; `Remove` su `List<T>` rimuove gli elementi che soddisfano il predicato. |
 | Metapacchetto | In un namespace `AppEngine.*`, `Results` indica `AppEngine.Results`: per quello di ASP.NET Core serve il nome completo. |
+
+## Da TinyAppEngine 2.x a 3.0
+
+`CollectionExtensions.Chunk` e `CollectionExtensions.DistinctBy` sono rimossi: usare i metodi omonimi di LINQ (`using System.Linq;`, già attivo con gli using impliciti). Le chiamate sull'istanza, come `items.Chunk(10)`, non cambiano; quelle statiche (`CollectionExtensions.Chunk(items, 10)`) diventano `items.Chunk(10)`.
