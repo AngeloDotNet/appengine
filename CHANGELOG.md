@@ -4,6 +4,12 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-28
 
+### A capo nel nome utente dei log
+**Perché:** `UserName` arriva dai claim della richiesta e, se conteneva un a capo, poteva aggiungere righe ai log testuali.
+**Cosa:** CR e LF sostituiti con `\r` e `\n`, come già per lo `User-Agent`.
+**Dove:** `src/AppEngine.Logging.Serilog`.
+**Verifica:** test nuovo, visto fallire prima della correzione; build Release senza avvisi e tutti i test.
+
 ### Rilascio 4.0.0
 **Aggiunto:** pacchetti opzionali `TinyAppEngine.Caching` (FusionCache in memoria, cache con nome, chiavi per tenant e utente, attivazione di `HybridCache`) e `TinyAppEngine.Caching.Redis` (livello distribuito e backplane), con i rispettivi workflow di pubblicazione; `AddClientTimeZone()` in `Localization`.
 
