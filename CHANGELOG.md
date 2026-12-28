@@ -4,6 +4,12 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-28
 
+### Icone distinte per ogni pacchetto
+**Perché:** `Logging.Serilog` aveva la stessa icona di `Tools`, `EFCore.Repositories` e `EFCore.UnitOfWork` la stessa di `EFCore`.
+**Cosa:** tre icone nuove, nello stile delle altre.
+**Dove:** `icon.png` di `AppEngine.Logging.Serilog`, `AppEngine.EFCore.Repositories` e `AppEngine.EFCore.UnitOfWork`.
+**Verifica:** hash delle 15 icone tutti diversi; `dotnet pack` dei tre pacchetti con l'icona nuova.
+
 ### Rimossa la nota superata sullo User-Agent
 **Perché:** il README di `Logging.Serilog` diceva ancora che CR/LF non erano rimossi (#242).
 **Cosa:** nota eliminata.
