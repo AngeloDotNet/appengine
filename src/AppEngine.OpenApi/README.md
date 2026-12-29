@@ -18,7 +18,7 @@ Gli schemi di autenticazione (semplice e Keycloak) nel documento OpenAPI stanno 
 
 ## Installazione
 
-Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è nel [README principale](https://github.com/AngeloDotNet/appengine#installazione).
+Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è in [Installazione](https://github.com/AngeloDotNet/appengine/blob/main/docs/installazione.md).
 
 ```shell
 dotnet add package TinyAppEngine.OpenApi
@@ -176,17 +176,17 @@ Un valore sconosciuto impedisce l'avvio dell'applicazione.
 > [!IMPORTANT]
 > Con `Authenticated` il documento richiede la policy predefinita: l'applicazione deve avere uno schema di autenticazione configurato (per esempio `AddSimpleAuthentication` o Keycloak).
 
-## Compatibilità
-
-- **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
-- **Dipendenze:** `Microsoft.AspNetCore.OpenApi` 10.0.16; versioning con `Asp.Versioning.Http` e `Asp.Versioning.OpenApi` 10.2.3 e `Asp.Versioning.Mvc.ApiExplorer` 10.2.1; `Scalar.AspNetCore` 3.6.0; `Swashbuckle.AspNetCore.SwaggerUI` 11.0.1. Versioni fissate in `Directory.Packages.props`.
-- **Pacchetti AppEngine:** nessuno. Lo usa `TinyAppEngine.Tools`.
-
 ## Sicurezza
 
 - Il documento OpenAPI, Scalar e Swagger UI vanno mappati solo in Development: in produzione non vanno esposti.
 - Con `RequireAuthentication` la password di Swagger UI va in una variabile d'ambiente (`SwaggerSettings__Password`), mai nel file di configurazione del repository.
 - Con `UseKeyCloakAuth` Swagger UI usa il flusso PKCE per il login.
+
+## Compatibilità
+
+- **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
+- **Dipendenze:** `Microsoft.AspNetCore.OpenApi` 10.0.16; versioning con `Asp.Versioning.Http` e `Asp.Versioning.OpenApi` 10.2.3 e `Asp.Versioning.Mvc.ApiExplorer` 10.2.1; `Scalar.AspNetCore` 3.6.0; `Swashbuckle.AspNetCore.SwaggerUI` 11.0.1. Versioni fissate in `Directory.Packages.props`.
+- **Pacchetti AppEngine:** nessuno. Lo usa `TinyAppEngine.Tools`.
 
 ## Licenza
 

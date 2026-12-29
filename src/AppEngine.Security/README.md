@@ -14,7 +14,7 @@ Header di sicurezza e rate limiting per ASP.NET Core. Fa parte di [AppEngine](ht
 
 ## Installazione
 
-Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è nel [README principale](https://github.com/AngeloDotNet/appengine#installazione).
+Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è in [Installazione](https://github.com/AngeloDotNet/appengine/blob/main/docs/installazione.md).
 
 ```shell
 dotnet add package TinyAppEngine.Security
@@ -42,7 +42,9 @@ app.MapPost("/login", () => Results.Ok()).RequireRateLimiting(RateLimitPolicyNam
 app.Run();
 ```
 
-## Header predefiniti
+## Configurazione
+
+### Header predefiniti
 
 | Header | Valore | Proprietà |
 |---|---|---|
@@ -60,7 +62,7 @@ Un header già impostato dall'endpoint non viene sostituito. Un valore vuoto o `
 builder.Services.AddSecurityHeaders(options => options.FrameOptions = null);
 ```
 
-## Limiti predefiniti
+### Limiti predefiniti
 
 | Proprietà | Valore | A chi si applica |
 |---|---|---|
@@ -76,13 +78,7 @@ builder.Services.AddDefaultRateLimiting(options => options.AuthenticatedPermitLi
 builder.Services.Configure<RateLimitingOptions>(builder.Configuration.GetSection("RateLimiting"));
 ```
 
-## Compatibilità
-
-- **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
-- **Dipendenze:** nessuna oltre al framework.
-- **Pacchetti AppEngine:** nessuno.
-
-## Da sapere
+## Note e limiti
 
 - **Limiti dell'applicazione:** un `GlobalLimiter` o un `OnRejected` impostati **prima** di `AddDefaultRateLimiting()` restano validi (i due limiti si sommano); impostati **dopo**, sostituiscono quelli del pacchetto.
 - **Valori degli header:** sono ammessi solo caratteri ASCII stampabili, altrimenti l'applicazione non parte.
@@ -91,6 +87,12 @@ builder.Services.Configure<RateLimitingOptions>(builder.Configuration.GetSection
 - **IPv6:** il conteggio è per rete `/64`, non per singolo indirizzo.
 - **HSTS** non è incluso: si usa `app.UseHsts()` di ASP.NET Core.
 - **Pagine HTML:** la politica predefinita non limita script e stili; un'app che serve pagine proprie dovrebbe impostarne una più stretta in `HtmlContentSecurityPolicy`.
+
+## Compatibilità
+
+- **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
+- **Dipendenze:** nessuna oltre al framework.
+- **Pacchetti AppEngine:** nessuno.
 
 ## Licenza
 

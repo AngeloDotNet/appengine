@@ -4,6 +4,27 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### Icone e banner aggiornati
+
+**Perché:** due coppie di icone avevano lo stesso disegno, il banner principale mostrava 15 pacchetti su 19 e il testo di due banner era superato.
+**Cosa:** nuovo disegno per `Permissions` (interruttori) e `Caching.Redis` (nodo collegato a quattro istanze), con i rispettivi banner; banner principale con tutte le icone; testi dei banner di `Tools` ed `EFCore`.
+**Dove:** `docs/images/`, `src/AppEngine.Permissions/icon.png`, `src/AppEngine.Caching.Redis/icon.png`.
+**Verifica:** controllo visivo delle immagini e build in configurazione Release.
+
+### README principale diviso in più file
+
+**Perché:** il README principale era troppo lungo da leggere.
+**Cosa:** nel README restano introduzione, pacchetti, avvio rapido, indice della documentazione, sicurezza e una sintesi delle dipendenze; installazione, metapacchetto, sviluppo ed elenco completo delle dipendenze sono in file propri.
+**Dove:** `README.md`, `docs/installazione.md`, `docs/metapacchetto.md`, `docs/sviluppo.md`, `docs/dipendenze.md`, `src/*/README.md`, `CONTRIBUTING.md`.
+**Verifica:** collegamenti ai file controllati; nessuna riga di contenuto persa nello spostamento.
+
+### Documentazione riorganizzata e dipendenze dichiarate
+
+**Perché:** i README dei pacchetti avevano sezioni e nomi diversi, il README principale non aveva un indice e le dipendenze NuGet non erano dichiarate in un solo punto.
+**Cosa:** stesso schema di sezioni in tutti i README dei pacchetti, senza cambiare il testo; README principale con indice, pacchetti per area, collegamenti alla documentazione e sezione Dipendenze con autore e licenza; tolto dal README principale l’esempio di Serilog, già presente nel README del pacchetto.
+**Dove:** `README.md`, `src/*/README.md`, `CONTRIBUTING.md`.
+**Verifica:** nomi delle dipendenze uguali a quelli di `Directory.Packages.props`; licenze lette dai file `.nuspec`; nessuna riga di testo persa nel riordino.
+
 ### Test sull'ultima pagina piena del repository
 
 **Perché:** il caso di un'ultima pagina piena, senza pagina successiva, non era più coperto dopo il passaggio al pacchetto `Repositories`.
