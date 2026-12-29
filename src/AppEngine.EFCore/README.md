@@ -39,7 +39,6 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddHttpContextAccessor();
 builder.Services.AddAuthentication().AddBearerToken(); // o il proprio schema
 builder.Services.AddAuthorization();
 
@@ -102,6 +101,9 @@ public sealed class UpdateProductValidator : AbstractValidator<UpdateProductDto>
 - **Cancellazione logica:** gli endpoint CRUD non restituiscono, modificano o cancellano mai un record già cancellato (`404`). Le altre query sono filtrate solo con `ApplySoftDeleteQueryFilter()` nel `DbContext` (filtro con nome `SoftDelete`, escludibile con `IgnoreQueryFilters`) o con `WhereActive()`. Un'entità con un filtro senza nome non può ricevere anche quello con nome: in quel caso si dichiarano entrambi con un nome.
 - **Tenant:** la libreria non determina il tenant corrente e gli endpoint CRUD non filtrano per tenant. `ForTenant` riceve un identificativo preso da una fonte fidata (per esempio un claim), mai da un valore scelto dal client.
 - **Interceptor:** agiscono su `SaveChanges` e `SaveChangesAsync`, in qualsiasi ordine di registrazione. La cancellazione logica valorizza `Deleted*` e `Updated*` con lo stesso istante.
+- **Utente corrente:** `AddInterceptors` registra ciò che serve a leggere l’utente dalla richiesta HTTP; un `ICurrentUserService` già registrato dall’applicazione resta quello in uso.
+- **Risposta alla creazione:** `Location` segue il percorso della richiesta, quindi comprende `PathBase` e i gruppi di route che contengono il CRUD; la chiave è codificata.
+- **Chiave:** serve una chiave singola del tipo `TKey`; le chiavi composte non sono supportate. Altrimenti `MapCrudEndpoints` ferma l’avvio con un errore. Per questo controllo il `DbContext` viene risolto mentre si mappano le rotte, quindi deve potersi creare fuori da una richiesta HTTP.
 - **Dati collegati:** la cancellazione logica di un padre conserva i tipi owned, i figli delle relazioni obbligatorie (anche molti a molti) e le chiavi esterne di quelle opzionali; i figli `ISoftDelete` caricati nel `DbContext` sono cancellati logicamente, quelli non caricati restano invariati. Un figlio non `ISoftDelete` rimosso o scollegato nello stesso salvataggio del padre resta com'era: va salvato prima, con una chiamata a parte. `ExecuteUpdate` ed `ExecuteDelete` non passano dagli interceptor.
 - **Paginazione:** l'elenco CRUD è `GET /?pageNumber=1&pageSize=20`, ordinato per chiave, e risponde con `PaginatedList<T>`: `pageNumber` parte da 1, `pageIndex` nel risultato da 0. Il `pageSize` massimo è 100 (configurabile con `AddPaging`); valori fuori limite ricevono `400`.
 - **Errori di validazione:** gli endpoint CRUD validano con il filtro di `TinyAppEngine.Validations`: risposta `422` in formato ProblemDetails, titolo `ERROR_VALIDATION` ed `errors` raggruppati per campo. `ConfigureValidation` cambia formato e titolo.

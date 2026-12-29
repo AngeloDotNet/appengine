@@ -25,7 +25,8 @@ public static class ServiceCollectionExtensions
         }
 
         /// <summary>
-        /// Registers the audit and soft delete interceptors, the current user service and, when missing, the system <see cref="TimeProvider"/>.
+        /// Registers the audit and soft delete interceptors, the HTTP context accessor and, when missing, the current user service and the system <see cref="TimeProvider"/>.
+        /// An <see cref="ICurrentUserService"/> already registered by the application is kept.
         /// </summary>
         /// <returns>The service collection, to allow chaining.</returns>
         public IServiceCollection AddInterceptors()
@@ -34,7 +35,8 @@ public static class ServiceCollectionExtensions
             services.AddScoped<AuditSaveChangesInterceptor>();
             services.AddScoped<SoftDeleteInterceptor>();
 
-            services.AddScoped<ICurrentUserService, CurrentUserService>();
+            services.AddHttpContextAccessor();
+            services.TryAddScoped<ICurrentUserService, CurrentUserService>();
 
             return services;
         }

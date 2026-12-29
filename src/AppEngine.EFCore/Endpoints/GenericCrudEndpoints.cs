@@ -23,6 +23,8 @@ public static class GenericCrudEndpoints
     /// <param name="toEntityFromCreate">A function that converts a create DTO into a new entity instance.</param>
     /// <param name="applyUpdate">A function that applies an update DTO to an existing entity instance.</param>
     /// <returns>The created <see cref="RouteGroupBuilder"/> containing the mapped CRUD endpoints.</returns>
+    /// <exception cref="InvalidOperationException"><typeparamref name="TDbContext"/> is not registered, or <typeparamref name="TEntity"/> does not have
+    /// a single primary key of type <typeparamref name="TKey"/> in its model.</exception>
     /// <remarks>
     /// The generated endpoints include:
     /// <list type="bullet">
@@ -35,12 +37,16 @@ public static class GenericCrudEndpoints
     /// Entities that implement <see cref="ISoftDelete"/> and are logically deleted are never returned, updated or deleted.
     /// The create and update DTOs are validated as <c>WithValidation</c> of <c>AppEngine.Validations</c> does.
     /// No authorization and no tenant or ownership filter is applied.
+    /// The entity must have a single primary key of type <typeparamref name="TKey"/>. To check this, <typeparamref name="TDbContext"/> is resolved
+    /// from a new scope while the routes are mapped.
     /// </remarks>
     public static RouteGroupBuilder MapCrudEndpoints<TEntity, TKey, TReadDto, TCreateDto, TUpdateDto, TDbContext>(this IEndpointRouteBuilder app, string routePrefix,
         string tags, string validationGroupName, Func<TEntity, TKey> idSelector, Func<TEntity, TReadDto> toReadDto, Func<TCreateDto, TEntity> toEntityFromCreate,
         Action<TEntity, TUpdateDto> applyUpdate) where TEntity : class where TKey : notnull where TCreateDto : class where TUpdateDto : class
         where TDbContext : DbContext
     {
+        EnsureSingleKey<TEntity, TKey, TDbContext>(app.ServiceProvider);
+
         var entityName = typeof(TEntity).Name;
         var group = app.MapGroup(routePrefix).WithTags(tags);
 
@@ -73,6 +79,7 @@ public static class GenericCrudEndpoints
             // PaginatedList conta le pagine da zero
             return Results.Ok(new PaginatedList<TReadDto>([.. items.Select(toReadDto)], totalCount, page - 1, size));
         })
+        .Produces<PaginatedList<TReadDto>>()
         .ProducesProblem(StatusCodes.Status400BadRequest)
         .WithName($"{validationGroupName}_GetAll")
         .WithDescription($"Gets a page of {entityName} entities.")
@@ -86,21 +93,30 @@ public static class GenericCrudEndpoints
             return item is null ? Results.NotFound() : Results.Ok(toReadDto(item));
         };
         group.MapGet("/{id}", handler1)
+        .Produces<TReadDto>()
+        .Produces(StatusCodes.Status404NotFound)
         .WithName($"{validationGroupName}_GetById")
         .WithDescription($"Gets a {entityName} entity by its ID.")
         .WithSummary($"Gets a {entityName} entity by its ID.");
 
         // Create
-        Delegate handler2 = async ([FromBody] TCreateDto dto, TDbContext db, CancellationToken ct) =>
+        Delegate handler2 = async ([FromBody] TCreateDto dto, TDbContext db, HttpContext http, CancellationToken ct) =>
         {
             var entity = toEntityFromCreate(dto);
             db.Set<TEntity>().Add(entity);
             await db.SaveChangesAsync(ct);
 
-            return Results.Created($"{routePrefix}/{idSelector(entity)}", toReadDto(entity));
+            // Il percorso della richiesta comprende PathBase e gli eventuali gruppi che contengono il CRUD
+            var collectionPath = http.Request.PathBase.Add(http.Request.Path).ToUriComponent().TrimEnd('/');
+
+            // La chiave va codificata: spazi, '#', '?' o caratteri non ASCII renderebbero errato l'header
+            var id = Uri.EscapeDataString(Convert.ToString(idSelector(entity), CultureInfo.InvariantCulture)!);
+
+            return Results.Created($"{collectionPath}/{id}", toReadDto(entity));
         };
         group.MapPost("/", handler2)
         .WithValidation<TCreateDto>()
+        .Produces<TReadDto>(StatusCodes.Status201Created)
         .WithName($"{validationGroupName}_Create")
         .WithDescription($"Creates a new {entityName} entity.")
         .WithSummary($"Creates a new {entityName} entity.");
@@ -123,6 +139,8 @@ public static class GenericCrudEndpoints
         };
         group.MapPut("/{id}", handler3)
         .WithValidation<TUpdateDto>()
+        .Produces(StatusCodes.Status204NoContent)
+        .Produces(StatusCodes.Status404NotFound)
         .WithName($"{validationGroupName}_Update")
         .WithDescription($"Updates an existing {entityName} entity.")
         .WithSummary($"Updates an existing {entityName} entity.");
@@ -143,11 +161,45 @@ public static class GenericCrudEndpoints
             return Results.NoContent();
         };
         group.MapDelete("/{id}", handler4)
+        .Produces(StatusCodes.Status204NoContent)
+        .Produces(StatusCodes.Status404NotFound)
         .WithName($"{validationGroupName}_Delete")
         .WithDescription($"Deletes an existing {entityName} entity.")
         .WithSummary($"Deletes an existing {entityName} entity.");
 
         return group;
+    }
+
+    // Le rotte /{id} e il parametro TKey richiedono una chiave semplice di tipo TKey: meglio fermare l'avvio che rispondere 500
+    private static void EnsureSingleKey<TEntity, TKey, TDbContext>(IServiceProvider services) where TDbContext : DbContext
+    {
+        var scope = services.CreateAsyncScope();
+
+        try
+        {
+            var model = scope.ServiceProvider.GetRequiredService<TDbContext>().Model;
+            var key = model.FindEntityType(typeof(TEntity))?.FindPrimaryKey()
+                ?? throw new InvalidOperationException($"MapCrudEndpoints needs an entity with a primary key: {typeof(TEntity).Name} " +
+                    $"has none in the model of {typeof(TDbContext).Name}.");
+
+            if (key.Properties.Count > 1)
+            {
+                throw new InvalidOperationException($"MapCrudEndpoints does not support composite keys: {typeof(TEntity).Name} has the key " +
+                    $"({string.Join(", ", key.Properties.Select(property => property.Name))}). Map its endpoints by hand.");
+            }
+
+            if (key.Properties[0].ClrType != typeof(TKey))
+            {
+                throw new InvalidOperationException($"MapCrudEndpoints was given the key type {typeof(TKey).Name}, but the key of " +
+                    $"{typeof(TEntity).Name} is {key.Properties[0].ClrType.Name}.");
+            }
+        }
+        finally
+        {
+            // Attesa bloccante voluta, una sola volta all'avvio: il metodo è sincrono e la chiusura sincrona dello scope
+            // fallisce se contiene un servizio che implementa solo IAsyncDisposable
+            scope.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        }
     }
 
     // Query di sola lettura che esclude i record cancellati logicamente, anche senza query filter nel DbContext.

@@ -1,13 +1,13 @@
 # Migrazione da AppEngine v1 a v2
 
-La v2 divide le librerie in pacchetti più piccoli e introduce rotture volute. I pacchetti 1.x già pubblicati restano disponibili sul feed. Questa guida elenca i cambi di pacchetto, di namespace e di comportamento; il dettaglio di ogni modifica è nel [CHANGELOG](../CHANGELOG.md). Namespace e versioni sono quelli attuali (`TinyAppEngine` 3.0).
+La v2 divide le librerie in pacchetti più piccoli e introduce rotture volute. I pacchetti 1.x già pubblicati restano disponibili sul feed. Questa guida elenca i cambi di pacchetto, di namespace e di comportamento; il dettaglio di ogni modifica è nel [CHANGELOG](../CHANGELOG.md). Namespace e versioni sono quelli attuali (`TinyAppEngine` 4.0).
 
 ## Pacchetti
 
 | v1 | v2 |
 |---|---|
-| `TinyAppEngine` | `TinyAppEngine` 3.0, ora metapacchetto: porta `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Serialization`, `Tools` e `Validations` |
-| `TinyAppEngine.EFCore` | `TinyAppEngine.EFCore` 3.0; repository e unit of work in `TinyAppEngine.EFCore.Repositories` e `TinyAppEngine.EFCore.UnitOfWork` (opzionali) |
+| `TinyAppEngine` | `TinyAppEngine` 4.0, ora metapacchetto: porta `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Serialization`, `Tools` e `Validations` |
+| `TinyAppEngine.EFCore` | `TinyAppEngine.EFCore` 4.0; repository e unit of work in `TinyAppEngine.EFCore.Repositories` e `TinyAppEngine.EFCore.UnitOfWork` (opzionali) |
 | `TinyAppEngine.Tools` | `TinyAppEngine.Tools` 4.0 (solo schemi di sicurezza OpenAPI), più `Auth`, `OpenApi`, `Results`, `Errors`, `Serialization` e `Localization` |
 | `TinyAppEngine.Validations` | `TinyAppEngine.Validations` |
 | (nel core) `HttpContextEnricher` | `TinyAppEngine.Logging.Serilog` (opzionale) |
@@ -68,6 +68,8 @@ Questi non sempre producono un errore di compilazione: vanno controllati.
 | Validazione | La validazione fallita risponde `422` con il titolo `ERROR_VALIDATION`; negli endpoint CRUD `errors` è un oggetto per campo (`ErrorResponseFormat.List` per la lista). |
 | Eccezioni | Tipo e messaggio escono solo in Development; le richieste annullate rispondono `499`; un JSON non valido nei convertitori produce `JsonException`. |
 | Cancellazione logica | Vale anche per `SaveChanges`; i record cancellati rispondono `404` negli endpoint CRUD; i dati collegati al record sono conservati. |
+| CRUD | `MapCrudEndpoints` genera un errore all’avvio se l’entità non ha una chiave singola del tipo `TKey` (per esempio una chiave composta); il `DbContext` deve potersi creare fuori da una richiesta HTTP (`EFCore` 4.0). |
+| Utente corrente | `AddInterceptors` non sostituisce più un `ICurrentUserService` già registrato: i campi di audit usano quello dell’applicazione (`EFCore` 4.0). |
 | Date | `ShortDateConverter` e `UtcDateTimeConverter` usano la cultura invariante; `ToTimeOnly(zone)` restituisce l'ora nel fuso indicato. |
 | Stringhe ed enum | `FirstCharToUpper` usa la cultura invariante; `ReplaceIgnoreCase` tratta il testo sostitutivo come letterale; `GetDescriptions` accetta enum non `int`. |
 | Collezioni | Gli argomenti `null` producono `ArgumentNullException`; `Remove` su `List<T>` rimuove gli elementi che soddisfano il predicato. |
