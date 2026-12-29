@@ -109,9 +109,17 @@
     }
   },
   "claudeMd": {
+    "moduli": {
+      "modello": "792db6fec72558093cfd863405941b7a1aebd2e0714f4e7139c4499340cab5c4",
+      "progetto": "a646ebd26b6563fd03922efaefc2d043dd5c1f4dba9a55a23566e57d85701453"
+    },
     "regole": {
       "modello": "f9a111d1d80e41a4047db83a222d4d5f3ed1c0cb0f06bdada7c9a55173f88a59",
       "progetto": "1d8b2384e02f42aed9213f39079ca55a2f3bd17c85630fd65413b08ab4bb7a79"
+    },
+    "versione": {
+      "modello": "f7eb2c6097f74956d2d1f43ac49c0752ac8fb3cfd30f6d0d1117fafef70478a1",
+      "progetto": "b43362726a0e396678956c2c29b53f27779c2ee9c6a695da5f23e9a7f74123b6"
     }
   },
   "moduli": {
