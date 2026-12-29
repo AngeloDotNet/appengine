@@ -98,6 +98,7 @@ Il consumo è salvato subito, in una transazione propria e su un `DbContext` dis
 ### Con permessi e più database
 
 - Per richiedere permesso **e** licenza si sommano i due controlli: `.RequirePermission("reports.create").RequireFeature("reports")` (con [`TinyAppEngine.Permissions`](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Permissions/README.md)).
+- Con SQL Server la stringa di connessione deve indicare il database (`Initial Catalog` o `Database`); senza, le operazioni di licenza generano `InvalidOperationException`.
 - Con un database per tenant si lavora sul database della richiesta, scelto quando si configura il `DbContext`.
 
 ## Sicurezza

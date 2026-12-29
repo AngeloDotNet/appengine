@@ -1,12 +1,32 @@
+using System.Data.Common;
+
 namespace AppEngine.Permissions.Services;
 
 internal sealed class ConnectionPermissionDatabaseKey : IPermissionDatabaseKey
 {
     // Server e database della connessione: non contengono la password
-    public string GetKey(DbContext context)
+    public string GetKey(DbContext context) => $"{context.Database.GetDbConnection().DataSource}\n{DatabaseName(context)}";
+
+    // Con SQL Server il nome va nella stringa di connessione: senza, a connessione chiusa risulta vuoto e da aperta no
+    private static string DatabaseName(DbContext context)
     {
         var connection = context.Database.GetDbConnection();
 
-        return $"{connection.DataSource}\n{connection.Database}";
+        if (context.Database.ProviderName != "Microsoft.EntityFrameworkCore.SqlServer")
+        {
+            return connection.Database;
+        }
+
+        var parts = new DbConnectionStringBuilder { ConnectionString = connection.ConnectionString };
+
+        if ((!parts.TryGetValue("Initial Catalog", out var value) && !parts.TryGetValue("Database", out value))
+            || value is not string { Length: > 0 } configured)
+        {
+            throw new InvalidOperationException(
+                "Permissions needs the database name in the SQL Server connection string: add 'Initial Catalog' or 'Database'.");
+        }
+
+        // Il server può scriverlo con maiuscole diverse; un nome diverso vuol dire che il database è stato cambiato
+        return string.Equals(configured, connection.Database, StringComparison.OrdinalIgnoreCase) ? configured : connection.Database;
     }
 }

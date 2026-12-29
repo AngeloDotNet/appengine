@@ -232,6 +232,7 @@ builder.Services.AddDbContext<AppDbContext>((services, options) => options
 - **Lettura e amministrazione** lavorano sul database della richiesta. Ogni database ha le proprie tabelle, con permessi e assegnazioni propri; le migrazioni vanno applicate a tutti.
 - **Amministrare un altro tenant** significa puntare la richiesta al suo database: il pacchetto non sceglie database per conto dell'applicazione. Il controllo su chi può farlo è dell'applicazione.
 - **Connessione cambiata sul contesto** (per esempio con `SetConnectionString` in un middleware): l'amministrazione non la può ricostruire e genera `InvalidOperationException`, senza scrivere nulla.
+- **SQL Server:** la stringa di connessione deve indicare il database (`Initial Catalog` o `Database`), anche con un solo database; senza, i controlli dei permessi e l'amministrazione generano `InvalidOperationException`. Con una propria `IPermissionDatabaseKey` la regola la decide l'implementazione.
 - **Cache:** le voci sono separate per server e database della connessione. Se due tenant condividono entrambi (uno schema per tenant, o un database scelto in altro modo) va registrata un'implementazione di `IPermissionDatabaseKey` che li distingua, altrimenti si leggono i permessi l'uno dell'altro.
 - Fuori da una richiesta (job, seeding) la scelta del database va fatta nello scope da cui si risolvono i servizi.
 

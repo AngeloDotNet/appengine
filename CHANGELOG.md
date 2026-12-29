@@ -4,6 +4,13 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### Nome del database richiesto con SQL Server
+
+**Perché:** senza il nome nella stringa di connessione il database risultava diverso a connessione chiusa e aperta, e una voce di cache dei permessi poteva non essere rimossa.
+**Cosa:** `Permissions` e `Licensing` richiedono `Initial Catalog` o `Database` con SQL Server, e segnalano l'errore se manca.
+**Dove:** `src/AppEngine.Permissions`, `src/AppEngine.Licensing` e i relativi test.
+**Verifica:** test sul nome mancante visti fallire prima della correzione; il comportamento a connessione aperta non è stato provato su un SQL Server vero.
+
 ### Documentazione della concorrenza in un file dedicato
 
 **Perché:** ottimistica e pessimistica erano sparse nel README di `EFCore`.
