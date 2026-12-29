@@ -69,6 +69,7 @@ dotnet add package TinyAppEngine
 |---|---|
 | [Installazione](https://github.com/AngeloDotNet/appengine/blob/main/docs/installazione.md) | Configurazione del feed NuGet |
 | [Metapacchetto](https://github.com/AngeloDotNet/appengine/blob/main/docs/metapacchetto.md) | Endpoint minimal API ed estensioni di `TinyAppEngine` |
+| [Concorrenza](https://github.com/AngeloDotNet/appengine/blob/main/docs/concorrenza.md) | Concorrenza ottimistica e blocco di riga con `TinyAppEngine.EFCore` |
 | README dei pacchetti (nelle tabelle sopra) | Funzionalità, uso, configurazione e sicurezza di ogni pacchetto |
 | [Wiki di AppEngine](http://wiki.aepserver.it/appengine/intro) | Le pagine dei pacchetti raccolte per area |
 | [Migrazione dalla v1](https://github.com/AngeloDotNet/appengine/blob/main/docs/migrazione-v2.md) | Pacchetti, namespace e cambi di comportamento |

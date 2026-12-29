@@ -4,6 +4,13 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### Documentazione della concorrenza in un file dedicato
+
+**Perché:** ottimistica e pessimistica erano sparse nel README di `EFCore`.
+**Cosa:** nuovo `docs/concorrenza.md` con confronto, esempio e limiti; nel README di `EFCore` resta un riepilogo con il collegamento.
+**Dove:** `docs/`, `src/AppEngine.EFCore/README.md`, `README.md`.
+**Verifica:** collegamenti relativi controllati; quelli assoluti verso `main` funzionano dopo il merge.
+
 ### Correzioni dopo la revisione di blocco di riga, permessi e licenze
 
 **Perché:** la revisione ha trovato casi in cui modifiche, posti, quote o scritture andavano persi o finivano altrove.
