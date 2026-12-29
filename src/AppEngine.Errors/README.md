@@ -15,7 +15,7 @@ Gestione delle eccezioni e risposte ProblemDetails per ASP.NET Core. Fa parte di
 
 ## Installazione
 
-Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è nel [README principale](https://github.com/AngeloDotNet/appengine#installazione).
+Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è in [Installazione](https://github.com/AngeloDotNet/appengine/blob/main/docs/installazione.md).
 
 ```shell
 dotnet add package TinyAppEngine.Errors
@@ -42,16 +42,16 @@ app.Run();
 
 In produzione `/boom` risponde `500` senza il messaggio dell'eccezione; il `traceId` permette di ritrovarlo nei log.
 
+## Sicurezza
+
+- In Development la risposta mostra tipo, messaggio, eccezione interna e stack trace. In produzione `ASPNETCORE_ENVIRONMENT` non deve essere `Development`.
+- Fuori da Development il messaggio dell'eccezione non esce mai: il `traceId` della risposta permette di ritrovare l'errore nei log.
+
 ## Compatibilità
 
 - **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
 - **Dipendenze:** nessuna oltre al framework.
 - **Pacchetti AppEngine:** nessuno.
-
-## Sicurezza
-
-- In Development la risposta mostra tipo, messaggio, eccezione interna e stack trace. In produzione `ASPNETCORE_ENVIRONMENT` non deve essere `Development`.
-- Fuori da Development il messaggio dell'eccezione non esce mai: il `traceId` della risposta permette di ritrovare l'errore nei log.
 
 ## Licenza
 

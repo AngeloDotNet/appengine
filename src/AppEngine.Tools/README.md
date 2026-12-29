@@ -19,7 +19,7 @@ I pacchetti correlati:
 
 ## Installazione
 
-Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è nel [README principale](https://github.com/AngeloDotNet/appengine#installazione).
+Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è in [Installazione](https://github.com/AngeloDotNet/appengine/blob/main/docs/installazione.md).
 
 ```shell
 dotnet add package TinyAppEngine.Tools
@@ -58,7 +58,7 @@ app.Run();
 
 In questo esempio `/status` risponde `204`. `AddVersioningApi` con `OpenApiOptionSettings` e `KeyCloakSettings` aggiunge al documento OpenAPI gli schemi di autenticazione scelti: il resto della configurazione OpenAPI è descritto nel [README di OpenApi](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.OpenApi/README.md).
 
-## Schemi di autenticazione
+### Schemi di autenticazione
 
 Lo schema si attiva da `OpenApiOptionSettings`:
 
@@ -96,16 +96,16 @@ Lo schema descrive il documento: non valida i token. La validazione è in [TinyA
 > [!IMPORTANT]
 > Esporre OpenAPI, Scalar e Swagger UI solo in Development, come nell'esempio.
 
+## Sicurezza
+
+- Gli schemi descrivono l'autenticazione nel documento OpenAPI: non proteggono gli endpoint e non validano i token. La protezione è `RequireAuthorization()` con la validazione JWT del pacchetto Auth.
+- Il documento descrive tutta l'API: va esposto solo in Development, come negli esempi.
+
 ## Compatibilità
 
 - **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
 - **Pacchetti AppEngine:** `TinyAppEngine.Auth` e `TinyAppEngine.OpenApi`, installati insieme a questo pacchetto.
 - **Dipendenze:** quelle dei due pacchetti sopra, nelle versioni fissate in `Directory.Packages.props`.
-
-## Sicurezza
-
-- Gli schemi descrivono l'autenticazione nel documento OpenAPI: non proteggono gli endpoint e non validano i token. La protezione è `RequireAuthorization()` con la validazione JWT del pacchetto Auth.
-- Il documento descrive tutta l'API: va esposto solo in Development, come negli esempi.
 
 ## Licenza
 

@@ -20,25 +20,11 @@ Non è nel metapacchetto `TinyAppEngine`: si installa a parte.
 
 ## Installazione
 
-Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è nel [README principale](https://github.com/AngeloDotNet/appengine#installazione).
+Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è in [Installazione](https://github.com/AngeloDotNet/appengine/blob/main/docs/installazione.md).
 
 ```shell
 dotnet add package TinyAppEngine.Permissions
 ```
-
-## Modello
-
-| Tabella | Contenuto | Chiave |
-|---|---|---|
-| `Permissions` | codice del permesso (es. `orders.delete`) e descrizione | codice |
-| `RolePermissions` | permessi concessi a un ruolo | ruolo, codice, tenant |
-| `UserPermissions` | permessi concessi o negati a un utente | utente, codice, tenant |
-
-Il tenant vuoto (`PermissionTenant.Any`) indica un'assegnazione valida in tutti i tenant. Eliminando un permesso si eliminano le sue assegnazioni.
-
-Le classi corrispondenti sono `PermissionDefinition`, `RoleAssignment` e `UserAssignment`.
-
-Lunghezze massime: 128 caratteri per codice, ruolo e utente, 64 per il tenant, 512 per la descrizione.
 
 ## Uso
 
@@ -67,7 +53,21 @@ modelBuilder.AddPermissions(options =>
 });
 ```
 
-## Calcolo dei permessi
+### Modello
+
+| Tabella | Contenuto | Chiave |
+|---|---|---|
+| `Permissions` | codice del permesso (es. `orders.delete`) e descrizione | codice |
+| `RolePermissions` | permessi concessi a un ruolo | ruolo, codice, tenant |
+| `UserPermissions` | permessi concessi o negati a un utente | utente, codice, tenant |
+
+Il tenant vuoto (`PermissionTenant.Any`) indica un'assegnazione valida in tutti i tenant. Eliminando un permesso si eliminano le sue assegnazioni.
+
+Le classi corrispondenti sono `PermissionDefinition`, `RoleAssignment` e `UserAssignment`.
+
+Lunghezze massime: 128 caratteri per codice, ruolo e utente, 64 per il tenant, 512 per la descrizione.
+
+### Calcolo dei permessi
 
 ```csharp
 using AppEngine.Permissions.DependencyInjection;
@@ -102,7 +102,7 @@ app.MapDelete("/orders/{id}", async (int id, ClaimsPrincipal user, IPermissionSe
     .RequireAuthorization();
 ```
 
-## Protezione degli endpoint
+### Protezione degli endpoint
 
 Su endpoint e gruppi delle Minimal API:
 
@@ -151,7 +151,7 @@ Sulle pagine e sui componenti Blazor l'attributo non è supportato: non va usato
 - Si applica anche la policy di autorizzazione predefinita, e le policy dell'applicazione restano invariate. `AllowAnonymous` apre l'endpoint anche se richiede un permesso.
 - L'applicazione configura l'autenticazione (per esempio con `TinyAppEngine.Auth`); `AddEnginePermissions` registra già l'autorizzazione.
 
-## Amministrazione
+### Amministrazione
 
 `IPermissionAdminService`, registrato da `AddEnginePermissions`, gestisce permessi e assegnazioni.
 
@@ -185,7 +185,7 @@ if (!result.Success)
 - **Elenchi:** paginati, da 1 a 100 elementi, con `PaginatedList<T>` (`PageIndex` da zero).
 - **Esiti:** `Result` di `OperationResults`: non trovato, conflitto, oppure errori di validazione con le chiavi di `PermissionErrorKeys`.
 
-## Endpoint di amministrazione
+### Endpoint di amministrazione
 
 Facoltativi: si attivano con una riga, scegliendo l'indirizzo base e il permesso che li protegge tutti.
 
@@ -210,7 +210,7 @@ app.MapPermissionAdminEndpoints("/api/v1/permissions", "permissions.manage");
 
 Ruoli e utenti viaggiano in query o nel corpo, mai nel percorso. Gli errori sono `ProblemDetails` con chiavi di traduzione: `401`, `403`, `404`, `409`, `422` per i valori non validi, `400` per una richiesta malformata.
 
-### Chi può fare cosa
+#### Chi può fare cosa
 
 - Tutti gli endpoint richiedono il permesso indicato, che l'applicazione crea e assegna nel codice di avvio.
 - **Chiamante senza tenant:** gestisce tutto.
@@ -218,7 +218,7 @@ Ruoli e utenti viaggiano in query o nel corpo, mai nel percorso. Gli errori sono
 - Il permesso che protegge gli endpoint non si può eliminare da qui.
 - Il limite per tenant vale per questi endpoint, non per `IPermissionAdminService`: chi lo espone in altro modo deve applicarlo.
 
-## Regole del calcolo
+### Regole del calcolo
 
 - Senza un'assegnazione che lo concede, un permesso è negato. La negazione all'utente prevale su ogni concessione.
 - Un'assegnazione senza tenant vale ovunque; una con tenant solo in quel tenant.
@@ -228,7 +228,7 @@ Ruoli e utenti viaggiano in query o nel corpo, mai nel percorso. Gli errori sono
 - **Nessun permesso** se l'utente non è identificato, o se il claim di utente o tenant è ripetuto con valori diversi o non è valido (vuoto, con caratteri di controllo, più lungo di 128 caratteri per l'utente o 64 per il tenant).
 - Il tenant si può leggere da altrove registrando un'implementazione di `IPermissionTenantReader`.
 
-### Cache
+#### Cache
 
 Le assegnazioni di ogni ruolo e di ogni utente stanno nella cache FusionCache `Permissions` di [TinyAppEngine.Caching](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Caching/README.md): una modifica fatta con il servizio di amministrazione vale subito, una fatta direttamente sul database alla scadenza. Con più istanze si aggiunge Redis sul builder restituito (`.WithEngineRedis(builder.Configuration)` di `TinyAppEngine.Caching.Redis`). Attivando `IsFailSafeEnabled`, con il database non raggiungibile si riusano assegnazioni scadute, comprese quelle revocate. `EagerRefreshThreshold` viene ignorato, perché la lettura non può continuare in background.
 

@@ -6,7 +6,7 @@
 
 Autenticazione JWT Bearer per ASP.NET Core, configurata da `appsettings.json`: creazione, validazione e rinnovo dei token. Fa parte di [AppEngine](https://github.com/AngeloDotNet/appengine).
 
-## Cosa fa
+## Funzionalità
 
 - Registra lo schema JWT Bearer dalla sezione di configurazione indicata.
 - Valida firma, `exp` e, quando configurati, `iss` e `aud`; accetta solo l'algoritmo configurato (mai `none`).
@@ -15,39 +15,11 @@ Autenticazione JWT Bearer per ASP.NET Core, configurata da `appsettings.json`: c
 
 ## Installazione
 
-Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è nel [README principale](https://github.com/AngeloDotNet/appengine#installazione).
+Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è in [Installazione](https://github.com/AngeloDotNet/appengine/blob/main/docs/installazione.md).
 
 ```bash
 dotnet add package TinyAppEngine.Auth
 ```
-
-## Configurazione
-
-```json
-{
-  "JwtSettings": {
-    "JwtBearer": {
-      "SchemeName": "Bearer",
-      "Algorithm": "HS256",
-      "SecurityKey": "CHANGE-ME-placeholder-not-a-real-key",
-      "Issuers": [ "https://auth.example.test" ],
-      "Audiences": [ "api.example.test" ],
-      "ExpirationTime": "00:15:00",
-      "ClockSkew": "00:05:00",
-      "MaxTokenSizeBytes": 8192,
-      "MaxClaims": 64
-    }
-  }
-}
-```
-
-- `SecurityKey` è un segnaposto: il valore reale arriva da una variabile d'ambiente (`JwtSettings__JwtBearer__SecurityKey`), mai dal repository.
-- `ExpirationTime` è obbligatorio e maggiore di zero. Una scadenza passata esplicitamente a `CreateTokenAsync` o `RefreshTokenAsync` prevale.
-- `ClockSkew` ha come default 5 minuti, la tolleranza di ASP.NET Core.
-- `Issuers` e `Audiences`, se presenti, sono verificati; se assenti non lo sono.
-- `MaxTokenSizeBytes` (default 8192) e `MaxClaims` (default 64) limitano la dimensione e il numero di claim di un token. Valgono sia per le richieste HTTP sia per `IJwtBearerService`: un token oltre il limite è rifiutato prima della verifica della firma.
-- Con un algoritmo HMAC la chiave deve avere una lunghezza minima in byte: 32 per `HS256` (default), 48 per `HS384`, 64 per `HS512`.
-- Le impostazioni si validano all'avvio: una chiave mancante o troppo corta per l'algoritmo, un `ExpirationTime` mancante o non positivo, un `ClockSkew` negativo o un limite non positivo impediscono di avviare l'applicazione.
 
 ## Uso
 
@@ -110,7 +82,45 @@ I nomi dei claim di utente e ruolo si cambiano con `NameClaimType` e `RoleClaimT
 
 Per gli access token di un realm Keycloak si usa invece [TinyAppEngine.Auth.Keycloak](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth.Keycloak/README.md).
 
-## Struttura
+## Configurazione
+
+```json
+{
+  "JwtSettings": {
+    "JwtBearer": {
+      "SchemeName": "Bearer",
+      "Algorithm": "HS256",
+      "SecurityKey": "CHANGE-ME-placeholder-not-a-real-key",
+      "Issuers": [ "https://auth.example.test" ],
+      "Audiences": [ "api.example.test" ],
+      "ExpirationTime": "00:15:00",
+      "ClockSkew": "00:05:00",
+      "MaxTokenSizeBytes": 8192,
+      "MaxClaims": 64
+    }
+  }
+}
+```
+
+- `SecurityKey` è un segnaposto: il valore reale arriva da una variabile d'ambiente (`JwtSettings__JwtBearer__SecurityKey`), mai dal repository.
+- `ExpirationTime` è obbligatorio e maggiore di zero. Una scadenza passata esplicitamente a `CreateTokenAsync` o `RefreshTokenAsync` prevale.
+- `ClockSkew` ha come default 5 minuti, la tolleranza di ASP.NET Core.
+- `Issuers` e `Audiences`, se presenti, sono verificati; se assenti non lo sono.
+- `MaxTokenSizeBytes` (default 8192) e `MaxClaims` (default 64) limitano la dimensione e il numero di claim di un token. Valgono sia per le richieste HTTP sia per `IJwtBearerService`: un token oltre il limite è rifiutato prima della verifica della firma.
+- Con un algoritmo HMAC la chiave deve avere una lunghezza minima in byte: 32 per `HS256` (default), 48 per `HS384`, 64 per `HS512`.
+- Le impostazioni si validano all'avvio: una chiave mancante o troppo corta per l'algoritmo, un `ExpirationTime` mancante o non positivo, un `ClockSkew` negativo o un limite non positivo impediscono di avviare l'applicazione.
+
+## Sicurezza
+
+- La chiave di firma è un segreto: va in una variabile d'ambiente o nei User Secrets, mai nel repository. Chi la conosce può firmare token accettati dall'applicazione, quindi va sostituita se esposta.
+- Un token senza firma (`alg: none`) non è mai accettato.
+- Il middleware HTTP accetta solo l'algoritmo configurato: un token firmato con un altro algoritmo HMAC, anche se la chiave è la stessa, è rifiutato con 401.
+- Un token oltre `MaxTokenSizeBytes` o con più di `MaxClaims` claim viene rifiutato prima della verifica della firma.
+- Una configurazione non valida (chiave mancante o troppo corta, `ExpirationTime` mancante, `ClockSkew` negativo, limiti non positivi) blocca l'avvio: l'applicazione non parte con impostazioni deboli.
+
+## Note e limiti
+
+### Struttura
 
 | Cartella | Contenuto |
 |---|---|
@@ -127,14 +137,6 @@ Il pacchetto `TinyAppEngine.Tools` dipende da questo pacchetto per gli schemi di
 - **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
 - **Dipendenze:** `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.16 e `Microsoft.Bcl.Cryptography` 10.0.16, versioni fissate in `Directory.Packages.props`.
 - **Pacchetti AppEngine:** nessuno. È usato da `TinyAppEngine.Tools`.
-
-## Sicurezza
-
-- La chiave di firma è un segreto: va in una variabile d'ambiente o nei User Secrets, mai nel repository. Chi la conosce può firmare token accettati dall'applicazione, quindi va sostituita se esposta.
-- Un token senza firma (`alg: none`) non è mai accettato.
-- Il middleware HTTP accetta solo l'algoritmo configurato: un token firmato con un altro algoritmo HMAC, anche se la chiave è la stessa, è rifiutato con 401.
-- Un token oltre `MaxTokenSizeBytes` o con più di `MaxClaims` claim viene rifiutato prima della verifica della firma.
-- Una configurazione non valida (chiave mancante o troppo corta, `ExpirationTime` mancante, `ClockSkew` negativo, limiti non positivi) blocca l'avvio: l'applicazione non parte con impostazioni deboli.
 
 ## Licenza
 
