@@ -4,6 +4,13 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### Correzioni dopo la revisione di blocco di riga, permessi e licenze
+
+**Perché:** la revisione ha trovato casi in cui modifiche, posti, quote o scritture andavano persi o finivano altrove.
+**Cosa:** `FindForUpdateAsync` traccia l'entità anche con un contesto `NoTracking` e rilegge l'istanza già tracciata qualunque sia il tipo della chiave; l'amministrazione di permessi e licenze segue le factory del `DbContext`; la riduzione dei posti non può scendere sotto quelli assegnati nel frattempo; un identificativo che differisce solo per le maiuscole non condivide il posto; `ConsumeQuota` restituisce l'unità anche con `Forbid` e `Challenge`.
+**Dove:** `src/AppEngine.EFCore`, `src/AppEngine.Permissions`, `src/AppEngine.Licensing` e i relativi test.
+**Verifica:** test per ogni difetto, visti fallire prima della correzione (salvo quello sulla factory delle licenze, gemello di quello dei permessi); blocco di riga provato su PostgreSQL.
+
 ### Pacchetto delle licenze
 
 **Perché:** servono licenze per aziende e singoli utenti, con quello che il piano permette di usare.
