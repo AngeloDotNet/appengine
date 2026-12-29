@@ -4,6 +4,13 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### Icone e banner aggiornati
+
+**Perché:** due coppie di icone avevano lo stesso disegno, il banner principale mostrava 15 pacchetti su 19 e il testo di due banner era superato.
+**Cosa:** nuovo disegno per `Permissions` (interruttori) e `Caching.Redis` (nodo collegato a quattro istanze), con i rispettivi banner; banner principale con tutte le icone; testi dei banner di `Tools` ed `EFCore`.
+**Dove:** `docs/images/`, `src/AppEngine.Permissions/icon.png`, `src/AppEngine.Caching.Redis/icon.png`.
+**Verifica:** controllo visivo delle immagini e build in configurazione Release.
+
 ### README principale diviso in più file
 
 **Perché:** il README principale era troppo lungo da leggere.
