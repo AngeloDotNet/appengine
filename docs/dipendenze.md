@@ -18,10 +18,10 @@ I nomi in «Usato da» sono senza il prefisso `TinyAppEngine.`; oltre a questi i
 | [`Microsoft.AspNetCore.Authentication.JwtBearer`](https://www.nuget.org/packages/Microsoft.AspNetCore.Authentication.JwtBearer) | Microsoft | MIT | Auth, Auth.Keycloak |
 | [`Microsoft.AspNetCore.OpenApi`](https://www.nuget.org/packages/Microsoft.AspNetCore.OpenApi) | Microsoft | MIT | `TinyAppEngine`, OpenApi |
 | [`Microsoft.Bcl.Cryptography`](https://www.nuget.org/packages/Microsoft.Bcl.Cryptography) | Microsoft | MIT | Auth, Auth.Keycloak |
-| [`Microsoft.EntityFrameworkCore`](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore) | Microsoft | MIT | EFCore, EFCore.Repositories, EFCore.UnitOfWork, Permissions |
-| [`Microsoft.EntityFrameworkCore.Relational`](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Relational) | Microsoft | MIT | EFCore, EFCore.UnitOfWork, Permissions |
+| [`Microsoft.EntityFrameworkCore`](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore) | Microsoft | MIT | EFCore, EFCore.Repositories, EFCore.UnitOfWork, Licensing, Permissions |
+| [`Microsoft.EntityFrameworkCore.Relational`](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Relational) | Microsoft | MIT | EFCore, EFCore.UnitOfWork, Licensing, Permissions |
 | [`Microsoft.Extensions.Caching.StackExchangeRedis`](https://www.nuget.org/packages/Microsoft.Extensions.Caching.StackExchangeRedis) | Microsoft | MIT | Caching.Redis |
-| [`OperationResultTools`](https://www.nuget.org/packages/OperationResultTools) | Marco Minerva | MIT | EFCore, EFCore.Repositories, Permissions |
+| [`OperationResultTools`](https://www.nuget.org/packages/OperationResultTools) | Marco Minerva | MIT | EFCore, EFCore.Repositories, Licensing, Permissions |
 | [`OperationResultTools.AspNetCore.Http`](https://www.nuget.org/packages/OperationResultTools.AspNetCore.Http) | Marco Minerva | MIT | Results |
 | [`Scalar.AspNetCore`](https://www.nuget.org/packages/Scalar.AspNetCore) | Scalar | MIT | OpenApi |
 | [`Serilog.AspNetCore`](https://www.nuget.org/packages/Serilog.AspNetCore) | Microsoft, Serilog Contributors | Apache-2.0 | Logging.Serilog |

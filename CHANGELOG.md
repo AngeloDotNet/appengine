@@ -4,6 +4,13 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### Pacchetto delle licenze
+
+**Perché:** servono licenze per aziende e singoli utenti, con quello che il piano permette di usare.
+**Cosa:** nuovo pacchetto opzionale `TinyAppEngine.Licensing` 1.0: piani con funzioni e quote, validità, posti, tetto per utente, `RequireFeature`, `ConsumeQuota` e servizi.
+**Dove:** `src/AppEngine.Licensing`, `tests/AppEngine.Licensing.Tests`, `.github/workflows/publish_licensing.yml`.
+**Verifica:** 31 test, compresa la concorrenza di posti e quote su PostgreSQL 19; SQL Server non provato.
+
 ### Permessi con un database per tenant
 
 **Perché:** la cache non distingueva i database e l'amministrazione, creando un contesto in uno scope nuovo, poteva perdere la scelta del database fatta per la richiesta.

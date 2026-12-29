@@ -19,6 +19,7 @@ public sealed class DependencyTests
         ["AppEngine.EFCore.Repositories"] = ["EFCore"],
         ["AppEngine.EFCore.UnitOfWork"] = [],
         ["AppEngine.Errors"] = [],
+        ["AppEngine.Licensing"] = [],
         ["AppEngine.Localization"] = [],
         ["AppEngine.Logging.Serilog"] = [],
         ["AppEngine.OpenApi"] = [],
@@ -35,7 +36,7 @@ public sealed class DependencyTests
     [
         "AppEngine.Auth.Identity", "AppEngine.Auth.Keycloak", "AppEngine.Caching", "AppEngine.Caching.Redis", "AppEngine.EFCore.Repositories",
         "AppEngine.EFCore.UnitOfWork",
-        "AppEngine.Logging.Serilog", "AppEngine.Permissions"
+        "AppEngine.Licensing", "AppEngine.Logging.Serilog", "AppEngine.Permissions"
     ];
 
     private static readonly Dictionary<string, XDocument> Projects = Directory
@@ -65,7 +66,7 @@ public sealed class DependencyTests
     [InlineData("Serilog", "AppEngine.Logging.Serilog")]
     [InlineData("ZiggyCreatures", "AppEngine.Caching")]
     [InlineData("StackExchange", "AppEngine.Caching.Redis")]
-    [InlineData("Microsoft.EntityFrameworkCore", "AppEngine.EFCore", "AppEngine.Permissions")]
+    [InlineData("Microsoft.EntityFrameworkCore", "AppEngine.EFCore", "AppEngine.Licensing", "AppEngine.Permissions")]
     [InlineData("Scalar", "AppEngine.OpenApi")]
     [InlineData("Swashbuckle", "AppEngine.OpenApi")]
     public void A_third_party_library_stays_in_its_packages(string library, params string[] owners)

@@ -31,6 +31,7 @@ Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso co
 | `TinyAppEngine.Auth` | Autenticazione JWT Bearer da configurazione | sì | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth/README.md) |
 | `TinyAppEngine.Auth.Identity` | Login con ASP.NET Core Identity e JWT | no | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth.Identity/README.md) |
 | `TinyAppEngine.Auth.Keycloak` | Access token di un realm Keycloak | no | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth.Keycloak/README.md) |
+| `TinyAppEngine.Licensing` | Licenze di aziende e utenti: piani, posti e quote | no | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Licensing/README.md) |
 | `TinyAppEngine.Permissions` | Permessi su database per ruoli e utenti | no | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Permissions/README.md) |
 | `TinyAppEngine.Security` | Header di sicurezza e rate limiting | sì | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Security/README.md) |
 | `TinyAppEngine.Tools` | Schemi di sicurezza OpenAPI: autenticazione semplice e Keycloak | sì | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Tools/README.md) |
