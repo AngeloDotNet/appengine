@@ -62,7 +62,9 @@ public sealed record LoginRequest(string UserName, string Password);
 
 Il limite di richieste dell'esempio viene da [`TinyAppEngine.Security`](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Security/README.md), da installare a parte: sull'endpoint di login un limite va sempre previsto. `CreateTokenAsync` restituisce `null` quando il token non viene rilasciato (credenziali errate, account bloccato o non ammesso, secondo fattore attivo). La sezione `JwtSettings` è quella di [TinyAppEngine.Auth](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth/README.md).
 
-## Impostazioni predefinite
+## Configurazione
+
+### Impostazioni predefinite
 
 | Impostazione | Valore |
 |---|---|
@@ -79,7 +81,7 @@ builder.Services.AddTokenIdentity<IdentityUser>(options => options.Password.Requ
 
 Le iterazioni si possono solo aumentare, con `Configure<PasswordHasherOptions>` dopo `AddTokenIdentity`; non si leggono dalla sezione di configurazione.
 
-## Configurazione da appsettings.json
+### Configurazione da appsettings.json
 
 ```csharp
 builder.Services.AddTokenIdentity<IdentityUser>(builder.Configuration);
@@ -97,7 +99,9 @@ builder.Services.AddTokenIdentity<IdentityUser>(builder.Configuration);
 
 La sezione ha la struttura di `IdentityOptions`; il nome si può cambiare con il secondo parametro. Se la sezione manca, o il nome è scritto male, restano i valori predefiniti. Un valore della sezione vince su quello impostato nel codice.
 
-## Minimi di sicurezza
+## Sicurezza
+
+### Minimi di sicurezza
 
 L'applicazione non si avvia se un valore, impostato nel codice o nella configurazione, è più debole di questi:
 
@@ -109,18 +113,18 @@ L'applicazione non si avvia se un valore, impostato nel codice o nella configura
 | `Lockout:AllowedForNewUsers` | solo `true` |
 | Iterazioni dell'hash (solo da codice) | almeno 220.000, in formato `IdentityV3` |
 
-## Compatibilità
-
-- **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
-- **Dipendenze:** nessuna oltre al framework.
-- **Pacchetti AppEngine:** `TinyAppEngine.Auth`.
-
-## Da sapere
+## Note e limiti
 
 - **Secondo fattore:** a un utente che lo ha attivo non viene rilasciato alcun token.
 - **Revoca:** il token resta valido fino alla scadenza anche se l'account viene bloccato o la password cambia; conviene una durata breve.
 - **Limiti del token:** `TinyAppEngine.Auth` rifiuta per default i token oltre 64 claim o 8192 byte (`MaxClaims`, `MaxTokenSizeBytes`): da tenere presente per utenti con molti ruoli.
 - **Password esistenti:** quelle salvate con meno iterazioni vengono aggiornate al primo accesso riuscito.
+
+## Compatibilità
+
+- **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
+- **Dipendenze:** nessuna oltre al framework.
+- **Pacchetti AppEngine:** `TinyAppEngine.Auth`.
 
 ## Licenza
 

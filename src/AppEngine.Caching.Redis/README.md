@@ -6,6 +6,15 @@
 
 Aggiunge Redis a [TinyAppEngine.Caching](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Caching/README.md): livello distribuito (L2), backplane tra le istanze e serializzazione con `System.Text.Json`.
 
+## Funzionalità
+
+- `WithEngineRedis`, per aggiungere Redis alla cache predefinita e a quelle con nome, da configurazione e da codice;
+- livello distribuito (L2) e backplane tra le istanze;
+- serializzazione con `System.Text.Json`;
+- validazione delle opzioni di connessione all'avvio.
+
+## Installazione
+
 Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è nel [README principale](https://github.com/AngeloDotNet/appengine#installazione).
 
 ```bash
@@ -14,7 +23,7 @@ dotnet add package TinyAppEngine.Caching.Redis
 
 Serve quando più istanze o container devono condividere la cache. Con una sola istanza basta `TinyAppEngine.Caching`.
 
-## Utilizzo
+## Uso
 
 ```csharp
 using AppEngine.Caching;
@@ -55,13 +64,13 @@ La connessione si può impostare o completare da codice con `WithEngineRedis(bui
 
 Con il pacchetto, la cache accetta nella sezione `Caching` (o `Caching:<nome>`) le opzioni del livello distribuito, del backplane e dell'auto-recovery, per esempio `DefaultEntryOptions:DistributedCacheDuration`. `EnableAutoClone` funziona, perché il serializzatore è registrato.
 
-## Più applicazioni sullo stesso Redis
+### Più applicazioni sullo stesso Redis
 
 `CacheKeyPrefix` separa sia le chiavi sia le notifiche: ogni applicazione deve avere il suo. Il canale del backplane è il prefisso, salvo che si imposti `BackplaneChannelPrefix`. Le istanze di una stessa applicazione devono avere lo stesso prefisso.
 
 Il prefisso separa i dati, non li protegge: chi ha la password di Redis legge le voci di tutte le applicazioni.
 
-## Limiti
+## Note e limiti
 
 - L'invalidazione tra istanze non è immediata: la notifica arriva poco dopo la scrittura.
 - I valori devono essere serializzabili con `System.Text.Json`.

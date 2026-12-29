@@ -4,6 +4,13 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### Documentazione riorganizzata e dipendenze dichiarate
+
+**Perché:** i README dei pacchetti avevano sezioni e nomi diversi, il README principale non aveva un indice e le dipendenze NuGet non erano dichiarate in un solo punto.
+**Cosa:** stesso schema di sezioni in tutti i README dei pacchetti, senza cambiare il testo; README principale con indice, pacchetti per area, collegamenti alla documentazione e sezione Dipendenze con autore e licenza; tolto dal README principale l’esempio di Serilog, già presente nel README del pacchetto.
+**Dove:** `README.md`, `src/*/README.md`, `CONTRIBUTING.md`.
+**Verifica:** nomi delle dipendenze uguali a quelli di `Directory.Packages.props`; licenze lette dai file `.nuspec`; nessuna riga di testo persa nel riordino.
+
 ### Test sull'ultima pagina piena del repository
 
 **Perché:** il caso di un'ultima pagina piena, senza pagina successiva, non era più coperto dopo il passaggio al pacchetto `Repositories`.

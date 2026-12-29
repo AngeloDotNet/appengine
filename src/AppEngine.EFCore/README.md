@@ -96,7 +96,7 @@ public sealed class UpdateProductValidator : AbstractValidator<UpdateProductDto>
 }
 ```
 
-## Multi-tenancy
+### Multi-tenancy
 
 È facoltativa e isola i dati delle entità `ITenantEntity<TTenantId>`. `TTenantId` può essere `Guid`, `int`, `string` o un altro tipo `IParsable<T>`: uno solo per applicazione.
 
@@ -133,7 +133,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
 - **Da controllare nell'applicazione:** `IgnoreQueryFilters` (anche per leggere solo i record cancellati, va indicato il nome del filtro), SQL scritto a mano e tabelle senza `ITenantEntity` non sono isolati; `ExecuteUpdate` ed `ExecuteDelete` rispettano il filtro ma non passano dall'interceptor; `Find` restituisce un'entità già caricata nel contesto senza rifare la query. Il claim deve venire da un token verificato dal server.
 - **Contesto:** il tenant arriva dal costruttore, quindi `AddDbContextPool` non è adatto.
 
-## Migrazioni e utente corrente
+### Migrazioni e utente corrente
 
 ```csharp
 using AppEngine.EFCore.DependencyInjection;
@@ -145,7 +145,14 @@ Con più istanze conviene applicare le migrazioni in un passo del rilascio, non 
 
 Per l'auditing l'utente viene letto dalla richiesta HTTP (`CurrentUserService`); per job e altri contesti si registra una propria `ICurrentUserService`.
 
-## Da sapere
+## Sicurezza
+
+- Gli endpoint CRUD non impongono autorizzazione né controlli di proprietà. Senza di essi un utente può leggere o modificare le risorse di un altro (IDOR): vanno aggiunti per ogni risorsa.
+- Fuori dagli endpoint CRUD, la cancellazione logica nasconde i dati solo se il filtro è dichiarato nel `DbContext`.
+- I dati di auditing (chi ha modificato e quando) sono dati personali: vanno conservati e cancellati secondo le regole del progetto.
+- La stringa di connessione spesso contiene credenziali: va in User Secrets o in variabili d'ambiente, mai nel repository.
+
+## Note e limiti
 
 - **Autorizzazione:** gli endpoint CRUD non la impongono. Va aggiunta sul gruppo restituito (`RequireAuthorization()`), insieme ai controlli di proprietà sui dati.
 - **Cancellazione logica:** gli endpoint CRUD non restituiscono, modificano o cancellano mai un record già cancellato (`404`). Le altre query sono filtrate solo con `ApplySoftDeleteQueryFilter()` nel `DbContext` (filtro con nome `SoftDelete`, escludibile con `IgnoreQueryFilters`) o con `WhereActive()`. Un'entità con un filtro senza nome non può ricevere anche quello con nome: in quel caso si dichiarano entrambi con un nome.
@@ -166,13 +173,6 @@ Per l'auditing l'utente viene letto dalla richiesta HTTP (`CurrentUserService`);
 - **Dipendenze:** `Microsoft.EntityFrameworkCore` e `Microsoft.EntityFrameworkCore.Relational` 10.0.16 (EF Core 10), `OperationResultTools` 1.0.39. `FluentValidation` 12.2.0 arriva da `TinyAppEngine.Validations`. Versioni fissate in `Directory.Packages.props`.
 - **Provider:** va scelto compatibile con EF Core 10.
 - **Pacchetti AppEngine:** `TinyAppEngine.Validations`.
-
-## Sicurezza
-
-- Gli endpoint CRUD non impongono autorizzazione né controlli di proprietà. Senza di essi un utente può leggere o modificare le risorse di un altro (IDOR): vanno aggiunti per ogni risorsa.
-- Fuori dagli endpoint CRUD, la cancellazione logica nasconde i dati solo se il filtro è dichiarato nel `DbContext`.
-- I dati di auditing (chi ha modificato e quando) sono dati personali: vanno conservati e cancellati secondo le regole del progetto.
-- La stringa di connessione spesso contiene credenziali: va in User Secrets o in variabili d'ambiente, mai nel repository.
 
 ## Licenza
 

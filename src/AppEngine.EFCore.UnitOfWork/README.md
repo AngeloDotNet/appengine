@@ -6,6 +6,13 @@
 
 Unit of work **facoltativa** e sottile sopra il `DbContext` di Entity Framework Core, con transazioni esplicite. Fa parte di [AppEngine](https://github.com/AngeloDotNet/appengine).
 
+## Funzionalità
+
+- `IUnitOfWork`, registrata con `AddUnitOfWork<TDbContext>`;
+- un solo salvataggio per più modifiche;
+- transazioni esplicite;
+- `ExecuteInTransactionAsync`, compatibile con la riesecuzione automatica di EF Core.
+
 ## Installazione
 
 Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è nel [README principale](https://github.com/AngeloDotNet/appengine#installazione).
@@ -41,7 +48,7 @@ await unitOfWork.ExecuteInTransactionAsync(async token =>
 }, ct);                                       // commit se va a buon fine, rollback se fallisce
 ```
 
-## Metodi
+### Metodi
 
 | Metodo di `IUnitOfWork` | Effetto |
 |---|---|
@@ -50,7 +57,7 @@ await unitOfWork.ExecuteInTransactionAsync(async token =>
 | `BeginTransactionAsync` | Apre una transazione esplicita |
 | `CommitTransactionAsync`, `RollbackTransactionAsync` | La confermano o la annullano |
 
-## Da sapere
+## Note e limiti
 
 - **Un solo contesto:** chiamare `AddUnitOfWork` per un secondo `DbContext` produce `InvalidOperationException`.
 - **Transazione:** una `SaveChangesAsync` è già atomica. La transazione esplicita serve solo per più salvataggi.

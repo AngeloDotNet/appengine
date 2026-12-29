@@ -63,19 +63,19 @@ app.Run();
 | `NameClaimType` | `preferred_username` | Claim usato come nome utente. |
 | `ClockSkew` | 30 secondi | Tolleranza sulla scadenza. |
 
-## Compatibilità
-
-- **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
-- **Dipendenze:** `Microsoft.AspNetCore.Authentication.JwtBearer`.
-- **Pacchetti AppEngine:** nessuno.
-
-## Da sapere
+## Note e limiti
 
 - **Audience:** Keycloak non mette per forza l'API tra i destinatari del token. Si aggiunge al client che chiede il token un mapper di tipo *Audience*.
 - **Nomi dei ruoli:** ruoli di realm e ruoli del client finiscono nello stesso insieme, quindi un nome uguale nei due vale come lo stesso ruolo. I ruoli degli altri client sono ignorati.
 - **Claim:** restano con i nomi del token (`sub`, `preferred_username`), senza la conversione nei tipi di `ClaimTypes`.
 - **Con `TinyAppEngine.Auth`:** si usa l'uno o l'altro, perché entrambi registrano lo schema `Bearer`.
 - **Revoca:** un token resta valido fino alla scadenza anche dopo il logout in Keycloak; conviene una durata breve.
+
+## Compatibilità
+
+- **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
+- **Dipendenze:** `Microsoft.AspNetCore.Authentication.JwtBearer`.
+- **Pacchetti AppEngine:** nessuno.
 
 ## Licenza
 

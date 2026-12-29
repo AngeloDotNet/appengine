@@ -6,7 +6,7 @@
 
 Arricchimento opzionale dei log [Serilog](https://serilog.net/) per ASP.NET Core. Aggiunge a ogni evento i dati della richiesta HTTP corrente.
 
-## Cosa aggiunge
+## Funzionalità
 
 `HttpContextEnricher` (namespace `AppEngine.Logging.Serilog`) aggiunge agli eventi le proprietà:
 
@@ -27,7 +27,7 @@ Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazi
 dotnet add package TinyAppEngine.Logging.Serilog
 ```
 
-## Utilizzo
+## Uso
 
 ```csharp
 using AppEngine.Logging.Serilog;
@@ -42,7 +42,12 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
 > [!NOTE]
 > `UserName` è un dato personale: valutare se conservarlo nei log.
 
-## Note
+## Sicurezza
+
+- `UserName` è un dato personale: conservarlo nei log solo se serve, con tempi di conservazione definiti.
+- `User-Agent` arriva dal client: è un dato non fidato, anche dopo la sostituzione di CR e LF.
+
+## Note e limiti
 
 - Il pacchetto è opzionale: `TinyAppEngine` non dipende più da Serilog. Chi usava `AppEngine.Logging.HttpContextEnricher` deve aggiungere questo pacchetto e cambiare il namespace in `AppEngine.Logging.Serilog`.
 
@@ -51,11 +56,6 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
 - **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
 - **Dipendenze:** `Serilog.AspNetCore` 10.0.0, fissata in `Directory.Packages.props`.
 - **Pacchetti AppEngine:** nessuno.
-
-## Sicurezza
-
-- `UserName` è un dato personale: conservarlo nei log solo se serve, con tempi di conservazione definiti.
-- `User-Agent` arriva dal client: è un dato non fidato, anche dopo la sostituzione di CR e LF.
 
 ## Licenza
 
