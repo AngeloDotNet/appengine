@@ -43,6 +43,7 @@ public static class GenericCrudEndpoints
     /// Without <c>If-Match</c> the version read by the client is not checked.
     /// A duplicate key or unique index value is answered with <c>409</c> and the key <c>ERROR_{ENTITY}_ALREADY_EXISTS</c>;
     /// it is recognized on PostgreSQL, SQL Server and SQLite. Other database errors are not handled.
+    /// A string key containing <c>/</c> is rejected by <c>POST /</c> with <c>422</c>, because <c>/{id}</c> could not address it.
     /// Only the tokens declared on the entity itself count: those of owned or complex types produce no <c>ETag</c>.
     /// The entity must have a single primary key of type <typeparamref name="TKey"/>. To check this, <typeparamref name="TDbContext"/> is resolved
     /// from a new scope while the routes are mapped.
@@ -119,6 +120,14 @@ public static class GenericCrudEndpoints
         Delegate handler2 = async ([FromBody] TCreateDto dto, TDbContext db, HttpContext http, CancellationToken ct) =>
         {
             var entity = toEntityFromCreate(dto);
+
+            // La rotta /{id} non decodifica %2F: una chiave con "/" non si potrebbe più leggere, modificare né cancellare
+            if (idSelector(entity) is string key && key.Contains('/'))
+            {
+                return Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: "ERROR_KEY_NOT_ALLOWED",
+                    detail: "The key must not contain '/'.");
+            }
+
             db.Set<TEntity>().Add(entity);
             if (await SaveAsync(db, alreadyExistsKey, ct) is { } failure)
             {
@@ -140,6 +149,7 @@ public static class GenericCrudEndpoints
         .Produces<TReadDto>(StatusCodes.Status201Created)
         .ProducesProblem(StatusCodes.Status403Forbidden)
         .ProducesProblem(StatusCodes.Status409Conflict)
+        .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
         .WithName($"{validationGroupName}_Create")
         .WithDescription($"Creates a new {entityName} entity.")
         .WithSummary($"Creates a new {entityName} entity.");

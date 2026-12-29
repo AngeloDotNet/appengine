@@ -149,6 +149,36 @@ public class GenericCrudEndpointsKeyTests
         Assert.Equal(key, created!.Id);
     }
 
+    // Una chiave con "/" non si potrebbe poi leggere, modificare né cancellare: non va creata
+    [Theory]
+    [InlineData("a/b")]
+    [InlineData("/")]
+    [InlineData("../x")]
+    public async Task Create_StringKeyWithSlash_Returns422AndSavesNothing(string key)
+    {
+        await using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddDbContext<CountryContext>(options => options.UseSqlite(connection));
+        builder.Services.AddScoped<IValidator<Country>>(_ => new InlineValidator<Country>());
+        await using var app = builder.Build();
+        MapCrud<Country, string, CountryContext>(app, e => e.Id);
+
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CountryContext>();
+        await db.Database.EnsureCreatedAsync();
+
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+
+        var response = await client.PostAsJsonAsync("/items", new Country { Id = key });
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Contains("ERROR_KEY_NOT_ALLOWED", await response.Content.ReadAsStringAsync());
+        Assert.Empty(await db.Countries.ToListAsync());
+    }
+
     private static WebApplication BuildCountryApp()
     {
         var builder = WebApplication.CreateBuilder();
