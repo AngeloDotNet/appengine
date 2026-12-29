@@ -4,6 +4,14 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### Chiavi con "/" nel CRUD generico
+
+**Perché:** un record con una chiave come `a/b` veniva creato, ma `GET`, `PUT` e `DELETE` rispondevano 404.
+**Cosa:** `POST` rifiuta con 422 (`ERROR_KEY_NOT_ALLOWED`) una chiave stringa che contiene `/`.
+**Dove:** `src/AppEngine.EFCore`.
+**Verifica:** test di integrazione, visti fallire prima della correzione.
+**Note:** un client che creava queste chiavi ora riceve 422; i record già salvati restano non raggiungibili dal CRUD.
+
 ### Duplicati del CRUD generico
 
 **Perché:** una chiave o un valore unico già presente faceva rispondere 500.
