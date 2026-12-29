@@ -160,9 +160,18 @@ public static class ServiceCollectionExtensions
 
             foreach (var policy in apiPolicyOptions)
             {
-                options.Policies.Sunset(policy.MajorVersion)
-                    .Effective(policy.EffectiveDate)
-                    .Link(policy.Link).Title(policy.Title).Type(policy.Type);
+                var sunset = options.Policies.Sunset(policy.MajorVersion);
+
+                // Data e link non configurati non si pubblicano: uscirebbero 01/01/0001 e un indirizzo inventato
+                if (policy.EffectiveDate != default)
+                {
+                    sunset.Effective(policy.EffectiveDate);
+                }
+
+                if (!string.IsNullOrWhiteSpace(policy.Link))
+                {
+                    sunset.Link(policy.Link).Title(policy.Title).Type(policy.Type);
+                }
             }
         }
     }

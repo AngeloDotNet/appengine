@@ -15,13 +15,14 @@ public sealed class ApiPoliciesSettings
 
     /// <summary>
     /// Gets or sets the date and time when the associated change or action becomes effective.
+    /// When not set, no date is published.
     /// </summary>
     public DateTimeOffset EffectiveDate { get; set; }
 
     /// <summary>
-    /// Gets or sets the hyperlink associated with the item.
+    /// Gets or sets the hyperlink associated with the item. When empty, no link is published.
     /// </summary>
-    public string Link { get; set; } = "https://example.com/api/v1";
+    public string Link { get; set; } = "";
 
     /// <summary>
     /// Gets or sets the title associated with the resource.
