@@ -92,16 +92,25 @@ public sealed class TenantSaveChangesInterceptor<TTenantId> : SaveChangesInterce
         var changed = entries.Where(e => e.Metadata.IsOwned()
             && e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted);
 
+        // Un indice per relazione: cercare ogni proprietario tra tutte le voci costerebbe in modo quadratico
+        var principals = new Dictionary<IForeignKey, Dictionary<object?[], EntityEntry>>();
+
         foreach (var entry in changed)
         {
             var current = entry;
 
             while (current.Metadata.FindOwnership() is { } ownership)
             {
-                var dependent = current;
-                current = entries.Find(e => ownership.PrincipalEntityType.IsAssignableFrom(e.Metadata)
-                        && SameKey(ownership, dependent, e))
-                    ?? throw new TenantViolationException("The owner of the changed data is not tracked.");
+                if (!principals.TryGetValue(ownership, out var index))
+                {
+                    index = IndexPrincipals(ownership, entries);
+                    principals.Add(ownership, index);
+                }
+
+                if (!index.TryGetValue(KeyOf(current, ownership.Properties), out current!))
+                {
+                    throw new TenantViolationException("The owner of the changed data is not tracked.");
+                }
             }
 
             if (current.State is EntityState.Unchanged && current.Entity is ITenantEntity<TTenantId>)
@@ -111,11 +120,42 @@ public sealed class TenantSaveChangesInterceptor<TTenantId> : SaveChangesInterce
         }
     }
 
-    private static bool SameKey(IForeignKey ownership, EntityEntry dependent, EntityEntry principal)
-        => ownership.Properties.Zip(ownership.PrincipalKey.Properties).All(pair =>
-            Equals(dependent.Property(pair.First.Name).CurrentValue, principal.Property(pair.Second.Name).CurrentValue));
+    private static Dictionary<object?[], EntityEntry> IndexPrincipals(IForeignKey ownership, List<EntityEntry> entries)
+    {
+        var index = new Dictionary<object?[], EntityEntry>(KeyComparer.Instance);
+
+        foreach (var entry in entries.Where(e => ownership.PrincipalEntityType.IsAssignableFrom(e.Metadata)))
+        {
+            index.TryAdd(KeyOf(entry, ownership.PrincipalKey.Properties), entry);
+        }
+
+        return index;
+    }
+
+    private static object?[] KeyOf(EntityEntry entry, IReadOnlyList<IProperty> properties)
+        => [.. properties.Select(property => entry.Property(property.Name).CurrentValue)];
 
     // Una stringa vuota è il valore iniziale tipico di una proprietà string non annullabile
     private static bool IsUnassigned(TTenantId? value)
         => value is null or "" || EqualityComparer<TTenantId>.Default.Equals(value, default);
+
+    // Confronta le chiavi valore per valore, con Equals
+    private sealed class KeyComparer : IEqualityComparer<object?[]>
+    {
+        public static readonly KeyComparer Instance = new();
+
+        public bool Equals(object?[]? x, object?[]? y) => x is not null && y is not null && x.SequenceEqual(y);
+
+        public int GetHashCode(object?[] key)
+        {
+            var hash = new HashCode();
+
+            foreach (var value in key)
+            {
+                hash.Add(value);
+            }
+
+            return hash.ToHashCode();
+        }
+    }
 }
