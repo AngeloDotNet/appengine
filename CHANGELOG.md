@@ -4,6 +4,13 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### Sorgenti dei pacchetti nell'esempio di installazione
+
+**Perché:** chi usa il feed BaGet in Visual Studio vuole vedere insieme i pacchetti di tutte le sorgenti.
+**Cosa:** l'esempio di `nuget.config` riporta la sezione `activePackageSource` e indica la voce **All** di Visual Studio.
+**Dove:** `docs/installazione.md`.
+**Note:** per la documentazione di NuGet la sezione vale solo per le versioni 2.x; l'effetto in Visual Studio non è stato provato.
+
 ### Chiavi non indirizzabili nel CRUD generico
 
 **Perché:** un record con una chiave come `a/b`, vuota o `..` veniva creato, ma `/{id}` non lo poteva raggiungere.
