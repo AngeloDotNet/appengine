@@ -4,10 +4,10 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
-### Chiavi con "/" nel CRUD generico
+### Chiavi non indirizzabili nel CRUD generico
 
-**Perché:** un record con una chiave come `a/b` veniva creato, ma `GET`, `PUT` e `DELETE` rispondevano 404.
-**Cosa:** `POST` rifiuta con 422 (`ERROR_KEY_NOT_ALLOWED`) una chiave stringa che contiene `/`.
+**Perché:** un record con una chiave come `a/b`, vuota o `..` veniva creato, ma `/{id}` non lo poteva raggiungere.
+**Cosa:** `POST` rifiuta con 422 (`ERROR_KEY_NOT_ALLOWED`) una chiave stringa vuota, `.`, `..` o che contiene `/`.
 **Dove:** `src/AppEngine.EFCore`.
 **Verifica:** test di integrazione, visti fallire prima della correzione.
 **Note:** un client che creava queste chiavi ora riceve 422; i record già salvati restano non raggiungibili dal CRUD.
@@ -15,7 +15,7 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 ### Duplicati del CRUD generico
 
 **Perché:** una chiave o un valore unico già presente faceva rispondere 500.
-**Cosa:** `POST` e `PUT` rispondono `409` con `ERROR_<ENTITÀ>_ALREADY_EXISTS`, senza dettagli del database; il duplicato si riconosce su PostgreSQL, SQL Server e SQLite, senza pacchetti nuovi.
+**Cosa:** `POST` e `PUT` rispondono `409` con `ERROR_<ENTITÀ>_ALREADY_EXISTS`, senza dettagli del database; i duplicati di altre entità e quelli in `DELETE` restano errori; il duplicato si riconosce su PostgreSQL, SQL Server e SQLite, senza pacchetti nuovi.
 **Dove:** `src/AppEngine.EFCore`.
 **Verifica:** test di integrazione su SQLite e con gli errori di PostgreSQL e SQL Server simulati, visti fallire prima della correzione; nessuna prova su un server PostgreSQL o SQL Server vero.
 
