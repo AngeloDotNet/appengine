@@ -8,6 +8,8 @@ public class JwtBearerService : IJwtBearerService
     // Chiave costruita una sola volta: le impostazioni non cambiano dopo l'avvio
     private readonly SymmetricSecurityKey signingKey;
 
+    private readonly TimeProvider clock = TimeProvider.System;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="JwtBearerService"/> class.
     /// </summary>
@@ -19,6 +21,17 @@ public class JwtBearerService : IJwtBearerService
     }
 
     /// <summary>
+    /// Initializes a new instance of the <see cref="JwtBearerService"/> class with the clock used to create the tokens.
+    /// The validation of a token keeps using the system clock.
+    /// </summary>
+    /// <param name="jwtBearerSettingsOptions">The options with the settings used to create and validate tokens.</param>
+    /// <param name="timeProvider">The clock that sets the issue and expiration times.</param>
+    public JwtBearerService(IOptions<JwtBearerSettings> jwtBearerSettingsOptions, TimeProvider timeProvider) : this(jwtBearerSettingsOptions)
+    {
+        clock = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+    }
+
+    /// <summary>
     /// Gets the settings used to create and validate tokens.
     /// </summary>
     protected JwtBearerSettings JwtBearerSettings { get; }
@@ -27,7 +40,7 @@ public class JwtBearerService : IJwtBearerService
     public virtual Task<string> CreateTokenAsync(string userName, IList<Claim>? claims = null, string? issuer = null, string? audience = null,
         DateTime? absoluteExpiration = null)
     {
-        var now = DateTime.UtcNow;
+        var now = clock.GetUtcNow().UtcDateTime;
 
         if (absoluteExpiration.HasValue && absoluteExpiration.Value < now)
         {

@@ -15,6 +15,26 @@ public class JwtBearerServiceTests
     private static string Base64Url(string json) => WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(json));
 
     [Fact]
+    public async Task CreateToken_UsesTheInjectedClock()
+    {
+        var now = new DateTimeOffset(2040, 3, 4, 10, 0, 0, TimeSpan.Zero);
+        var settings = new JwtBearerSettings { SecurityKey = Key, ClockSkew = TimeSpan.Zero, ExpirationTime = TimeSpan.FromMinutes(5) };
+        var service = new JwtBearerService(Microsoft.Extensions.Options.Options.Create(settings), new FixedClock(now));
+
+        var token = new JsonWebToken(await service.CreateTokenAsync("mario"));
+
+        Assert.Equal(now.UtcDateTime, token.IssuedAt);
+        Assert.Equal(now.UtcDateTime.AddMinutes(5), token.ValidTo);
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => service.CreateTokenAsync("mario", absoluteExpiration: now.UtcDateTime.AddSeconds(-1)));
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    [Fact]
     public void Constructor_NullOptions_Throws() =>
         Assert.Throws<ArgumentNullException>(() => new JwtBearerService(null!));
 

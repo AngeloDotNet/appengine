@@ -62,7 +62,7 @@ public static class ServiceCollectionExtensions
             services.TryAddSingleton(TimeProvider.System);
 
             // Associa le impostazioni della documentazione alla sezione "ApiDocs" della configurazione.
-            services.Configure<ApiDocsSettings>(configuration.GetSection("ApiDocs"));
+            services.AddOptions<ApiDocsSettings>().Bind(configuration.GetSection("ApiDocs")).ValidateOnStart();
 
             services.AddApiVersioning(options => ApplyApiVersioningOptions(options, apiPolicyOptions))
                 .AddApiExplorer(options =>

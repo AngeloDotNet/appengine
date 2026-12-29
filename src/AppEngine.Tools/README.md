@@ -89,7 +89,7 @@ builder.Services.AddVersioningApi(["v1"], builder.Configuration, openApi, [], ke
 
 Con Keycloak attivo `BaseUrl` e `Realm` sono necessari. La stessa sezione può contenere anche le chiavi di [TinyAppEngine.Auth.Keycloak](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth.Keycloak/README.md), il pacchetto che valida i token.
 
-Il pacchetto espone anche `ConfigureAndGet<T>(configuration, sectionName)`, che associa una sezione alle opzioni e restituisce subito i valori.
+Il pacchetto espone anche `ConfigureAndGet<T>(configuration, sectionName)`, che associa una sezione alle opzioni e restituisce subito i valori. Le opzioni si validano all'avvio: un `IValidateOptions<T>` registrato blocca l'applicazione con un valore non valido.
 
 Lo schema descrive il documento: non valida i token. La validazione è in [TinyAppEngine.Auth](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth/README.md).
 

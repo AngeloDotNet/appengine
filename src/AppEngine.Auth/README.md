@@ -93,6 +93,7 @@ L'endpoint dell'esempio non controlla chi chiama: in un'applicazione il token si
 - `ValidateTokenAsync` restituisce il `ClaimsPrincipal` oppure genera `SecurityTokenException`; `TryValidateTokenAsync` non genera eccezioni.
 - Il rinnovo non revoca il token precedente. Con `validateLifetime: false` si rinnova anche un token scaduto: va usato solo dopo un altro controllo sull'identità del chiamante.
 - `JwtBearerService` si può estendere: i suoi metodi sono `virtual`.
+- Se nel DI è registrato un `TimeProvider`, date di emissione e scadenza dei token usano quell'orologio; la validazione usa sempre l'ora di sistema.
 
 ### Leggere i claim
 
