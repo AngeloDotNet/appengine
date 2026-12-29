@@ -36,7 +36,8 @@ public static class GenericCrudEndpoints
     /// </list>
     /// Entities that implement <see cref="ISoftDelete"/> and are logically deleted are never returned, updated or deleted.
     /// The create and update DTOs are validated as <c>WithValidation</c> of <c>AppEngine.Validations</c> does.
-    /// No authorization and no tenant or ownership filter is applied.
+    /// No authorization and no ownership filter is applied. Tenant isolation applies only when the context uses <c>ApplyTenantQueryFilter</c>
+    /// and <see cref="TenantSaveChangesInterceptor{TTenantId}"/>; a write without a tenant or for another tenant is answered with <c>403</c>.
     /// When the model declares a concurrency token, <c>GET /{id}</c>, <c>POST /</c> and <c>PUT /{id}</c> return a strong <c>ETag</c>.
     /// <c>PUT</c> and <c>DELETE</c> answer <c>412</c> when <c>If-Match</c> does not match it, and <c>409</c> when the entity changes while it is being saved.
     /// Without <c>If-Match</c> the version read by the client is not checked.
@@ -116,7 +117,10 @@ public static class GenericCrudEndpoints
         {
             var entity = toEntityFromCreate(dto);
             db.Set<TEntity>().Add(entity);
-            await db.SaveChangesAsync(ct);
+            if (await SaveAsync(db, ct) is { } failure)
+            {
+                return failure;
+            }
 
             // Il percorso della richiesta comprende PathBase e gli eventuali gruppi che contengono il CRUD
             var collectionPath = http.Request.PathBase.Add(http.Request.Path).ToUriComponent().TrimEnd('/');
@@ -131,6 +135,7 @@ public static class GenericCrudEndpoints
         group.MapPost("/", handler2)
         .WithValidation<TCreateDto>()
         .Produces<TReadDto>(StatusCodes.Status201Created)
+        .ProducesProblem(StatusCodes.Status403Forbidden)
         .WithName($"{validationGroupName}_Create")
         .WithDescription($"Creates a new {entityName} entity.")
         .WithSummary($"Creates a new {entityName} entity.");
@@ -153,9 +158,9 @@ public static class GenericCrudEndpoints
             applyUpdate(entity, dto);
             db.Set<TEntity>().Update(entity);
 
-            if (!await TrySaveAsync(db, ct))
+            if (await SaveAsync(db, ct) is { } failure)
             {
-                return ConcurrencyConflict();
+                return failure;
             }
 
             SetETag(http.Response, await GetStoredETagAsync(db, entity, ct));
@@ -166,6 +171,7 @@ public static class GenericCrudEndpoints
         .WithValidation<TUpdateDto>()
         .Produces(StatusCodes.Status204NoContent)
         .Produces(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status403Forbidden)
         .ProducesProblem(StatusCodes.Status409Conflict)
         .ProducesProblem(StatusCodes.Status412PreconditionFailed)
         .WithName($"{validationGroupName}_Update")
@@ -189,11 +195,12 @@ public static class GenericCrudEndpoints
 
             db.Set<TEntity>().Remove(entity);
 
-            return await TrySaveAsync(db, ct) ? Results.NoContent() : ConcurrencyConflict();
+            return await SaveAsync(db, ct) ?? Results.NoContent();
         };
         group.MapDelete("/{id}", handler4)
         .Produces(StatusCodes.Status204NoContent)
         .Produces(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status403Forbidden)
         .ProducesProblem(StatusCodes.Status409Conflict)
         .ProducesProblem(StatusCodes.Status412PreconditionFailed)
         .WithName($"{validationGroupName}_Delete")
@@ -216,7 +223,7 @@ public static class GenericCrudEndpoints
     {
         var entry = db.Entry(entity);
 
-        if (!entry.Metadata.GetProperties().Any(property => property.IsConcurrencyToken))
+        if (!entry.Metadata.GetProperties().Any(IsVersion))
         {
             return null;
         }
@@ -230,7 +237,7 @@ public static class GenericCrudEndpoints
     {
         // Si usa il valore scritto nel database: un tipo con value converter può non avere nulla da serializzare
         var versions = entityType.GetProperties()
-            .Where(property => property.IsConcurrencyToken)
+            .Where(IsVersion)
             .Select(property =>
             {
                 var value = valueOf(property);
@@ -242,6 +249,9 @@ public static class GenericCrudEndpoints
 
         return versions.Length == 0 ? null : $"\"{Convert.ToBase64String(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(versions)))}\"";
     }
+
+    // TenantId è un token di concorrenza solo per proteggere le scritture: non cambia mai e non dice la versione
+    private static bool IsVersion(IProperty property) => property.IsConcurrencyToken && property.FindAnnotation(TenantAnnotation.Name) is null;
 
     private static void SetETag(HttpResponse response, string? eTag)
     {
@@ -265,17 +275,22 @@ public static class GenericCrudEndpoints
             || (current is not null && tag.Compare(current, useStrongComparison: true)));
     }
 
-    private static async Task<bool> TrySaveAsync(DbContext db, CancellationToken cancellationToken)
+    // null se il salvataggio riesce, altrimenti la risposta da restituire
+    private static async Task<IResult?> SaveAsync(DbContext db, CancellationToken cancellationToken)
     {
         try
         {
             await db.SaveChangesAsync(cancellationToken);
 
-            return true;
+            return null;
         }
         catch (DbUpdateConcurrencyException)
         {
-            return false;
+            return ConcurrencyConflict();
+        }
+        catch (TenantViolationException)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "ERROR_TENANT_FORBIDDEN");
         }
     }
 

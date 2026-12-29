@@ -10,6 +10,7 @@ global using AppEngine.EFCore.Entities;
 global using AppEngine.EFCore.Filtering;
 global using AppEngine.EFCore.Interceptors;
 global using AppEngine.EFCore.Interfaces;
+global using AppEngine.EFCore.MultiTenancy;
 global using AppEngine.EFCore.Options;
 global using AppEngine.EFCore.Services;
 global using AppEngine.EFCore.Tests.TestSupport;

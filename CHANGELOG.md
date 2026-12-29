@@ -4,6 +4,17 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-28
 
+### Multi-tenancy
+**Perché:** il filtro per tenant andava richiamato a ogni query e il tenant assegnato a mano: una dimenticanza esponeva i dati di un altro tenant.
+**Cosa:** `AddMultiTenancy<TTenantId>()`, tenant letto da un claim, filtro globale `ApplyTenantQueryFilter` e interceptor che assegna il tenant e rifiuta le scritture non ammesse (`403` nel CRUD). Facoltativa.
+**Dove:** `src/AppEngine.EFCore`.
+**Verifica:** test di isolamento in lettura e scrittura e via HTTP; build Release senza avvisi e tutti i test.
+
+### Controlli sulle pull request
+**Perché:** sulle pull request partiva solo il linter: build e test giravano dopo il merge, durante la pubblicazione.
+**Cosa / Dove:** nuovo `.github/workflows/ci.yml` con restore bloccato, verifica della formattazione, build, test, confronto dell’API pubblica (`.github/scripts/check-public-api.sh`, con la validazione dei pacchetti dell’SDK) e audit dei pacchetti; `CONTRIBUTING.md`. Una rottura dell’API ferma la PR, salvo che la major del pacchetto sia superiore a quella su `main`.
+**Verifica:** gli stessi comandi in locale, compresa una rottura di prova bloccata dal controllo; il workflow non è ancora stato eseguito su GitHub.
+
 ### Concorrenza ottimistica
 **Perché:** un conflitto di concorrenza produceva `500` e il `PUT` del CRUD sovrascriveva le modifiche altrui senza errori.
 **Cosa:** se il modello ha un token di concorrenza il CRUD restituisce `ETag` e onora `If-Match` (`412`); i salvataggi sovrapposti rispondono `409`; nuovo `AddConcurrencyExceptionHandler()` per il codice fuori dal CRUD.

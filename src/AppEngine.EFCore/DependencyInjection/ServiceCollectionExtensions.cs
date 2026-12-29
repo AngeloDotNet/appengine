@@ -39,6 +39,29 @@ public static class ServiceCollectionExtensions
         }
 
         /// <summary>
+        /// Registers what a multi-tenant context needs: the tenant resolved from a claim of the authenticated user and the
+        /// <see cref="TenantSaveChangesInterceptor{TTenantId}"/>. An <see cref="ICurrentTenant{TTenantId}"/> already registered by the application is kept.
+        /// The context still has to implement <see cref="ITenantContext{TTenantId}"/>, call <c>ApplyTenantQueryFilter</c> and add the interceptor.
+        /// </summary>
+        /// <typeparam name="TTenantId">The tenant identifier type.</typeparam>
+        /// <param name="configure">Changes the default options.</param>
+        /// <returns>The service collection, to allow chaining.</returns>
+        public IServiceCollection AddMultiTenancy<TTenantId>(Action<TenantOptions>? configure = null)
+            where TTenantId : IEquatable<TTenantId>, IParsable<TTenantId>
+        {
+            services.AddOptions<TenantOptions>()
+                .Configure(options => configure?.Invoke(options))
+                .Validate(options => !string.IsNullOrWhiteSpace(options.ClaimType), "ClaimType must not be empty.")
+                .ValidateOnStart();
+
+            services.AddHttpContextAccessor();
+            services.TryAddScoped<ICurrentTenant<TTenantId>, ClaimsCurrentTenant<TTenantId>>();
+            services.TryAddSingleton<TenantSaveChangesInterceptor<TTenantId>>();
+
+            return services;
+        }
+
+        /// <summary>
         /// Registers the audit and soft delete interceptors, the HTTP context accessor and, when missing, the current user service and the system <see cref="TimeProvider"/>.
         /// An <see cref="ICurrentUserService"/> already registered by the application is kept.
         /// </summary>

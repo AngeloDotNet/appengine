@@ -14,6 +14,7 @@ Componenti per l'accesso ai dati con Entity Framework Core nelle Web API ASP.NET
 - Repository e unit of work sono in pacchetti facoltativi: [`TinyAppEngine.EFCore.Repositories`](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore.Repositories/README.md) e [`TinyAppEngine.EFCore.UnitOfWork`](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore.UnitOfWork/README.md).
 - Endpoint CRUD generici per minimal API, direttamente sul `DbContext`, con elenco paginato e validazione FluentValidation.
 - Filtri `IQueryable`: `WhereActive()` esclude i record cancellati logicamente, `ForTenant(tenantId)` tiene quelli di un tenant (`ITenantEntity<TTenantId>`).
+- Multi-tenancy facoltativa: filtro globale per tenant e tenant assegnato al salvataggio.
 - `ApplyMigrations<TDbContext>()` per applicare le migrazioni all'avvio.
 
 ## Installazione
@@ -95,11 +96,47 @@ public sealed class UpdateProductValidator : AbstractValidator<UpdateProductDto>
 }
 ```
 
-## Da sapere
+## Multi-tenancy
+
+È facoltativa e isola i dati delle entità `ITenantEntity<TTenantId>`. `TTenantId` può essere `Guid`, `int`, `string` o un altro tipo `IParsable<T>`: uno solo per applicazione.
+
+```csharp
+builder.Services.AddMultiTenancy<Guid>(); // claim "tenant_id"; si cambia con options => options.ClaimType = "..."
+
+builder.Services.AddDbContext<AppDbContext>((provider, options) => options
+    .UseSqlServer(connectionString)
+    .AddInterceptors(provider.GetRequiredService<TenantSaveChangesInterceptor<Guid>>()));
+
+public sealed class Order : ITenantEntity<Guid>
+{
+    public int Id { get; set; }
+    public Guid TenantId { get; set; }
+}
+
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentTenant<Guid> tenant)
+    : DbContext(options), ITenantContext<Guid>
+{
+    public ICurrentTenant<Guid> CurrentTenant => tenant;
+
+    public DbSet<Order> Orders => Set<Order>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+        => modelBuilder.ApplyTenantQueryFilter<Guid>(this); // dopo aver configurato le entità
+}
+```
+
+- **Lettura:** le query vedono solo il tenant corrente (filtro con nome `Tenant`).
+- **Scrittura:** le entità nuove ricevono il tenant corrente. Scrivere senza tenant o per un altro tenant genera `TenantViolationException`; gli endpoint CRUD rispondono `403`.
+- **Senza tenant si nega:** fuori da una richiesta, per un utente anonimo o con il claim mancante, ripetuto o non valido non si legge e non si scrive nulla. Per job e seeding registra una tua `ICurrentTenant<TTenantId>`.
+- **Chiavi altrui:** `TenantId` è un token di concorrenza, quindi aggiornare o cancellare un'entità agganciata con la chiave di un altro tenant non tocca la riga e genera `DbUpdateConcurrencyException`. Non entra nell'`ETag`.
+- **Da controllare nell'applicazione:** `IgnoreQueryFilters` (anche per leggere solo i record cancellati, va indicato il nome del filtro), SQL scritto a mano e tabelle senza `ITenantEntity` non sono isolati; `ExecuteUpdate` ed `ExecuteDelete` rispettano il filtro ma non passano dall'interceptor; `Find` restituisce un'entità già caricata nel contesto senza rifare la query. Il claim deve venire da un token verificato dal server.
+- **Contesto:** il tenant arriva dal costruttore, quindi `AddDbContextPool` non è adatto.
+
+
 
 - **Autorizzazione:** gli endpoint CRUD non la impongono. Va aggiunta sul gruppo restituito (`RequireAuthorization()`), insieme ai controlli di proprietà sui dati.
 - **Cancellazione logica:** gli endpoint CRUD non restituiscono, modificano o cancellano mai un record già cancellato (`404`). Le altre query sono filtrate solo con `ApplySoftDeleteQueryFilter()` nel `DbContext` (filtro con nome `SoftDelete`, escludibile con `IgnoreQueryFilters`) o con `WhereActive()`. Un'entità con un filtro senza nome non può ricevere anche quello con nome: in quel caso si dichiarano entrambi con un nome.
-- **Tenant:** la libreria non determina il tenant corrente e gli endpoint CRUD non filtrano per tenant. `ForTenant` riceve un identificativo preso da una fonte fidata (per esempio un claim), mai da un valore scelto dal client.
+- **Tenant:** senza la [multi-tenancy](#multi-tenancy) la libreria non filtra per tenant; `ForTenant` riceve un identificativo preso da una fonte fidata (per esempio un claim), mai da un valore scelto dal client.
 - **Interceptor:** agiscono su `SaveChanges` e `SaveChangesAsync`, in qualsiasi ordine di registrazione. La cancellazione logica valorizza `Deleted*` e `Updated*` con lo stesso istante.
 - **Utente corrente:** `AddInterceptors` registra ciò che serve a leggere l’utente dalla richiesta HTTP; un `ICurrentUserService` già registrato dall’applicazione resta quello in uso.
 - **Risposta alla creazione:** `Location` segue il percorso della richiesta, quindi comprende `PathBase` e i gruppi di route che contengono il CRUD; la chiave è codificata.

@@ -72,6 +72,7 @@ Questi non sempre producono un errore di compilazione: vanno controllati.
 | Utente corrente | `AddInterceptors` non sostituisce più un `ICurrentUserService` già registrato: i campi di audit usano quello dell’applicazione (`EFCore` 4.0). |
 | Unit of work | `IUnitOfWork` ha il nuovo membro `ExecuteInTransactionAsync`: chi implementa l’interfaccia a mano deve aggiungerlo (`EFCore.UnitOfWork` 4.0). |
 | Concorrenza | Con un token di concorrenza nel modello il CRUD onora `If-Match` (`412`) e un salvataggio sovrapposto risponde `409` anziché `500`; senza token un `If-Match` diverso da `*` riceve `412` (`EFCore` 4.0). |
+| Multi-tenancy | Solo se la si attiva: `TenantId` diventa un token di concorrenza. Lo schema non cambia, ma lo snapshot delle migrazioni sì (`EFCore` 4.0). |
 | Date | `ShortDateConverter` e `UtcDateTimeConverter` usano la cultura invariante; `ToTimeOnly(zone)` restituisce l'ora nel fuso indicato. |
 | Stringhe ed enum | `FirstCharToUpper` usa la cultura invariante; `ReplaceIgnoreCase` tratta il testo sostitutivo come letterale; `GetDescriptions` accetta enum non `int`. |
 | Collezioni | Gli argomenti `null` producono `ArgumentNullException`; `Remove` su `List<T>` rimuove gli elementi che soddisfano il predicato. |
