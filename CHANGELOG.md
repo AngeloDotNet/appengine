@@ -10,7 +10,7 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 **Cosa:** `ForEach` ed `ForEachAsync` materializzano le sequenze che non sono già collezioni e restituiscono quegli elementi; data e link di sunset si pubblicano solo se impostati e `ApiPoliciesSettings.Link` è vuoto di default; l'interceptor indicizza i proprietari per relazione e chiave.
 **Dove:** `src/AppEngine`, `src/AppEngine.OpenApi`, `src/AppEngine.EFCore`, `docs/metapacchetto.md`.
 **Verifica:** test per ogni difetto, visti fallire prima della correzione; per il rallentamento, salvataggio di 8.000 entità con dati owned passato da circa 12 s a circa 1 s.
-**Note:** `MapEndpoints` chiama ora l'implementazione dell'interfaccia: un metodo pubblico `new` di una classe derivata, che non ridichiara l'interfaccia, non viene più chiamato.
+**Note:** `ForEach` ed `ForEachAsync` leggono una sequenza differita un elemento alla volta, quindi la cancellazione la interrompe; gli elementi letti restano in memoria perché vengono restituiti.
 
 ### Icone e banner aggiornati
 
