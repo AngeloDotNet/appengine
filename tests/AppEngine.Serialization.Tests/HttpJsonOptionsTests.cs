@@ -19,4 +19,30 @@ public sealed class HttpJsonOptionsTests
 
         Assert.Equal("""{"count":0,"active":false,"day":"Sunday"}""", json);
     }
+
+    [Fact]
+    public void AddHttpJsonOptions_UnsetStructsWithoutValue_AreOmitted()
+    {
+        using var provider = new ServiceCollection().AddHttpJsonOptions().BuildServiceProvider();
+        var options = provider.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
+
+        var json = JsonSerializer.Serialize(new Unset(1, default), options);
+
+        Assert.Equal("""{"id":1}""", json);
+    }
+
+    [Fact]
+    public void AddHttpJsonOptions_UnsetImmutableArray_IsOmitted()
+    {
+        using var provider = new ServiceCollection().AddHttpJsonOptions().BuildServiceProvider();
+        var options = provider.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
+
+        var json = JsonSerializer.Serialize(new UnsetList(1, default), options);
+
+        Assert.Equal("""{"id":1}""", json);
+    }
+
+    private sealed record Unset(int Id, JsonElement Extra);
+
+    private sealed record UnsetList(int Id, System.Collections.Immutable.ImmutableArray<int> Items);
 }
