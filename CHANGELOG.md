@@ -4,6 +4,14 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### Zero e false non più omessi dalle risposte
+
+**Perché:** con `AddHttpJsonOptions()` un valore `0`, `false` o il primo valore di un enum spariva dal JSON, e il client non lo distingueva da un valore assente.
+**Cosa:** si omettono solo i `null`; la modifica fa parte di `TinyAppEngine.Serialization` 3.0.
+**Dove:** `src/AppEngine.Serialization`, `docs/migrazione-v2.md`.
+**Verifica:** test sulle opzioni registrate, visto fallire prima della correzione.
+**Note:** le risposte contengono più campi di prima.
+
 ### Date senza offset lette come UTC
 
 **Perché:** `UtcDateTimeConverter` interpretava una data senza offset come ora locale del server, ma in scrittura la trattava come UTC.

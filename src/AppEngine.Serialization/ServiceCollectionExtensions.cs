@@ -8,7 +8,7 @@ public static class ServiceCollectionExtensions
     extension(IServiceCollection services)
     {
         /// <summary>
-        /// Configures HTTP JSON options to omit default values during serialization, convert enums to strings, and use
+        /// Configures HTTP JSON options to omit null values during serialization, convert enums to strings, and use
         /// UTC date time format.
         /// </summary>
         /// <returns>The service collection.</returns>
@@ -16,7 +16,7 @@ public static class ServiceCollectionExtensions
         {
             services.ConfigureHttpJsonOptions(options =>
             {
-                options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault;
+                options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
 
                 options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
                 options.SerializerOptions.Converters.Add(new UtcDateTimeConverter());

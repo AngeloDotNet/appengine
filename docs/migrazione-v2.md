@@ -129,3 +129,5 @@ I due pacchetti dipendono da `Auth` 3.0 e `OpenApi` 3.0 e ne ereditano le rottur
 ## Da TinyAppEngine.Serialization 2.x a 3.0
 
 `UtcDateTimeConverter` legge come UTC una data senza offset, per esempio `2026-01-15T10:00:00`. Prima la interpretava come ora locale del server. Le date con `Z` o con offset non cambiano. Un client che invia la propria ora locale senza offset deve aggiungerlo, per esempio `2026-01-15T10:00:00+01:00`. La modifica non produce errori di compilazione; il metapacchetto `TinyAppEngine` 5.0 la include.
+
+`AddHttpJsonOptions()` omette solo i valori `null`. Prima ometteva anche `0`, `false`, il primo valore di un enum e gli altri valori predefiniti, che ora compaiono nelle risposte e nel documento JSON. Chi controlla la presenza di un campo per capire se vale zero o `false` deve leggerne il valore.
