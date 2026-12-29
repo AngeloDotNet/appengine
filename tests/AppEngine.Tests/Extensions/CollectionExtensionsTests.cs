@@ -63,6 +63,38 @@ public class CollectionExtensionsTests
     }
 
     [Fact]
+    public async Task ForEachAsync_EndlessSequence_StopsOnCancellation()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var read = 0;
+
+        // Il limite evita che il test resti appeso se la sequenza venisse letta tutta in anticipo
+        IEnumerable<int> Poll()
+        {
+            while (read < 1000)
+            {
+                yield return ++read;
+            }
+        }
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => Poll().ForEachAsync(_ =>
+        {
+            cancellation.Cancel();
+            return Task.CompletedTask;
+        }, cancellation.Token));
+
+        Assert.Equal(2, read);
+    }
+
+    [Fact]
+    public void ForEach_QueueIsReturnedAsIs()
+    {
+        var source = new Queue<int>([1, 2]);
+
+        Assert.Same(source, source.ForEach(_ => { }));
+    }
+
+    [Fact]
     public async Task ForEachAsync_RunsSequentially()
     {
         var seen = new List<int>();

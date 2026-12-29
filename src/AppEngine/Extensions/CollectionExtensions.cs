@@ -17,12 +17,24 @@ public static class CollectionExtensions
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(action);
 
-            // Una sequenza differita si rieseguirebbe alla lettura successiva, perdendo le modifiche
-            var items = source as ICollection<TSource> ?? source.ToList();
+            if (IsMaterialized(source))
+            {
+                foreach (var item in source)
+                {
+                    action(item);
+                }
 
-            foreach (var item in items)
+                return source;
+            }
+
+            // Una sequenza differita si rieseguirebbe alla lettura successiva, perdendo le modifiche:
+            // si restituiscono gli elementi già visti, raccolti uno alla volta
+            var items = new List<TSource>();
+
+            foreach (var item in source)
             {
                 action(item);
+                items.Add(item);
             }
 
             return items;
@@ -39,15 +51,16 @@ public static class CollectionExtensions
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(action);
 
-            var items = source as ICollection<TSource> ?? source.ToList();
+            var items = IsMaterialized(source) ? null : new List<TSource>();
 
-            foreach (var item in items)
+            foreach (var item in source)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 await action.Invoke(item);
+                items?.Add(item);
             }
 
-            return items;
+            return items ?? source;
         }
 
         /// <summary>
@@ -204,4 +217,6 @@ public static class CollectionExtensions
     /// <returns>The filtered query when <paramref name="condition"/> is <see langword="true"/>; otherwise the original query.</returns>
     public static IQueryable<TSource> WhereIf<TSource>(this IQueryable<TSource> source, bool condition, Expression<Func<TSource, bool>> predicate)
         => condition ? source.Where(predicate) : source;
+
+    private static bool IsMaterialized<TSource>(IEnumerable<TSource> source) => source is ICollection<TSource> or IReadOnlyCollection<TSource>;
 }
