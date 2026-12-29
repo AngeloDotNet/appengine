@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "tag": "3.14.0",
+  "profilo": "standard",
+  "file": {
+    ".claude/rules-optional/backend-email.md": {
+      "modello": "2564a6080a755fed03a627f223f33ccc8e4938c5ca3cdb30cd4c8f09cf7a4246",
+      "progetto": "2564a6080a755fed03a627f223f33ccc8e4938c5ca3cdb30cd4c8f09cf7a4246"
+    },
+    ".claude/rules-optional/dettaglio/documentazione.md": {
+      "modello": "505a24864a397d3accbce604e73054f3ee2ab0ae25270b60fd0edce43f2bcd13",
+      "progetto": "505a24864a397d3accbce604e73054f3ee2ab0ae25270b60fd0edce43f2bcd13"
+    },
+    ".claude/rules-optional/dettaglio/git-flusso.md": {
+      "modello": "1451a17aafb5f6f0bb381e072b938cc9aee3e5d33b23883000931bdc9ddd808e",
+      "progetto": "1451a17aafb5f6f0bb381e072b938cc9aee3e5d33b23883000931bdc9ddd808e"
+    },
+    ".claude/rules-optional/dettaglio/qualita.md": {
+      "modello": "949ecedd5b17bc7e4fb50a444787610167a662c3e5dc9f57a2280f2df3b1c5c0",
+      "progetto": "949ecedd5b17bc7e4fb50a444787610167a662c3e5dc9f57a2280f2df3b1c5c0"
+    },
+    ".claude/rules-optional/dettaglio/workflow.md": {
+      "modello": "a8f29ced81083dc6c8fb6b88ab2986263af473660e3c9700d31d018a74a967ca",
+      "progetto": "a8f29ced81083dc6c8fb6b88ab2986263af473660e3c9700d31d018a74a967ca"
+    },
+    ".claude/rules-optional/docker.md": {
+      "modello": "716b8361c2ba998af2ee2892e6773d71b9883aa9090c4549507105059b2503c1",
+      "progetto": "716b8361c2ba998af2ee2892e6773d71b9883aa9090c4549507105059b2503c1"
+    },
+    ".claude/rules-optional/feature-workflow.md": {
+      "modello": "be516e3503cca3c9d536a1afc0791138884ed99dac428dbfdf9c0535e478002f",
+      "progetto": "be516e3503cca3c9d536a1afc0791138884ed99dac428dbfdf9c0535e478002f"
+    },
+    ".claude/rules-optional/git-pr-rilascio.md": {
+      "modello": "33a761edd78c2c39598655e2fc3d8d7843da74d8a6637da454db59c1045fdd76",
+      "progetto": "33a761edd78c2c39598655e2fc3d8d7843da74d8a6637da454db59c1045fdd76"
+    },
+    ".claude/rules-optional/security-strutturato.md": {
+      "modello": "7f36e04500af5fecf8c7508399895cf4f54bcda6c42703a56a8b674745d295a2",
+      "progetto": "7f36e04500af5fecf8c7508399895cf4f54bcda6c42703a56a8b674745d295a2"
+    },
+    ".claude/rules/backend-app.md": {
+      "modello": "f9e1a2d8cee3d2a522c1f8f20bf61fbe7e8a47ce381b574d7534311ec58cebb7",
+      "progetto": "f9e1a2d8cee3d2a522c1f8f20bf61fbe7e8a47ce381b574d7534311ec58cebb7"
+    },
+    ".claude/rules/backend-architecture.md": {
+      "modello": "6d750183fe458b1e27e1ade2743088eef48784c65089bebe05cc08f153457f2d",
+      "progetto": "6d750183fe458b1e27e1ade2743088eef48784c65089bebe05cc08f153457f2d"
+    },
+    ".claude/rules/backend-infra.md": {
+      "modello": "e81e5008a7d37833242e4a83e6e383130fc9a9f60022c1df3a6ee0c8eefe0d2d",
+      "progetto": "e81e5008a7d37833242e4a83e6e383130fc9a9f60022c1df3a6ee0c8eefe0d2d"
+    },
+    ".claude/rules/backend-regole.md": {
+      "modello": "311c3e901d673cd25cb73ca954362afff261bcf19739efc7528f4282c775d92e",
+      "progetto": "311c3e901d673cd25cb73ca954362afff261bcf19739efc7528f4282c775d92e"
+    },
+    ".claude/rules/backend.md": {
+      "modello": "a4a8f935092524879c9ab5df343207eaed70fa1c378ff8202130a751fb0e6baa",
+      "progetto": "a4a8f935092524879c9ab5df343207eaed70fa1c378ff8202130a751fb0e6baa"
+    },
+    ".claude/rules/contratto.md": {
+      "modello": "8a3b686c985c34dfb65911c071b79191fb776ec5933c5ac6f48874e76837d3c7",
+      "progetto": "8a3b686c985c34dfb65911c071b79191fb776ec5933c5ac6f48874e76837d3c7"
+    },
+    ".claude/rules/core.md": {
+      "modello": "01f9e81d9d9925f881071f7457cf48904527991f3bafe338b47761a66f5fbac8",
+      "progetto": "01f9e81d9d9925f881071f7457cf48904527991f3bafe338b47761a66f5fbac8"
+    },
+    ".claude/rules/documentazione.md": {
+      "modello": "a759de284272b8f1f5bb1e72e77cbcbc9a2fb971b84530c8db0fba4a34488891",
+      "progetto": "a759de284272b8f1f5bb1e72e77cbcbc9a2fb971b84530c8db0fba4a34488891"
+    },
+    ".claude/rules/git-flusso.md": {
+      "modello": "8df26337be6552a77a84bc025648c81efe61618621c8c60044144a1fa0d65c55",
+      "progetto": "8df26337be6552a77a84bc025648c81efe61618621c8c60044144a1fa0d65c55"
+    },
+    ".claude/rules/lavoro.md": {
+      "modello": "df98f5aa68f9988873eac5ebd6af24514b0725166a68c12448422ff77c04adf0",
+      "progetto": "df98f5aa68f9988873eac5ebd6af24514b0725166a68c12448422ff77c04adf0"
+    },
+    ".claude/rules/operativita.md": {
+      "modello": "58969d09bbace5cc8cb4a4c5f5051da34fbc71522b4e8189bdd0caf9900a8be1",
+      "progetto": "58969d09bbace5cc8cb4a4c5f5051da34fbc71522b4e8189bdd0caf9900a8be1"
+    },
+    ".claude/rules/osservabilita.md": {
+      "modello": "cff53f0dde4baa49ca4cf0c4e0244be0beb45c85f5e90b4c74e02c7bfbadc968",
+      "progetto": "cff53f0dde4baa49ca4cf0c4e0244be0beb45c85f5e90b4c74e02c7bfbadc968"
+    },
+    ".claude/rules/qualita.md": {
+      "modello": "9c547525b6e4e59bab9542f961671ea20f133e901fb08f5e1177f92ccd45ded1",
+      "progetto": "9c547525b6e4e59bab9542f961671ea20f133e901fb08f5e1177f92ccd45ded1"
+    },
+    ".claude/rules/security-avanzata.md": {
+      "modello": "1510f0c33d415ea5ef3a3a50b0b1ff404d151274128955379e98362740538d6b",
+      "progetto": "1510f0c33d415ea5ef3a3a50b0b1ff404d151274128955379e98362740538d6b"
+    },
+    ".claude/rules/security-backend.md": {
+      "modello": "f2626ac7ce100d4b8cc889180c572d02448bfde9829021c9e745c68beedfa241",
+      "progetto": "f2626ac7ce100d4b8cc889180c572d02448bfde9829021c9e745c68beedfa241"
+    },
+    ".claude/rules/security.md": {
+      "modello": "4274868855bb24af2c6867d8be662ee7dd40e21718ca44a6458ec077f95894cf",
+      "progetto": "4274868855bb24af2c6867d8be662ee7dd40e21718ca44a6458ec077f95894cf"
+    },
+    ".claude/rules/workflow.md": {
+      "modello": "0068e5ad7c547b3944b540ae01184a00e6c59a56b265e36820ac840ff3ab9be1",
+      "progetto": "0068e5ad7c547b3944b540ae01184a00e6c59a56b265e36820ac840ff3ab9be1"
+    }
+  },
+  "claudeMd": {
+    "regole": {
+      "modello": "f9a111d1d80e41a4047db83a222d4d5f3ed1c0cb0f06bdada7c9a55173f88a59",
+      "progetto": "1d8b2384e02f42aed9213f39079ca55a2f3bd17c85630fd65413b08ab4bb7a79"
+    }
+  },
+  "moduli": {
+    "rifiutati": []
+  }
+}
