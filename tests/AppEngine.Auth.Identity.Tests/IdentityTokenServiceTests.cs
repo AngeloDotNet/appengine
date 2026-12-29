@@ -162,6 +162,104 @@ public sealed class IdentityTokenServiceTests
         Assert.Equal(220_000, scope.ServiceProvider.GetRequiredService<IOptions<PasswordHasherOptions>>().Value.IterationCount);
     }
 
+    private static ServiceProvider BuildFromSettings(Dictionary<string, string?> settings, Action<IdentityOptions>? configure = null,
+        Action<IServiceCollection>? after = null)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+        var services = new ServiceCollection();
+        services.AddTokenIdentity<AppUser>(configuration, configure: configure);
+        after?.Invoke(services);
+
+        return services.BuildServiceProvider();
+    }
+
+    private static IdentityOptions Options(ServiceProvider provider)
+        => provider.GetRequiredService<IOptions<IdentityOptions>>().Value;
+
+    [Fact]
+    public async Task The_options_are_read_from_the_section_and_win_over_the_code()
+    {
+        await using var provider = BuildFromSettings(
+            new()
+            {
+                ["Identity:Password:RequiredLength"] = "16",
+                ["Identity:Lockout:MaxFailedAccessAttempts"] = "3",
+                ["Identity:Lockout:DefaultLockoutTimeSpan"] = "00:10:00",
+                ["Identity:SignIn:RequireConfirmedEmail"] = "true"
+            },
+            options => options.Password.RequiredLength = 14,
+            services => services.Configure<IdentityOptions>(options => options.Lockout.MaxFailedAccessAttempts = 4));
+
+        var options = Options(provider);
+
+        Assert.Equal(16, options.Password.RequiredLength);
+        Assert.Equal(3, options.Lockout.MaxFailedAccessAttempts);
+        Assert.Equal(TimeSpan.FromMinutes(10), options.Lockout.DefaultLockoutTimeSpan);
+        Assert.True(options.SignIn.RequireConfirmedEmail);
+    }
+
+    [Fact]
+    public async Task Without_the_section_the_safe_defaults_and_the_code_remain()
+    {
+        await using var provider = BuildFromSettings([], options => options.Password.RequiredLength = 14);
+
+        var options = Options(provider);
+
+        Assert.Equal(14, options.Password.RequiredLength);
+        Assert.Equal(5, options.Lockout.MaxFailedAccessAttempts);
+        Assert.Equal(TimeSpan.FromMinutes(5), options.Lockout.DefaultLockoutTimeSpan);
+    }
+
+    [Theory]
+    [InlineData("Password:RequiredLength", "11")]
+    [InlineData("Password:RequiredLength", "-1")]
+    [InlineData("Lockout:MaxFailedAccessAttempts", "6")]
+    [InlineData("Lockout:MaxFailedAccessAttempts", "0")]
+    [InlineData("Lockout:DefaultLockoutTimeSpan", "00:04:59")]
+    [InlineData("Lockout:DefaultLockoutTimeSpan", "-00:10:00")]
+    [InlineData("Lockout:AllowedForNewUsers", "false")]
+    public async Task A_weak_value_in_the_configuration_stops_the_startup(string key, string value)
+    {
+        await using var provider = BuildFromSettings(new() { [$"Identity:{key}"] = value });
+
+        var error = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+
+        Assert.Contains(key.Replace(':', '.'), error.Message);
+    }
+
+    [Theory]
+    [InlineData("Password:RequiredLength", "twelve")]
+    [InlineData("Lockout:DefaultLockoutTimeSpan", "'; DROP TABLE users;--")]
+    public async Task A_value_that_cannot_be_read_stops_the_startup(string key, string value)
+    {
+        await using var provider = BuildFromSettings(new() { [$"Identity:{key}"] = value });
+
+        Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+    }
+
+    [Fact]
+    public async Task A_weak_value_set_in_the_code_stops_the_startup_too()
+    {
+        await using var provider = Build(configure: options => options.Password.RequiredLength = 8);
+
+        Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+    }
+
+    [Theory]
+    [InlineData(219_999, PasswordHasherCompatibilityMode.IdentityV3)]
+    [InlineData(1_000, PasswordHasherCompatibilityMode.IdentityV3)]
+    [InlineData(220_000, PasswordHasherCompatibilityMode.IdentityV2)]
+    public async Task A_weak_password_hash_stops_the_startup(int iterations, PasswordHasherCompatibilityMode mode)
+    {
+        await using var provider = BuildFromSettings([], after: services => services.Configure<PasswordHasherOptions>(options =>
+        {
+            options.IterationCount = iterations;
+            options.CompatibilityMode = mode;
+        }));
+
+        Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<IStartupValidator>().Validate());
+    }
+
     private sealed class CountingHasher : PasswordHasher<AppUser>
     {
         public int Verifications { get; private set; }

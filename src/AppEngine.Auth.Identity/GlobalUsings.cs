@@ -5,6 +5,7 @@ global using AppEngine.Auth.Identity.Services;
 global using AppEngine.Auth.Interfaces;
 global using AppEngine.Auth.Options;
 global using Microsoft.AspNetCore.Identity;
+global using Microsoft.Extensions.Configuration;
 global using Microsoft.Extensions.DependencyInjection;
 global using Microsoft.Extensions.DependencyInjection.Extensions;
 global using Microsoft.Extensions.Logging;

@@ -10,6 +10,7 @@ Login con utente e password di ASP.NET Core Identity e rilascio del JWT di `Tiny
 
 - `AddTokenIdentity<TUser>()`: registra Identity con impostazioni sicure e il servizio `IIdentityTokenService`.
 - Il token contiene l'identificativo (`sub`), il nome, i ruoli e i claim dell'utente.
+- Opzioni di Identity leggibili da `appsettings.json`, con minimi di sicurezza controllati all'avvio.
 - Blocco dell'account dopo le password sbagliate; la risposta non rivela se l'utente esiste.
 
 Il pacchetto non è nel metapacchetto `TinyAppEngine`. Non gestisce registrazione, conferma email, reset della password, secondo fattore né refresh token.
@@ -76,7 +77,37 @@ Si cambiano con il parametro del metodo:
 builder.Services.AddTokenIdentity<IdentityUser>(options => options.Password.RequiredLength = 15);
 ```
 
-Le iterazioni si cambiano con `Configure<PasswordHasherOptions>` dopo `AddTokenIdentity`.
+Le iterazioni si possono solo aumentare, con `Configure<PasswordHasherOptions>` dopo `AddTokenIdentity`; non si leggono dalla sezione di configurazione.
+
+## Configurazione da appsettings.json
+
+```csharp
+builder.Services.AddTokenIdentity<IdentityUser>(builder.Configuration);
+```
+
+```json
+{
+  "Identity": {
+    "Password": { "RequiredLength": 15 },
+    "Lockout": { "MaxFailedAccessAttempts": 3, "DefaultLockoutTimeSpan": "00:10:00" },
+    "SignIn": { "RequireConfirmedEmail": true }
+  }
+}
+```
+
+La sezione ha la struttura di `IdentityOptions`; il nome si può cambiare con il secondo parametro. Se la sezione manca, o il nome è scritto male, restano i valori predefiniti. Un valore della sezione vince su quello impostato nel codice.
+
+## Minimi di sicurezza
+
+L'applicazione non si avvia se un valore, impostato nel codice o nella configurazione, è più debole di questi:
+
+| Impostazione | Consentito |
+|---|---|
+| `Password:RequiredLength` | almeno 12 |
+| `Lockout:MaxFailedAccessAttempts` | da 1 a 5 |
+| `Lockout:DefaultLockoutTimeSpan` | almeno 5 minuti |
+| `Lockout:AllowedForNewUsers` | solo `true` |
+| Iterazioni dell'hash (solo da codice) | almeno 220.000, in formato `IdentityV3` |
 
 ## Compatibilità
 
