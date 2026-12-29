@@ -66,6 +66,7 @@ public class JwtBearerHttpLimitsTests
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["JwtSettings:JwtBearer:SecurityKey"] = key,
+            ["JwtSettings:JwtBearer:ExpirationTime"] = "00:15:00",
         });
         builder.Services.AddSimpleAuthentication(builder.Configuration, "JwtSettings");
 
@@ -81,7 +82,7 @@ public class JwtBearerHttpLimitsTests
 
     // Crea un token firmato con la stessa chiave dell'applicazione di test.
     private static Task<string> CreateTokenAsync(IList<Claim> claims, string algorithm = SecurityAlgorithms.HmacSha256, string key = Key) =>
-        new JwtBearerService(Microsoft.Extensions.Options.Options.Create(new JwtBearerSettings { SecurityKey = key, Algorithm = algorithm })).CreateTokenAsync("mario", claims);
+        new JwtBearerService(Microsoft.Extensions.Options.Options.Create(new JwtBearerSettings { SecurityKey = key, Algorithm = algorithm, ExpirationTime = TimeSpan.FromMinutes(15) })).CreateTokenAsync("mario", claims);
 
     // Invia la richiesta protetta con il token e restituisce solo lo stato della risposta.
     private static async Task<HttpStatusCode> GetSecureAsync(WebApplication app, string token)

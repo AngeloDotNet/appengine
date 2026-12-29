@@ -7,7 +7,7 @@ public class JwtBearerServiceTests
 
     private static JwtBearerService CreateService(Action<JwtBearerSettings>? configure = null)
     {
-        var settings = new JwtBearerSettings { SecurityKey = Key, ClockSkew = TimeSpan.Zero };
+        var settings = new JwtBearerSettings { SecurityKey = Key, ClockSkew = TimeSpan.Zero, ExpirationTime = TimeSpan.FromMinutes(15) };
         configure?.Invoke(settings);
         return new JwtBearerService(Microsoft.Extensions.Options.Options.Create(settings));
     }
@@ -229,6 +229,26 @@ public class JwtBearerServiceTests
         var service = CreateService();
 
         await Assert.ThrowsAsync<SecurityTokenException>(() => service.RefreshTokenAsync("garbage", validateLifetime: true));
+    }
+
+    [Fact]
+    public async Task CreateToken_NoExpirationTimeAndNoExplicitExpiration_Throws()
+    {
+        // Il servizio costruito a mano salta la validazione: non deve emettere un token senza scadenza.
+        var service = CreateService(s => s.ExpirationTime = null);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.CreateTokenAsync("mario"));
+    }
+
+    [Fact]
+    public async Task CreateToken_NoExpirationTimeWithExplicitExpiration_UsesIt()
+    {
+        var service = CreateService(s => s.ExpirationTime = null);
+        var expiration = DateTime.UtcNow.AddMinutes(5);
+
+        var token = await service.CreateTokenAsync("mario", absoluteExpiration: expiration);
+
+        Assert.Equal(expiration, new JsonWebTokenHandler().ReadJsonWebToken(token).ValidTo, TimeSpan.FromSeconds(1));
     }
 
     [Fact]

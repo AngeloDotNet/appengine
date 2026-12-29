@@ -134,6 +134,115 @@ public class OpenApiExposureTests
         Assert.Equal(expected, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData("/index.html")]
+    [InlineData("/index.html/")]
+    [InlineData("//index.html")]
+    [InlineData("///index.html")]
+    [InlineData("/INDEX.HTML")]
+    public async Task MapDocumentationTool_CredentialsOnlyInArgument_ProtectsSwaggerUi(string path)
+    {
+        // Le credenziali arrivano solo al metodo, senza Configure<SwaggerSettings>: la pagina non deve restare aperta.
+        var app = BuildApp("Development", "Development", mapSwaggerUi: true, swaggerSettings: ProtectedSettings());
+        await using var _ = app;
+        await app.StartAsync();
+
+        using var client = app.GetTestClient();
+        var response = await client.GetAsync(new Uri("http://localhost" + path));
+
+        Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("s3cret", HttpStatusCode.OK)]
+    [InlineData("wrong", HttpStatusCode.Unauthorized)]
+    public async Task MapDocumentationTool_CredentialsOnlyInArgument_ChecksThem(string password, HttpStatusCode expected)
+    {
+        var app = BuildApp("Development", "Development", mapSwaggerUi: true, swaggerSettings: ProtectedSettings());
+        await using var _ = app;
+        await app.StartAsync();
+
+        using var client = app.GetTestClient();
+        client.DefaultRequestHeaders.Authorization = new("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"admin:{password}")));
+        var response = await client.GetAsync("/index.html");
+
+        Assert.Equal(expected, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task MapDocumentationTool_CredentialsOnlyRegistered_ProtectsSwaggerUi()
+    {
+        var app = BuildApp("Development", "Development", mapSwaggerUi: true, swaggerSettings: new SwaggerSettings { RequireAuthentication = true },
+            registeredSettings: settings =>
+            {
+                settings.UserName = "admin";
+                settings.Password = "s3cret";
+            });
+        await using var _ = app;
+        await app.StartAsync();
+
+        using var client = app.GetTestClient();
+        var response = await client.GetAsync("/index.html");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("admin", "")]
+    [InlineData("   ", "s3cret")]
+    public async Task MapDocumentationTool_AuthenticationWithoutCredentials_ThrowsAtStartup(string? userName, string? password)
+    {
+        var settings = new SwaggerSettings { RequireAuthentication = true, UserName = userName, Password = password };
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        {
+            await using var app = BuildApp("Development", "Development", mapSwaggerUi: true, swaggerSettings: settings);
+            await app.StartAsync();
+        });
+    }
+
+    [Fact]
+    public async Task MapDocumentationTool_UiNotExposed_DoesNotRequireCredentials()
+    {
+        var app = BuildApp("Production", "Development", mapSwaggerUi: true, swaggerSettings: new SwaggerSettings { RequireAuthentication = true });
+        await using var _ = app;
+
+        await app.StartAsync();
+    }
+
+    [Theory]
+    [InlineData("s3cret", HttpStatusCode.Unauthorized)]
+    [InlineData("", null)]
+    public async Task MapDocumentationTool_AuthenticationOnlyRegistered_IsEnforced(string password, HttpStatusCode? expected)
+    {
+        // Il flag è attivo solo nelle opzioni registrate: la UI va protetta comunque; senza password l'avvio si blocca.
+        async Task<HttpStatusCode> GetPageAsync()
+        {
+            await using var app = BuildApp("Development", "Development", mapSwaggerUi: true, registeredSettings: settings =>
+            {
+                settings.RequireAuthentication = true;
+                settings.UserName = "admin";
+                settings.Password = password;
+            });
+            await app.StartAsync();
+
+            using var client = app.GetTestClient();
+            return (await client.GetAsync("/index.html")).StatusCode;
+        }
+
+        if (expected is null)
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(GetPageAsync);
+        }
+        else
+        {
+            Assert.Equal(expected, await GetPageAsync());
+        }
+    }
+
+    private static SwaggerSettings ProtectedSettings() => new() { RequireAuthentication = true, UserName = "admin", Password = "s3cret" };
+
     [Fact]
     public void MapOpenApiExposure_UnknownValue_ThrowsAtStartup()
     {
@@ -148,7 +257,8 @@ public class OpenApiExposureTests
 
     // Crea un'applicazione di test con l'ambiente e il valore di esposizione indicati (null: chiave assente).
     // Con mapSwaggerUi mappa la UI di Swagger tramite MapDocumentationTool, altrimenti il documento.
-    private static WebApplication BuildApp(string environmentName, string? exposure, bool mapSwaggerUi = false)
+    private static WebApplication BuildApp(string environmentName, string? exposure, bool mapSwaggerUi = false, SwaggerSettings? swaggerSettings = null,
+        Action<SwaggerSettings>? registeredSettings = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environmentName });
         builder.WebHost.UseTestServer();
@@ -165,6 +275,11 @@ public class OpenApiExposureTests
         // Come nell'uso reale: documenti per versione registrati da AddVersioningApi.
         builder.Services.AddVersioningApi(["v1"], builder.Configuration, new OpenApiOptionSettings(), [], null);
 
+        if (registeredSettings is not null)
+        {
+            builder.Services.Configure(registeredSettings);
+        }
+
         var app = builder.Build();
 
         // Un endpoint versionato fa comparire la versione "v1" nelle descrizioni dell'API.
@@ -173,7 +288,7 @@ public class OpenApiExposureTests
 
         if (mapSwaggerUi)
         {
-            ServiceCollectionExtensions.MapDocumentationTool(new AppSettings(), ApiDocumentationTool.SwaggerUI, new SwaggerSettings(), new ScalarSettings(), app);
+            ServiceCollectionExtensions.MapDocumentationTool(new AppSettings(), ApiDocumentationTool.SwaggerUI, swaggerSettings ?? new SwaggerSettings(), new ScalarSettings(), app);
         }
         else
         {

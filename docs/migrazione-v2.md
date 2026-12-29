@@ -107,3 +107,17 @@ La versione 3.0 riordina anche cartelle e namespace. Chi usa una versione 2.x ag
 Inoltre le classi pubbliche non pensate per essere estese sono `sealed`: chi ne eredita deve usare la composizione. Sono interceptor, servizi dell'utente corrente e del fuso orario, `ClientTimeProvider`, `UnitOfWork`, transformer OpenAPI, middleware di Swagger, convertitori JSON, classi di impostazioni e opzioni, `JwtBearerValidationResult` ed enricher Serilog. Restano estensibili `Repository` e `JwtBearerService`.
 
 Versioni dei pacchetti interessati: `Auth` 2.0, `EFCore` 3.0, `EFCore.UnitOfWork` 3.0, `Localization` 2.0, `Logging.Serilog` 2.0, `OpenApi` 2.0, `Serialization` 2.0, `Tools` 4.0 e `Validations` 2.0.
+
+## Da TinyAppEngine.Auth 2.x a 3.0
+
+`JwtBearerSettings.ExpirationTime` è obbligatorio e maggiore di zero: senza, `AddSimpleAuthentication` lancia `OptionsValidationException` e l'applicazione non si avvia. Prima venivano emessi token con scadenza nell'anno 9999. Aggiungere la durata alla configurazione, per esempio `"ExpirationTime": "00:15:00"`. Chi costruisce `JwtBearerService` a mano senza durata riceve `InvalidOperationException` da `CreateTokenAsync`, salvo che passi la scadenza.
+
+I token già emessi senza scadenza restano validi: per invalidarli va sostituita la chiave di firma.
+
+## Da TinyAppEngine.OpenApi 2.x a 3.0
+
+Con `SwaggerSettings.RequireAuthentication` attivo, `UserName` e `Password` sono obbligatori: se mancano, `MapDocumentationTool` e `SwaggerBasicAuthenticationMiddleware` lanciano `InvalidOperationException` e l’applicazione non si avvia. Prima Swagger UI restava accessibile a tutti. Aggiungere le credenziali (la password in `SwaggerSettings__Password`) o disattivare `RequireAuthentication`.
+
+## Da TinyAppEngine.Tools 4.x a 5.0 e da TinyAppEngine 3.x a 4.0
+
+I due pacchetti dipendono da `Auth` 3.0 e `OpenApi` 3.0 e ne ereditano le rotture descritte sopra: `ExpirationTime` obbligatorio e, con `RequireAuthentication`, credenziali di Swagger UI obbligatorie. `MapDocumentationTool` usa le credenziali ricevute come argomento, se complete, anche quando quelle registrate con `Configure<SwaggerSettings>` o `PostConfigure` sono diverse; solo se mancano usa quelle registrate.

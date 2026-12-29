@@ -13,6 +13,7 @@ public static class ServiceCollectionExtensions
     /// <param name="swaggerSettings">Configuration settings for Swagger UI.</param>
     /// <param name="scalarSettings">Configuration settings for Scalar.</param>
     /// <param name="app">The web application to configure.</param>
+    /// <exception cref="InvalidOperationException">The exposure setting has an unknown value, or Swagger UI requires authentication without user name and password.</exception>
     public static void MapDocumentationTool(AppSettings appSettings, ApiDocumentationTool toolDocumentation, SwaggerSettings swaggerSettings,
         ScalarSettings scalarSettings, WebApplication app)
     {
@@ -25,9 +26,20 @@ public static class ServiceCollectionExtensions
         switch (toolDocumentation)
         {
             case ApiDocumentationTool.SwaggerUI:
-                if (swaggerSettings.RequireAuthentication)
+                // La protezione vale se è richiesta nell'argomento o nelle opzioni registrate con Configure<SwaggerSettings>.
+                var registeredSettings = app.Services.GetRequiredService<IOptions<SwaggerSettings>>().Value;
+
+                if (swaggerSettings.RequireAuthentication || registeredSettings.RequireAuthentication)
                 {
-                    app.UseMiddleware<SwaggerBasicAuthenticationMiddleware>();
+                    // Il middleware deve controllare le credenziali ricevute qui; senza, restano quelle registrate.
+                    var credentials = swaggerSettings.HasCredentials ? swaggerSettings : registeredSettings;
+
+                    if (!credentials.HasCredentials)
+                    {
+                        throw new InvalidOperationException(SwaggerBasicAuthenticationMiddleware.MissingCredentialsMessage);
+                    }
+
+                    app.UseMiddleware<SwaggerBasicAuthenticationMiddleware>(Microsoft.Extensions.Options.Options.Create(credentials));
                 }
 
                 app.MapToolSwaggerUI(appSettings, swaggerSettings, true);

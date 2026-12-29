@@ -155,6 +155,43 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 **Dove:** `src/AppEngine.EFCore`.
 **Verifica:** test nuovi, visti fallire prima della correzione; build Release senza avvisi e tutti i test.
 
+### Versioni di Tools e del metapacchetto
+**Perché:** dipendono da `Auth` e `OpenApi` 3.0 e senza nuova versione non avrebbero ricevuto le correzioni, o le avrebbero ricevute in una patch.
+**Cosa:** **Rottura:** `TinyAppEngine.Tools` passa a 5.0 e `TinyAppEngine` a 4.0.
+**Dove:** `src/AppEngine.Tools`, `src/AppEngine`, `docs/migrazione-v2.md`.
+**Verifica:** build Release senza avvisi e tutti i test.
+
+### Protezione di Swagger UI
+**Perché:** la pagina restava aperta se le credenziali arrivavano solo a `MapDocumentationTool` o se `RequireAuthentication` era attivo solo nelle opzioni registrate, e si raggiungeva senza password con barre ripetute nel percorso.
+**Cosa:** il middleware controlla le credenziali passate al metodo e, se mancano, quelle registrate; il controllo del percorso ignora i segmenti vuoti. **Rottura:** con `RequireAuthentication` e credenziali vuote l’applicazione non si avvia; `TinyAppEngine.OpenApi` passa a 3.0.
+**Dove:** `src/AppEngine.OpenApi`.
+**Verifica:** test nuovi, visti fallire prima della correzione; build Release senza avvisi e tutti i test.
+
+### Durata dei token obbligatoria
+**Perché:** senza `ExpirationTime` i token emessi scadevano nel 9999.
+**Cosa:** **Rottura:** `ExpirationTime` è obbligatorio e positivo; `TinyAppEngine.Auth` passa a 3.0.
+**Dove:** `src/AppEngine.Auth`, `docs/migrazione-v2.md`.
+**Verifica:** test nuovi, visti fallire prima della correzione; build Release senza avvisi e tutti i test.
+**Note:** i token già emessi restano validi finché non cambia la chiave di firma.
+
+### Sorgente unica per i pacchetti
+**Perché:** senza mapping un pacchetto omonimo poteva arrivare da un altro feed configurato sul PC.
+**Cosa:** `NuGet.config` con la sola sorgente `nuget.org` e `packageSourceMapping`; la pubblicazione sul feed non cambia.
+**Dove:** `NuGet.config`, `AppEngine.slnx`.
+**Verifica:** restore in modalità bloccata in una cartella pacchetti vuota.
+
+### Action fissate al commit
+**Perché:** tre action usavano un tag, che può essere spostato su codice diverso.
+**Cosa:** fissate al commit SHA, con la versione in commento; Dependabot continua ad aggiornarle.
+**Dove:** `.github/workflows/linter.yml`, `.github/workflows/clean_workflow_run.yml`.
+**Verifica:** SHA letti dai repository originali; i workflow non sono ancora stati eseguiti.
+
+### A capo nel nome utente dei log
+**Perché:** `UserName` arriva dai claim della richiesta e, se conteneva un a capo, poteva aggiungere righe ai log testuali.
+**Cosa:** CR e LF sostituiti con `\r` e `\n`, come già per lo `User-Agent`.
+**Dove:** `src/AppEngine.Logging.Serilog`.
+**Verifica:** test nuovo, visto fallire prima della correzione; build Release senza avvisi e tutti i test.
+
 ### Rilascio 4.0.0
 **Aggiunto:** pacchetti opzionali `TinyAppEngine.Caching` (FusionCache in memoria, cache con nome, chiavi per tenant e utente, attivazione di `HybridCache`) e `TinyAppEngine.Caching.Redis` (livello distribuito e backplane), con i rispettivi workflow di pubblicazione; `AddClientTimeZone()` in `Localization`.
 
