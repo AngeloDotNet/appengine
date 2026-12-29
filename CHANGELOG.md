@@ -4,6 +4,17 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-28
 
+### Integration test e test di architettura
+**Perché:** nessun test provava i pacchetti insieme, né impediva dipendenze non volute tra loro.
+**Cosa / Dove:** `tests/AppEngine.IntegrationTests` (applicazione composta con il solo metapacchetto: token, tenant, validazione, errori, header, limiti, OpenAPI) e `tests/AppEngine.ArchitectureTests` (riferimenti ammessi tra i progetti, senza librerie aggiuntive).
+**Verifica:** i nuovi test passano; una dipendenza vietata aggiunta di prova li fa fallire.
+
+### Header di sicurezza e rate limiting
+**Perché:** ogni applicazione doveva configurare da sé header di protezione e limiti alle richieste.
+**Cosa:** nuovo pacchetto `TinyAppEngine.Security` (nel metapacchetto) con `UseSecurityHeaders()` e `AddDefaultRateLimiting()`; `429` con `Retry-After`. Nessun effetto finché non li si richiama.
+**Dove:** `src/AppEngine.Security`, `publish_security.yml`.
+**Verifica:** test su header, limiti, indirizzi IPv6 e `X-Forwarded-For` falsificato.
+
 ### Multi-tenancy
 **Perché:** il filtro per tenant andava richiamato a ogni query e il tenant assegnato a mano: una dimenticanza esponeva i dati di un altro tenant.
 **Cosa:** `AddMultiTenancy<TTenantId>()`, tenant letto da un claim, filtro globale `ApplyTenantQueryFilter` e interceptor che assegna il tenant e rifiuta le scritture non ammesse (`403` nel CRUD). Facoltativa.

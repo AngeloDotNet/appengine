@@ -36,6 +36,7 @@
         <ProjectReference Include="..\AppEngine.Localization\AppEngine.Localization.csproj" />
         <ProjectReference Include="..\AppEngine.OpenApi\AppEngine.OpenApi.csproj" />
         <ProjectReference Include="..\AppEngine.Results\AppEngine.Results.csproj" />
+        <ProjectReference Include="..\AppEngine.Security\AppEngine.Security.csproj" />
         <ProjectReference Include="..\AppEngine.Serialization\AppEngine.Serialization.csproj" />
         <ProjectReference Include="..\AppEngine.Tools\AppEngine.Tools.csproj" />
         <ProjectReference Include="..\AppEngine.Validations\AppEngine.Validations.csproj" />

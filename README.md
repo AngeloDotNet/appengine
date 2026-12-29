@@ -8,7 +8,7 @@ Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso co
 
 ## Pacchetti
 
-`TinyAppEngine` è il metapacchetto della v2: oltre alle proprie estensioni porta con sé `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Serialization`, `Tools` e `Validations`. Restano fuori, da aggiungere quando servono, `EFCore.Repositories`, `EFCore.UnitOfWork`, `Logging.Serilog`, `Caching` e `Caching.Redis`. Ogni altro pacchetto si può installare anche da solo.
+`TinyAppEngine` è il metapacchetto della v2: oltre alle proprie estensioni porta con sé `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Security`, `Serialization`, `Tools` e `Validations`. Restano fuori, da aggiungere quando servono, `EFCore.Repositories`, `EFCore.UnitOfWork`, `Logging.Serilog`, `Caching` e `Caching.Redis`. Ogni altro pacchetto si può installare anche da solo.
 
 | Pacchetto | Contenuto | Documentazione |
 |---|---|---|
@@ -25,6 +25,7 @@ Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso co
 | `TinyAppEngine.Serialization` | Convertitori JSON e opzioni HTTP | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Serialization/README.md) |
 | `TinyAppEngine.Localization` | Localizzazione e fuso orario del client | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Localization/README.md) |
 | `TinyAppEngine.Errors` | Gestione delle eccezioni e ProblemDetails | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Errors/README.md) |
+| `TinyAppEngine.Security` | Header di sicurezza e rate limiting | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Security/README.md) |
 | `TinyAppEngine.Results` | Risultati delle operazioni e ProblemDetails con chiavi di traduzione | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Results/README.md) |
 | `TinyAppEngine.Validations` | Validazione delle richieste con FluentValidation | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Validations/README.md) |
 
@@ -131,6 +132,7 @@ src/
 ├── AppEngine.EFCore.Repositories/  # TinyAppEngine.EFCore.Repositories (opzionale)
 ├── AppEngine.EFCore.UnitOfWork/    # TinyAppEngine.EFCore.UnitOfWork (opzionale)
 ├── AppEngine.Errors/          # TinyAppEngine.Errors
+├── AppEngine.Security/        # TinyAppEngine.Security
 ├── AppEngine.Localization/    # TinyAppEngine.Localization
 ├── AppEngine.Logging.Serilog/ # TinyAppEngine.Logging.Serilog (opzionale)
 ├── AppEngine.OpenApi/         # TinyAppEngine.OpenApi

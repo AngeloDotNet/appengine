@@ -140,6 +140,9 @@
           "OperationResultTools.AspNetCore.Http": "[1.0.39, 1.0.39]"
         }
       },
+      "TinyAppEngine.Security": {
+        "type": "Project"
+      },
       "TinyAppEngine.Serialization": {
         "type": "Project"
       },
