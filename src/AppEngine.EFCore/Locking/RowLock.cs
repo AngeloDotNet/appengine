@@ -52,13 +52,8 @@ public static class RowLock
             throw new InvalidOperationException("FindForUpdateAsync needs an active transaction: without one the lock would end at once.");
         }
 
-        var tracked = dbContext.ChangeTracker.Entries<TEntity>()
-            .FirstOrDefault(entry => Equals(entry.Property(property.Name).CurrentValue, key));
-
-        if (tracked is not null && tracked.State is not EntityState.Unchanged)
-        {
-            throw new InvalidOperationException("The entity has unsaved changes, which reading it again would lose.");
-        }
+        // Le istanze già tracciate: la chiave non si confronta qui, perché il database decide da sé quali coincidono
+        var known = dbContext.ChangeTracker.Entries<TEntity>().Select(entry => entry.Entity).ToHashSet<TEntity>(ReferenceEqualityComparer.Instance);
 
         // Prima senza blocco: una riga nascosta dai filtri (altro tenant, cancellata) non va bloccata
         if (!await Query<TEntity>(dbContext, property, sql, key).AnyAsync(cancellationToken))
@@ -66,12 +61,20 @@ public static class RowLock
             return null;
         }
 
-        var entity = await Query<TEntity>(dbContext, property, lockingSql, key).SingleOrDefaultAsync(cancellationToken);
+        // Tracciata anche se il contesto non traccia: altrimenti le modifiche alla riga bloccata non si salvano
+        var entity = await Query<TEntity>(dbContext, property, lockingSql, key).AsTracking().SingleOrDefaultAsync(cancellationToken);
 
         // La query restituisce l'istanza già tracciata con i valori di prima: vanno riletti
-        if (entity is not null && tracked is not null)
+        if (entity is not null && known.Contains(entity))
         {
-            await tracked.ReloadAsync(cancellationToken);
+            var entry = dbContext.Entry(entity);
+
+            if (entry.State is not EntityState.Unchanged)
+            {
+                throw new InvalidOperationException("The entity has unsaved changes, which reading it again would lose.");
+            }
+
+            await entry.ReloadAsync(cancellationToken);
         }
 
         return entity;
