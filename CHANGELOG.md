@@ -4,6 +4,13 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### Duplicati del CRUD generico
+
+**Perché:** una chiave o un valore unico già presente faceva rispondere 500.
+**Cosa:** `POST` e `PUT` rispondono `409` con `ERROR_<ENTITÀ>_ALREADY_EXISTS`, senza dettagli del database; il duplicato si riconosce su PostgreSQL, SQL Server e SQLite, senza pacchetti nuovi.
+**Dove:** `src/AppEngine.EFCore`.
+**Verifica:** test di integrazione su SQLite e con gli errori di PostgreSQL e SQL Server simulati, visti fallire prima della correzione; nessuna prova su un server PostgreSQL o SQL Server vero.
+
 ### Sei difetti corretti senza rotture
 
 **Perché:** `ForEach` perdeva le modifiche sulle sequenze differite, `GetFlags` falliva con un enum `ulong` che usa il bit alto, `MapEndpoints` falliva con un'implementazione esplicita, lo schema dei numeri scritti come stringa perdeva il `null`, una politica di sunset senza data pubblicava `01/01/0001` e un link di esempio, e `SaveChanges` in multi-tenancy rallentava in modo quadratico con molti dati owned.
