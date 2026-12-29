@@ -4,6 +4,14 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### Rimosso ToListAsync dalle estensioni delle collezioni
+
+**Perché:** con `using AppEngine.Extensions;` la chiamata `ToListAsync()` su un `IAsyncEnumerable<T>` non compilava, per via del metodo identico di .NET 10.
+**Cosa:** `CollectionExtensions.ToListAsync` è rimosso; `TinyAppEngine` passa alla versione 5.0.
+**Dove:** `src/AppEngine`, `docs/metapacchetto.md`, `docs/migrazione-v2.md`.
+**Verifica:** test che chiama il metodo con il namespace importato, visto fallire con `CS0121` prima della rimozione.
+**Note:** rottura dell'API pubblica; vedi la guida di migrazione.
+
 ### Sorgenti dei pacchetti nell'esempio di installazione
 
 **Perché:** chi usa il feed BaGet in Visual Studio vuole vedere insieme i pacchetti di tutte le sorgenti.

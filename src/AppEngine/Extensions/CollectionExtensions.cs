@@ -122,26 +122,6 @@ public static class CollectionExtensions
     public static IQueryable<TSource> EmptyIfNull<TSource>(this IQueryable<TSource>? source) => source ?? Array.Empty<TSource>().AsQueryable();
 
     /// <summary>
-    /// Asynchronously materializes an async stream into a list.
-    /// </summary>
-    /// <param name="source">The async stream to read.</param>
-    /// <param name="cancellationToken">Token used to cancel the enumeration.</param>
-    /// <returns>The elements of the stream, in order.</returns>
-    public static async ValueTask<IEnumerable<TSource>> ToListAsync<TSource>(this IAsyncEnumerable<TSource> source, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(source);
-
-        var list = new List<TSource>();
-
-        await foreach (var item in source.WithCancellation(cancellationToken))
-        {
-            list.Add(item);
-        }
-
-        return list;
-    }
-
-    /// <summary>
     /// Removes from the collection every element that matches the predicate.
     /// </summary>
     /// <param name="collection">The collection to modify.</param>

@@ -188,21 +188,12 @@ public class CollectionExtensionsTests
     }
 
     [Fact]
-    public async Task ToListAsync_MaterializesAsyncSequence()
+    public async Task ToListAsync_IsNotAmbiguous_WithEngineNamespaceImported()
     {
-        var result = await AppCollection.ToListAsync(AsyncRange(3));
+        // Con un doppione nell'engine la chiamata non compila (CS0121)
+        var result = await AsyncRange(3).ToListAsync();
 
         Assert.Equal([0, 1, 2], result);
-    }
-
-    [Fact]
-    public async Task ToListAsync_CancelledToken_Throws()
-    {
-        using var cts = new CancellationTokenSource();
-        await cts.CancelAsync();
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
-            await AppCollection.ToListAsync(AsyncRange(3), cts.Token));
     }
 
     [Fact]

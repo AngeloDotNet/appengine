@@ -1,12 +1,12 @@
 # Migrazione da AppEngine v1 a v2
 
-La v2 divide le librerie in pacchetti più piccoli e introduce rotture volute. I pacchetti 1.x già pubblicati restano disponibili sul feed. Questa guida elenca i cambi di pacchetto, di namespace e di comportamento; il dettaglio di ogni modifica è nel [CHANGELOG](../CHANGELOG.md). Namespace e versioni sono quelli attuali (`TinyAppEngine` 4.0).
+La v2 divide le librerie in pacchetti più piccoli e introduce rotture volute. I pacchetti 1.x già pubblicati restano disponibili sul feed. Questa guida elenca i cambi di pacchetto, di namespace e di comportamento; il dettaglio di ogni modifica è nel [CHANGELOG](../CHANGELOG.md). Namespace e versioni sono quelli attuali (`TinyAppEngine` 5.0).
 
 ## Pacchetti
 
 | v1 | v2 |
 |---|---|
-| `TinyAppEngine` | `TinyAppEngine` 4.0, ora metapacchetto: porta `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Serialization`, `Tools` e `Validations` |
+| `TinyAppEngine` | `TinyAppEngine` 5.0, ora metapacchetto: porta `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Serialization`, `Tools` e `Validations` |
 | `TinyAppEngine.EFCore` | `TinyAppEngine.EFCore` 4.0; repository e unit of work in `TinyAppEngine.EFCore.Repositories` e `TinyAppEngine.EFCore.UnitOfWork` (opzionali) |
 | `TinyAppEngine.Tools` | `TinyAppEngine.Tools` 4.0 (solo schemi di sicurezza OpenAPI), più `Auth`, `OpenApi`, `Results`, `Errors`, `Serialization` e `Localization` |
 | `TinyAppEngine.Validations` | `TinyAppEngine.Validations` |
@@ -121,3 +121,7 @@ Con `SwaggerSettings.RequireAuthentication` attivo, `UserName` e `Password` sono
 ## Da TinyAppEngine.Tools 4.x a 5.0 e da TinyAppEngine 3.x a 4.0
 
 I due pacchetti dipendono da `Auth` 3.0 e `OpenApi` 3.0 e ne ereditano le rotture descritte sopra: `ExpirationTime` obbligatorio e, con `RequireAuthentication`, credenziali di Swagger UI obbligatorie. `MapDocumentationTool` usa le credenziali ricevute come argomento, se complete, anche quando quelle registrate con `Configure<SwaggerSettings>` o `PostConfigure` sono diverse; solo se mancano usa quelle registrate.
+
+## Da TinyAppEngine 4.x a 5.0
+
+`CollectionExtensions.ToListAsync` è rimosso: aveva la stessa firma di `System.Linq.AsyncEnumerable.ToListAsync` di .NET 10 e la chiamata non compilava (`CS0121`). Si usa il metodo di .NET (`using System.Linq;`), che restituisce `List<T>` invece di `IEnumerable<T>`. Le chiamate statiche `CollectionExtensions.ToListAsync(source)` diventano `source.ToListAsync()`; chi conserva il risultato senza `await` in una variabile `ValueTask<IEnumerable<T>>` deve cambiarne il tipo in `ValueTask<List<T>>`.
