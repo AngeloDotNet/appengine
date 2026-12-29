@@ -17,6 +17,19 @@ public class RoutingTests
         public static void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapGet("/abstract", () => "abstract");
     }
 
+    public sealed class ExplicitEndpoints : IEndpointRouteHandlerBuilder
+    {
+        static void IEndpointRouteHandlerBuilder.MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapGet("/explicit", () => "explicit");
+    }
+
+    [Fact]
+    public async Task MapEndpoints_ExplicitImplementation_IsMapped()
+    {
+        using var host = await StartAsync(e => e.MapEndpoints(typeof(RoutingTests).Assembly, t => t == typeof(ExplicitEndpoints)));
+
+        Assert.Equal(HttpStatusCode.OK, (await host.GetTestClient().GetAsync("/explicit")).StatusCode);
+    }
+
     private static async Task<IHost> StartAsync(Action<IEndpointRouteBuilder> map, bool openApi = false) => await new HostBuilder()
             .ConfigureWebHost(web => web
                 .UseTestServer()

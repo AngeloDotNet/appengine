@@ -29,12 +29,12 @@ public static class IEndpointRouteBuilderExtensions
                 => t.IsClass && !t.IsAbstract && !t.IsGenericType && endpointRouteHandlerBuilderInterfaceType.IsAssignableFrom(t)
                     && (predicate?.Invoke(t) ?? true));
 
+            // La chiamata passa dall'interfaccia: un'implementazione esplicita non ha un metodo pubblico da cercare per nome
+            var mapMethod = typeof(IEndpointRouteBuilderExtensions).GetMethod(nameof(Map), BindingFlags.NonPublic | BindingFlags.Static)!;
+
             foreach (var endpointRouteHandlerBuilderType in endpointRouteHandlerBuilderTypes)
             {
-                var mapEndpointsMethod = endpointRouteHandlerBuilderType.GetMethod(nameof(IEndpointRouteHandlerBuilder.MapEndpoints),
-                    BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)!;
-
-                mapEndpointsMethod.Invoke(null, [endpoints]);
+                mapMethod.MakeGenericMethod(endpointRouteHandlerBuilderType).Invoke(null, [endpoints]);
             }
         }
 
@@ -50,4 +50,6 @@ public static class IEndpointRouteBuilderExtensions
         /// </summary>
         public void MapEndpoints<T>() where T : IEndpointRouteHandlerBuilder => T.MapEndpoints(endpoints);
     }
+
+    private static void Map<T>(IEndpointRouteBuilder endpoints) where T : IEndpointRouteHandlerBuilder => T.MapEndpoints(endpoints);
 }
