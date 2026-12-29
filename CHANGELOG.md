@@ -4,6 +4,12 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-28
 
+### Transazioni della unit of work
+**Perché:** dopo un commit o un rollback fallito la transazione restava aperta e non se ne poteva avviare un’altra; con `EnableRetryOnFailure` le transazioni di `IUnitOfWork` non funzionavano.
+**Cosa:** la transazione viene sempre rilasciata; nuovo `ExecuteInTransactionAsync`, che usa la strategia di riesecuzione del contesto: `EFCore.UnitOfWork` 4.0.
+**Dove:** `src/AppEngine.EFCore.UnitOfWork`.
+**Verifica:** test nuovi (il difetto di commit e rollback visto fallire prima della correzione); build Release senza avvisi e tutti i test.
+
 ### CRUD generico e registrazione dei servizi (EFCore)
 **Perché:** senza `IHttpContextAccessor` il servizio dell’utente corrente non si risolveva, quello dell’applicazione veniva sostituito, `Location` era errato dentro un gruppo di route e il documento OpenAPI non descriveva le risposte.
 **Cosa:** `AddInterceptors` registra l’accessor e non sostituisce un `ICurrentUserService` esistente; `Location` segue il percorso della richiesta; dichiarati `200`, `201`, `204` e `404`. In `Location` la chiave è codificata. Le entità senza una chiave singola del tipo `TKey`, comprese quelle a chiave composta, fermano l’avvio (prima rispondevano `500`); il controllo funziona anche con dipendenze solo `IAsyncDisposable`: `EFCore` 4.0 e metapacchetto 4.0.

@@ -70,6 +70,7 @@ Questi non sempre producono un errore di compilazione: vanno controllati.
 | Cancellazione logica | Vale anche per `SaveChanges`; i record cancellati rispondono `404` negli endpoint CRUD; i dati collegati al record sono conservati. |
 | CRUD | `MapCrudEndpoints` genera un errore all’avvio se l’entità non ha una chiave singola del tipo `TKey` (per esempio una chiave composta); il `DbContext` deve potersi creare fuori da una richiesta HTTP (`EFCore` 4.0). |
 | Utente corrente | `AddInterceptors` non sostituisce più un `ICurrentUserService` già registrato: i campi di audit usano quello dell’applicazione (`EFCore` 4.0). |
+| Unit of work | `IUnitOfWork` ha il nuovo membro `ExecuteInTransactionAsync`: chi implementa l’interfaccia a mano deve aggiungerlo (`EFCore.UnitOfWork` 4.0). |
 | Date | `ShortDateConverter` e `UtcDateTimeConverter` usano la cultura invariante; `ToTimeOnly(zone)` restituisce l'ora nel fuso indicato. |
 | Stringhe ed enum | `FirstCharToUpper` usa la cultura invariante; `ReplaceIgnoreCase` tratta il testo sostitutivo come letterale; `GetDescriptions` accetta enum non `int`. |
 | Collezioni | Gli argomenti `null` producono `ArgumentNullException`; `Remove` su `List<T>` rimuove gli elementi che soddisfano il predicato. |

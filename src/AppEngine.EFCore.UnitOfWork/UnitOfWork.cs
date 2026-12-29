@@ -13,6 +13,45 @@ public sealed class UnitOfWork<TDbContext>(TDbContext dbContext) : IUnitOfWork w
         => dbContext.SaveChangesAsync(cancellationToken);
 
     /// <inheritdoc />
+    public async Task ExecuteInTransactionAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+
+        if (dbContext.Database.CurrentTransaction != null)
+        {
+            throw new InvalidOperationException("ExecuteInTransactionAsync cannot run while a transaction is already active.");
+        }
+
+        var isRetry = false;
+
+        await dbContext.Database.CreateExecutionStrategy().ExecuteAsync(async token =>
+        {
+            // Le entità del tentativo annullato risultano salvate (o ancora da salvare): il nuovo tentativo riparte pulito
+            if (isRetry)
+            {
+                dbContext.ChangeTracker.Clear();
+            }
+
+            isRetry = true;
+            await BeginTransactionAsync(token);
+
+            try
+            {
+                await operation(token);
+                await CommitTransactionAsync(token);
+            }
+            finally
+            {
+                // Ancora aperta solo se qualcosa è fallito: il rilascio la annulla, senza coprire l'errore originale
+                if (transaction != null)
+                {
+                    await ReleaseTransactionAsync();
+                }
+            }
+        }, cancellationToken);
+    }
+
+    /// <inheritdoc />
     public async Task BeginTransactionAsync(CancellationToken cancellationToken = default)
     {
         if (transaction == null)
@@ -24,9 +63,14 @@ public sealed class UnitOfWork<TDbContext>(TDbContext dbContext) : IUnitOfWork w
     {
         if (transaction != null)
         {
-            await transaction.CommitAsync(cancellationToken);
-            await transaction.DisposeAsync();
-            transaction = null;
+            try
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
+            finally
+            {
+                await ReleaseTransactionAsync();
+            }
         }
     }
 
@@ -35,9 +79,21 @@ public sealed class UnitOfWork<TDbContext>(TDbContext dbContext) : IUnitOfWork w
     {
         if (transaction != null)
         {
-            await transaction.RollbackAsync(cancellationToken);
-            await transaction.DisposeAsync();
-            transaction = null;
+            try
+            {
+                await transaction.RollbackAsync(cancellationToken);
+            }
+            finally
+            {
+                await ReleaseTransactionAsync();
+            }
         }
+    }
+
+    // Va rilasciata anche se commit o rollback falliscono, altrimenti la BeginTransactionAsync successiva non fa nulla
+    private async ValueTask ReleaseTransactionAsync()
+    {
+        await transaction!.DisposeAsync();
+        transaction = null;
     }
 }

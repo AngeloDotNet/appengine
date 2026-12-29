@@ -30,10 +30,24 @@ await unitOfWork.SaveChangesAsync(ct);      // tutte le scritture in un colpo so
 await unitOfWork.CommitTransactionAsync(ct);
 ```
 
+Con una strategia di riesecuzione (`EnableRetryOnFailure`) la transazione va aperta così:
+
+```csharp
+await unitOfWork.ExecuteInTransactionAsync(async token =>
+{
+    var order = new Order();                  // le entità si creano o si leggono qui dentro
+    repository.Add(order);
+    await unitOfWork.SaveChangesAsync(token);
+}, ct);                                       // commit se va a buon fine, rollback se fallisce
+```
+
 ## Da sapere
 
 - **Un solo contesto:** chiamare `AddUnitOfWork` per un secondo `DbContext` produce `InvalidOperationException`.
-- **Transazione:** una `SaveChangesAsync` è già atomica. La transazione esplicita serve solo per più salvataggi. Con una strategia di riesecuzione (`EnableRetryOnFailure`) va racchiusa in `CreateExecutionStrategy`.
+- **Transazione:** una `SaveChangesAsync` è già atomica. La transazione esplicita serve solo per più salvataggi.
+- **Riesecuzione:** `BeginTransactionAsync` non è compatibile con `EnableRetryOnFailure`: serve `ExecuteInTransactionAsync`. A ogni nuovo tentativo il change tracker viene svuotato, quindi tutto il lavoro va fatto dentro l’operazione. Un commit riuscito ma segnalato come fallito viene ripetuto: l’operazione deve poterlo sopportare, per esempio con un vincolo unique.
+- **Transazioni annidate:** `ExecuteInTransactionAsync` genera `InvalidOperationException` se una transazione è già aperta.
+- **Commit o rollback falliti:** la transazione viene rilasciata, ma il change tracker può considerare salvate entità annullate: usa un contesto nuovo o `ChangeTracker.Clear()`.
 
 ## Licenza
 
