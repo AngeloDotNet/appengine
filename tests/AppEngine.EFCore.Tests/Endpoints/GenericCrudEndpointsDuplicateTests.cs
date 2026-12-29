@@ -17,13 +17,23 @@ public sealed class GenericCrudEndpointsDuplicateTests : IAsyncLifetime
         public int Stock { get; set; }
     }
 
+    public sealed class AuditRow
+    {
+        public int Id { get; set; }
+        public string Code { get; set; } = "";
+    }
+
     private sealed class ProductContext(DbContextOptions<ProductContext> options) : DbContext(options)
     {
-        protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.Entity<Product>(product =>
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            product.HasIndex(p => p.Code).IsUnique();
-            product.ToTable(table => table.HasCheckConstraint("CK_Stock", "Stock >= 0"));
-        });
+            modelBuilder.Entity<Product>(product =>
+            {
+                product.HasIndex(p => p.Code).IsUnique();
+                product.ToTable(table => table.HasCheckConstraint("CK_Stock", "Stock >= 0"));
+            });
+            modelBuilder.Entity<AuditRow>().HasIndex(a => a.Code).IsUnique();
+        }
     }
 
     // Al posto del database: lancia l'errore che darebbe il motore scelto dal test
@@ -31,9 +41,19 @@ public sealed class GenericCrudEndpointsDuplicateTests : IAsyncLifetime
     {
         public DbException? Error { get; set; }
 
+        // Simula un interceptor che scrive una riga di audit con un valore unico già presente
+        public bool AddCollidingAudit { get; set; }
+
         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result,
-            CancellationToken cancellationToken = default) =>
-            Error is null ? new(result) : throw new DbUpdateException("fake", Error);
+            CancellationToken cancellationToken = default)
+        {
+            if (AddCollidingAudit)
+            {
+                eventData.Context!.Add(new AuditRow { Code = "used" });
+            }
+
+            return Error is null ? new(result) : throw new DbUpdateException("fake", Error);
+        }
     }
 
     private sealed class PostgresError(string sqlState) : DbException("fake")
@@ -66,6 +86,7 @@ public sealed class GenericCrudEndpointsDuplicateTests : IAsyncLifetime
             var db = scope.ServiceProvider.GetRequiredService<ProductContext>();
             await db.Database.EnsureCreatedAsync();
             db.AddRange(new Product { Id = 1, Code = "a" }, new Product { Id = 2, Code = "b" });
+            db.Add(new AuditRow { Code = "used" });
             await db.SaveChangesAsync();
         }
 
@@ -116,6 +137,36 @@ public sealed class GenericCrudEndpointsDuplicateTests : IAsyncLifetime
 
         failingSave.Error = new PostgresError("23503");
         await Assert.ThrowsAsync<DbUpdateException>(() => client.PostAsJsonAsync("/products", new Product { Id = 4, Code = "d" }));
+    }
+
+    // Il duplicato di un'altra entità non significa che il prodotto esiste già
+    [Fact]
+    public async Task Create_UniqueViolationOfAnotherEntity_IsNotTurnedInto409()
+    {
+        failingSave.AddCollidingAudit = true;
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => client.PostAsJsonAsync("/products", new Product { Id = 3, Code = "c" }));
+    }
+
+    [Fact]
+    public async Task Delete_UniqueViolation_IsNotTurnedInto409()
+    {
+        failingSave.Error = new PostgresError("23505");
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => client.DeleteAsync("/products/1"));
+    }
+
+    // Il 422 dichiarato resta quello della validazione, con gli errori per campo
+    [Fact]
+    public void Create_Endpoint_Declares422WithValidationErrors()
+    {
+        var create = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints)
+            .Single(endpoint => endpoint.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName == "Products_Create");
+
+        var declared = create.Metadata.GetOrderedMetadata<IProducesResponseTypeMetadata>()
+            .Last(response => response.StatusCode == StatusCodes.Status422UnprocessableEntity);
+
+        Assert.Equal(typeof(HttpValidationProblemDetails), declared.Type);
     }
 
     [Fact]

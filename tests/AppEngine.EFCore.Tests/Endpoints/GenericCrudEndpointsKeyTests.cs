@@ -149,12 +149,15 @@ public class GenericCrudEndpointsKeyTests
         Assert.Equal(key, created!.Id);
     }
 
-    // Una chiave con "/" non si potrebbe poi leggere, modificare né cancellare: non va creata
+    // Una chiave con "/", vuota o fatta di soli punti non si potrebbe poi leggere, modificare né cancellare: non va creata
     [Theory]
     [InlineData("a/b")]
     [InlineData("/")]
     [InlineData("../x")]
-    public async Task Create_StringKeyWithSlash_Returns422AndSavesNothing(string key)
+    [InlineData("")]
+    [InlineData(".")]
+    [InlineData("..")]
+    public async Task Create_UnaddressableStringKey_Returns422AndSavesNothing(string key)
     {
         await using var connection = new SqliteConnection("DataSource=:memory:");
         await connection.OpenAsync();
