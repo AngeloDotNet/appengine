@@ -106,7 +106,7 @@ internal sealed class LicenseAdminService<TDbContext>(IServiceProvider services,
 
         await using var session = Open();
         var context = session.Context;
-        var license = await context.Set<License>().AsTracking().FirstOrDefaultAsync(found => found.Id == licenseId, cancellationToken);
+        var license = await context.Set<License>().AsNoTracking().FirstOrDefaultAsync(found => found.Id == licenseId, cancellationToken);
 
         if (license is null)
         {
@@ -118,11 +118,24 @@ internal sealed class LicenseAdminService<TDbContext>(IServiceProvider services,
             return Result.Fail(FailureReasons.ClientError, [new ValidationError(nameof(seats), LicensingErrorKeys.Seats)]);
         }
 
-        license.ValidFrom = validFrom.ToUniversalTime();
-        license.ValidTo = validTo?.ToUniversalTime();
-        license.Seats = seats ?? license.Seats;
+        var from = validFrom.ToUniversalTime();
+        var to = validTo?.ToUniversalTime();
 
-        return await SaveAsync(context, cancellationToken);
+        // Il controllo dei posti si ripete nell'aggiornamento: nel frattempo ne può essere stato assegnato uno
+        var updated = await context.Set<License>()
+            .Where(found => found.Id == licenseId && (seats == null || found.SeatsUsed <= seats))
+            .ExecuteUpdateAsync(set =>
+            {
+                set.SetProperty(found => found.ValidFrom, from);
+                set.SetProperty(found => found.ValidTo, to);
+
+                if (seats is { } number)
+                {
+                    set.SetProperty(found => found.Seats, number);
+                }
+            }, cancellationToken);
+
+        return updated == 1 ? Result.Ok() : Result.Fail(FailureReasons.Conflict);
     }
 
     public async Task<Result> DeleteLicenseAsync(Guid licenseId, CancellationToken cancellationToken = default)
@@ -149,9 +162,12 @@ internal sealed class LicenseAdminService<TDbContext>(IServiceProvider services,
             return Result.Fail(FailureReasons.ItemNotFound);
         }
 
-        if (await context.Set<LicenseSeat>().AnyAsync(seat => seat.LicenseId == licenseId && seat.UserId == userId, cancellationToken))
+        var (found, other) = await FindSeatAsync(context, licenseId, userId, cancellationToken);
+
+        if (found || other)
         {
-            return Result.Ok();
+            // L'identificativo di un altro utente, uguale per il database: non si può dare un secondo posto
+            return found ? Result.Ok() : Result.Fail(FailureReasons.Conflict);
         }
 
         try
@@ -191,7 +207,8 @@ internal sealed class LicenseAdminService<TDbContext>(IServiceProvider services,
         {
             await using var transaction = await context.Database.BeginTransactionAsync(token);
 
-            if (await context.Set<LicenseSeat>().Where(seat => seat.LicenseId == licenseId && seat.UserId == userId)
+            if (!(await FindSeatAsync(context, licenseId, userId, token)).Found
+                || await context.Set<LicenseSeat>().Where(seat => seat.LicenseId == licenseId && seat.UserId == userId)
                 .ExecuteDeleteAsync(token) == 0)
             {
                 return false;
@@ -224,6 +241,8 @@ internal sealed class LicenseAdminService<TDbContext>(IServiceProvider services,
         var query = session.Context.Set<License>().AsNoTracking();
         var rows = await (tenantId is not null ? query.Where(license => license.TenantId == tenantId) : query.Where(license => license.UserId == userId))
             .ToListAsync(cancellationToken);
+        // Il confronto del database può ignorare maiuscole e spazi finali: si ripete in modo esatto
+        rows.RemoveAll(license => !string.Equals(tenantId is not null ? license.TenantId : license.UserId, tenantId ?? userId, StringComparison.Ordinal));
         LicenseResponse[] licenses = [.. rows.OrderBy(license => license.ValidFrom).Select(license => new LicenseResponse(license.Id,
             license.PlanCode, NullIfEmpty(license.TenantId), NullIfEmpty(license.UserId), license.ValidFrom, license.ValidTo,
             license.Seats, license.SeatsUsed))];
@@ -279,6 +298,19 @@ internal sealed class LicenseAdminService<TDbContext>(IServiceProvider services,
     }
 
     private LicensingSession<TDbContext> Open() => LicensingSession<TDbContext>.Open(services, scopes);
+
+    // Other: il database ha trovato il posto di un identificativo che differisce solo per maiuscole o spazi finali
+    private static async Task<(bool Found, bool Other)> FindSeatAsync(DbContext context, Guid licenseId, string userId,
+        CancellationToken cancellationToken)
+    {
+        var users = await context.Set<LicenseSeat>()
+            .Where(seat => seat.LicenseId == licenseId && seat.UserId == userId)
+            .Select(seat => seat.UserId)
+            .ToListAsync(cancellationToken);
+        var found = users.Contains(userId, StringComparer.Ordinal);
+
+        return (found, !found && users.Count > 0);
+    }
 
     private static async Task<LicensePlan?> FindPlanAsync(DbContext context, string code, CancellationToken cancellationToken)
     {

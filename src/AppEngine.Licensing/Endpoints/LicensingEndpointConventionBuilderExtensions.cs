@@ -55,6 +55,15 @@ public static class LicensingEndpointConventionBuilderExtensions
                 try
                 {
                     var response = await next(invocation);
+
+                    // Forbid, Challenge e simili scrivono lo stato solo quando vengono eseguiti: si decide dopo
+                    if (response is IResult pending && KnownStatusOf(pending) is null)
+                    {
+                        succeeded = true;
+
+                        return new RefundingResult(pending, quotas, receipt);
+                    }
+
                     succeeded = StatusOf(response, http) < StatusCodes.Status400BadRequest;
 
                     return response;
@@ -71,7 +80,9 @@ public static class LicensingEndpointConventionBuilderExtensions
         }
     }
 
-    private static int StatusOf(object? response, HttpContext http)
+    private static int StatusOf(object? response, HttpContext http) => KnownStatusOf(response) ?? http.Response.StatusCode;
+
+    private static int? KnownStatusOf(object? response)
     {
         // Results<A, B> racchiude il risultato scelto
         while (response is INestedHttpResult nested)
@@ -79,6 +90,27 @@ public static class LicensingEndpointConventionBuilderExtensions
             response = nested.Result;
         }
 
-        return response is IStatusCodeHttpResult { StatusCode: { } status } ? status : http.Response.StatusCode;
+        return (response as IStatusCodeHttpResult)?.StatusCode;
+    }
+
+    private sealed class RefundingResult(IResult inner, IQuotaService quotas, QuotaReceipt receipt) : IResult
+    {
+        public async Task ExecuteAsync(HttpContext httpContext)
+        {
+            var succeeded = false;
+
+            try
+            {
+                await inner.ExecuteAsync(httpContext);
+                succeeded = httpContext.Response.StatusCode < StatusCodes.Status400BadRequest;
+            }
+            finally
+            {
+                if (!succeeded)
+                {
+                    await quotas.RefundAsync(receipt, CancellationToken.None);
+                }
+            }
+        }
     }
 }

@@ -25,6 +25,8 @@ public sealed class EndpointTests : LicensingTestBase
         app.MapGet("/report", () => "ok").ConsumeQuota(Reports);
         app.MapGet("/bad", Results<Ok, BadRequest> () => TypedResults.BadRequest()).ConsumeQuota(Reports);
         app.MapGet("/status", (HttpContext http) => { http.Response.StatusCode = 409; }).ConsumeQuota(Reports);
+        app.MapGet("/forbid", () => TypedResults.Forbid()).ConsumeQuota(Reports);
+        app.MapGet("/challenge", () => TypedResults.Challenge()).ConsumeQuota(Reports);
         app.MapGet("/boom", string () => throw new InvalidOperationException("boom")).ConsumeQuota(Reports);
         await app.StartAsync();
         await PlanAsync(limit: 1);
@@ -58,6 +60,8 @@ public sealed class EndpointTests : LicensingTestBase
     [InlineData("/bad", HttpStatusCode.BadRequest)]
     [InlineData("/status", HttpStatusCode.Conflict)]
     [InlineData("/boom", HttpStatusCode.InternalServerError)]
+    [InlineData("/forbid", HttpStatusCode.Forbidden)]
+    [InlineData("/challenge", HttpStatusCode.Unauthorized)]
     public async Task A_failed_request_gives_the_unit_back(string path, HttpStatusCode expected)
     {
         Assert.Equal(expected, await GetAsync(path, "anna"));
