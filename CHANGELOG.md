@@ -4,6 +4,14 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### Data e ora dallo stesso orologio
+
+**Perché:** senza fuso `ToDateOnly` convertiva in UTC e `ToTimeOnly` usava l'ora del valore, e la coppia poteva indicare un istante diverso.
+**Cosa:** `ToDateOnly()` usa la data del valore; la modifica fa parte di `TinyAppEngine` 5.0.
+**Dove:** `src/AppEngine`, `docs/migrazione-v2.md`.
+**Verifica:** test su data e ora dello stesso valore, visto fallire prima della correzione.
+**Note:** per la data in UTC si indica `TimeZoneInfo.Utc`.
+
 ### Zero e false non più omessi dalle risposte
 
 **Perché:** con `AddHttpJsonOptions()` un valore `0`, `false` o il primo valore di un enum spariva dal JSON, e il client non lo distingueva da un valore assente.
