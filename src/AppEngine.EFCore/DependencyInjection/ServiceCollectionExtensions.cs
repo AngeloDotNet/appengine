@@ -25,6 +25,20 @@ public static class ServiceCollectionExtensions
         }
 
         /// <summary>
+        /// Registers an exception handler that turns a <see cref="DbUpdateConcurrencyException"/> into a <c>409</c> problem details response.
+        /// Exception handlers run in registration order: call it before registering a catch-all one.
+        /// The application must also call <c>UseExceptionHandler</c>.
+        /// </summary>
+        /// <returns>The service collection, to allow chaining.</returns>
+        public IServiceCollection AddConcurrencyExceptionHandler()
+        {
+            services.AddProblemDetails();
+            services.AddExceptionHandler<ConcurrencyExceptionHandler>();
+
+            return services;
+        }
+
+        /// <summary>
         /// Registers the audit and soft delete interceptors, the HTTP context accessor and, when missing, the current user service and the system <see cref="TimeProvider"/>.
         /// An <see cref="ICurrentUserService"/> already registered by the application is kept.
         /// </summary>

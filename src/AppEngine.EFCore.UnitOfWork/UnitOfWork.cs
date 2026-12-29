@@ -24,31 +24,40 @@ public sealed class UnitOfWork<TDbContext>(TDbContext dbContext) : IUnitOfWork w
 
         var isRetry = false;
 
-        await dbContext.Database.CreateExecutionStrategy().ExecuteAsync(async token =>
+        try
         {
-            // Le entità del tentativo annullato risultano salvate (o ancora da salvare): il nuovo tentativo riparte pulito
-            if (isRetry)
+            await dbContext.Database.CreateExecutionStrategy().ExecuteAsync(async token =>
             {
-                dbContext.ChangeTracker.Clear();
-            }
-
-            isRetry = true;
-            await BeginTransactionAsync(token);
-
-            try
-            {
-                await operation(token);
-                await CommitTransactionAsync(token);
-            }
-            finally
-            {
-                // Ancora aperta solo se qualcosa è fallito: il rilascio la annulla, senza coprire l'errore originale
-                if (transaction != null)
+                // Le entità del tentativo annullato risultano salvate (o ancora da salvare): il nuovo tentativo riparte pulito
+                if (isRetry)
                 {
-                    await ReleaseTransactionAsync();
+                    dbContext.ChangeTracker.Clear();
                 }
-            }
-        }, cancellationToken);
+
+                isRetry = true;
+                await BeginTransactionAsync(token);
+
+                try
+                {
+                    await operation(token);
+                    await CommitTransactionAsync(token);
+                }
+                finally
+                {
+                    // Ancora aperta solo se qualcosa è fallito: il rilascio la annulla, senza coprire l'errore originale
+                    if (transaction != null)
+                    {
+                        await ReleaseTransactionAsync();
+                    }
+                }
+            }, cancellationToken);
+        }
+        catch
+        {
+            // Le entità annullate risultano salvate o ancora da salvare: un salvataggio successivo le scriverebbe fuori transazione
+            dbContext.ChangeTracker.Clear();
+            throw;
+        }
     }
 
     /// <inheritdoc />
@@ -93,7 +102,9 @@ public sealed class UnitOfWork<TDbContext>(TDbContext dbContext) : IUnitOfWork w
     // Va rilasciata anche se commit o rollback falliscono, altrimenti la BeginTransactionAsync successiva non fa nulla
     private async ValueTask ReleaseTransactionAsync()
     {
-        await transaction!.DisposeAsync();
+        // Il campo si azzera prima: se anche il rilascio fallisce, la unit of work resta utilizzabile
+        var current = transaction!;
         transaction = null;
+        await current.DisposeAsync();
     }
 }

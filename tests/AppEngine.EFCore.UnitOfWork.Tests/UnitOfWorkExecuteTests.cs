@@ -118,6 +118,22 @@ public class UnitOfWorkExecuteTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task FinalFailure_LeavesNoEntityInTheContext()
+    {
+        await Assert.ThrowsAsync<NotSupportedException>(() => uow.ExecuteInTransactionAsync(async ct =>
+        {
+            await AddAsync("a", ct);
+            context.Tags.Add(new Tag { Label = "pending" });
+            throw new NotSupportedException();
+        }));
+
+        // Senza svuotare il contesto, il salvataggio successivo scriverebbe fuori transazione le entità annullate
+        Assert.Empty(context.ChangeTracker.Entries());
+        await uow.SaveChangesAsync();
+        Assert.Empty(await StoredLabelsAsync());
+    }
+
+    [Fact]
     public async Task ActiveTransaction_Throws()
     {
         await uow.BeginTransactionAsync();

@@ -4,6 +4,12 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-28
 
+### Concorrenza ottimistica
+**Perché:** un conflitto di concorrenza produceva `500` e il `PUT` del CRUD sovrascriveva le modifiche altrui senza errori.
+**Cosa:** se il modello ha un token di concorrenza il CRUD restituisce `ETag` e onora `If-Match` (`412`); i salvataggi sovrapposti rispondono `409`; nuovo `AddConcurrencyExceptionHandler()` per il codice fuori dal CRUD.
+**Dove:** `src/AppEngine.EFCore`.
+**Verifica:** test nuovi, visti fallire prima della correzione; build Release senza avvisi e tutti i test.
+
 ### Transazioni della unit of work
 **Perché:** dopo un commit o un rollback fallito la transazione restava aperta e non se ne poteva avviare un’altra; con `EnableRetryOnFailure` le transazioni di `IUnitOfWork` non funzionavano.
 **Cosa:** la transazione viene sempre rilasciata; nuovo `ExecuteInTransactionAsync`, che usa la strategia di riesecuzione del contesto: `EFCore.UnitOfWork` 4.0.

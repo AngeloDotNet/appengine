@@ -18,7 +18,7 @@ public interface IUnitOfWork
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <exception cref="InvalidOperationException">A transaction is already active.</exception>
     /// <remarks>
-    /// Before every retry the change tracker is cleared, so load and create the entities inside <paramref name="operation"/>.
+    /// The change tracker is cleared before every retry and after a final failure, so load and create the entities inside <paramref name="operation"/>.
     /// A commit that reaches the database but reports a failure is retried too: make the operation safe to repeat, for example with a unique constraint.
     /// </remarks>
     Task ExecuteInTransactionAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken = default);

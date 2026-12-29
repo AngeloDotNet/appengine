@@ -37,6 +37,10 @@ public static class GenericCrudEndpoints
     /// Entities that implement <see cref="ISoftDelete"/> and are logically deleted are never returned, updated or deleted.
     /// The create and update DTOs are validated as <c>WithValidation</c> of <c>AppEngine.Validations</c> does.
     /// No authorization and no tenant or ownership filter is applied.
+    /// When the model declares a concurrency token, <c>GET /{id}</c>, <c>POST /</c> and <c>PUT /{id}</c> return a strong <c>ETag</c>.
+    /// <c>PUT</c> and <c>DELETE</c> answer <c>412</c> when <c>If-Match</c> does not match it, and <c>409</c> when the entity changes while it is being saved.
+    /// Without <c>If-Match</c> the version read by the client is not checked.
+    /// Only the tokens declared on the entity itself count: those of owned or complex types produce no <c>ETag</c>.
     /// The entity must have a single primary key of type <typeparamref name="TKey"/>. To check this, <typeparamref name="TDbContext"/> is resolved
     /// from a new scope while the routes are mapped.
     /// </remarks>
@@ -87,10 +91,18 @@ public static class GenericCrudEndpoints
 
         // Get by id
         // I gestori con parametri di tipo generico passano come variabili Delegate: scritti direttamente in Map* mandano in errore l'analizzatore ASP.NET (AD0001)
-        Delegate handler1 = async (TKey id, TDbContext db, CancellationToken ct) =>
+        Delegate handler1 = async (TKey id, TDbContext db, HttpContext http, CancellationToken ct) =>
         {
             var item = await FindActiveAsync<TEntity, TKey>(db, id, ct);
-            return item is null ? Results.NotFound() : Results.Ok(toReadDto(item));
+
+            if (item is null)
+            {
+                return Results.NotFound();
+            }
+
+            SetETag(http.Response, GetETag(db, item));
+
+            return Results.Ok(toReadDto(item));
         };
         group.MapGet("/{id}", handler1)
         .Produces<TReadDto>()
@@ -112,6 +124,8 @@ public static class GenericCrudEndpoints
             // La chiave va codificata: spazi, '#', '?' o caratteri non ASCII renderebbero errato l'header
             var id = Uri.EscapeDataString(Convert.ToString(idSelector(entity), CultureInfo.InvariantCulture)!);
 
+            SetETag(http.Response, await GetStoredETagAsync(db, entity, ct));
+
             return Results.Created($"{collectionPath}/{id}", toReadDto(entity));
         };
         group.MapPost("/", handler2)
@@ -122,7 +136,7 @@ public static class GenericCrudEndpoints
         .WithSummary($"Creates a new {entityName} entity.");
 
         // Update
-        Delegate handler3 = async (TKey id, [FromBody] TUpdateDto dto, TDbContext db, CancellationToken ct) =>
+        Delegate handler3 = async (TKey id, [FromBody] TUpdateDto dto, TDbContext db, HttpContext http, CancellationToken ct) =>
         {
             var entity = await FindActiveAsync<TEntity, TKey>(db, id, ct);
 
@@ -131,9 +145,20 @@ public static class GenericCrudEndpoints
                 return Results.NotFound();
             }
 
+            if (!SatisfiesIfMatch(http.Request, GetETag(db, entity)))
+            {
+                return PreconditionFailed();
+            }
+
             applyUpdate(entity, dto);
             db.Set<TEntity>().Update(entity);
-            await db.SaveChangesAsync(ct);
+
+            if (!await TrySaveAsync(db, ct))
+            {
+                return ConcurrencyConflict();
+            }
+
+            SetETag(http.Response, await GetStoredETagAsync(db, entity, ct));
 
             return Results.NoContent();
         };
@@ -141,12 +166,14 @@ public static class GenericCrudEndpoints
         .WithValidation<TUpdateDto>()
         .Produces(StatusCodes.Status204NoContent)
         .Produces(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status409Conflict)
+        .ProducesProblem(StatusCodes.Status412PreconditionFailed)
         .WithName($"{validationGroupName}_Update")
         .WithDescription($"Updates an existing {entityName} entity.")
         .WithSummary($"Updates an existing {entityName} entity.");
 
         // Delete
-        Delegate handler4 = async (TKey id, TDbContext db, CancellationToken ct) =>
+        Delegate handler4 = async (TKey id, TDbContext db, HttpContext http, CancellationToken ct) =>
         {
             var entity = await FindActiveAsync<TEntity, TKey>(db, id, ct);
 
@@ -155,20 +182,108 @@ public static class GenericCrudEndpoints
                 return Results.NotFound();
             }
 
-            db.Set<TEntity>().Remove(entity);
-            await db.SaveChangesAsync(ct);
+            if (!SatisfiesIfMatch(http.Request, GetETag(db, entity)))
+            {
+                return PreconditionFailed();
+            }
 
-            return Results.NoContent();
+            db.Set<TEntity>().Remove(entity);
+
+            return await TrySaveAsync(db, ct) ? Results.NoContent() : ConcurrencyConflict();
         };
         group.MapDelete("/{id}", handler4)
         .Produces(StatusCodes.Status204NoContent)
         .Produces(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status409Conflict)
+        .ProducesProblem(StatusCodes.Status412PreconditionFailed)
         .WithName($"{validationGroupName}_Delete")
         .WithDescription($"Deletes an existing {entityName} entity.")
         .WithSummary($"Deletes an existing {entityName} entity.");
 
         return group;
     }
+
+    // L'ETag è l'impronta dei token di concorrenza del modello; senza token non c'è
+    private static string? GetETag(DbContext db, object entity)
+    {
+        var entry = db.Entry(entity);
+
+        return ComputeETag(entry.Metadata, property => entry.Property(property.Name).CurrentValue);
+    }
+
+    // Dopo un salvataggio i token si rileggono: il database può restituirli diversi da come sono in memoria (Kind, precisione, scala)
+    private static async Task<string?> GetStoredETagAsync(DbContext db, object entity, CancellationToken cancellationToken)
+    {
+        var entry = db.Entry(entity);
+
+        if (!entry.Metadata.GetProperties().Any(property => property.IsConcurrencyToken))
+        {
+            return null;
+        }
+
+        var stored = await entry.GetDatabaseValuesAsync(cancellationToken);
+
+        return stored is null ? null : ComputeETag(entry.Metadata, property => stored[property]);
+    }
+
+    private static string? ComputeETag(IEntityType entityType, Func<IProperty, object?> valueOf)
+    {
+        // Si usa il valore scritto nel database: un tipo con value converter può non avere nulla da serializzare
+        var versions = entityType.GetProperties()
+            .Where(property => property.IsConcurrencyToken)
+            .Select(property =>
+            {
+                var value = valueOf(property);
+                var converter = property.GetTypeMapping().Converter;
+
+                return converter is null ? value : converter.ConvertToProvider(value);
+            })
+            .ToArray();
+
+        return versions.Length == 0 ? null : $"\"{Convert.ToBase64String(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(versions)))}\"";
+    }
+
+    private static void SetETag(HttpResponse response, string? eTag)
+    {
+        if (eTag is not null)
+        {
+            response.Headers.ETag = eTag;
+        }
+    }
+
+    // If-Match usa il confronto forte; "*" vale per qualunque versione. Un header presente ma illeggibile non è soddisfatto
+    private static bool SatisfiesIfMatch(HttpRequest request, string? eTag)
+    {
+        if (!request.Headers.ContainsKey(HeaderNames.IfMatch))
+        {
+            return true;
+        }
+
+        var current = eTag is null ? null : new EntityTagHeaderValue(eTag);
+
+        return request.GetTypedHeaders().IfMatch.Any(tag => tag.Equals(EntityTagHeaderValue.Any)
+            || (current is not null && tag.Compare(current, useStrongComparison: true)));
+    }
+
+    private static async Task<bool> TrySaveAsync(DbContext db, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return false;
+        }
+    }
+
+    private static IResult PreconditionFailed() =>
+        Results.Problem(statusCode: StatusCodes.Status412PreconditionFailed, title: "ERROR_PRECONDITION_FAILED");
+
+    private static IResult ConcurrencyConflict() =>
+        Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "ERROR_CONCURRENCY_CONFLICT");
 
     // Le rotte /{id} e il parametro TKey richiedono una chiave semplice di tipo TKey: meglio fermare l'avvio che rispondere 500
     private static void EnsureSingleKey<TEntity, TKey, TDbContext>(IServiceProvider services) where TDbContext : DbContext
