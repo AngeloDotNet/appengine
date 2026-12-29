@@ -4,6 +4,13 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### README principale diviso in più file
+
+**Perché:** il README principale era troppo lungo da leggere.
+**Cosa:** nel README restano introduzione, pacchetti, avvio rapido, indice della documentazione, sicurezza e una sintesi delle dipendenze; installazione, metapacchetto, sviluppo ed elenco completo delle dipendenze sono in file propri.
+**Dove:** `README.md`, `docs/installazione.md`, `docs/metapacchetto.md`, `docs/sviluppo.md`, `docs/dipendenze.md`, `src/*/README.md`, `CONTRIBUTING.md`.
+**Verifica:** collegamenti ai file controllati; nessuna riga di contenuto persa nello spostamento.
+
 ### Documentazione riorganizzata e dipendenze dichiarate
 
 **Perché:** i README dei pacchetti avevano sezioni e nomi diversi, il README principale non aveva un indice e le dipendenze NuGet non erano dichiarate in un solo punto.

@@ -14,7 +14,7 @@ Validazione delle richieste delle minimal API con [FluentValidation](https://doc
 
 ## Installazione
 
-Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è nel [README principale](https://github.com/AngeloDotNet/appengine#installazione).
+Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è in [Installazione](https://github.com/AngeloDotNet/appengine/blob/main/docs/installazione.md).
 
 ```shell
 dotnet add package TinyAppEngine.Validations

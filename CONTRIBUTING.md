@@ -58,7 +58,7 @@ dotnet test AppEngine.slnx -c Release --no-build
 - Commenti XML in inglese su tipi e membri pubblici; gli altri commenti in italiano.
 - README e [CHANGELOG](CHANGELOG.md) sono in italiano e si aggiornano insieme alla modifica.
 - Il README di un pacchetto usa queste sezioni, in quest’ordine: Funzionalità, Installazione, Uso, Configurazione, Sicurezza, Note e limiti, Compatibilità, Licenza. Quelle che non servono si omettono.
-- Un pacchetto NuGet nuovo, aggiunto a `Directory.Packages.props`, va elencato nella sezione Dipendenze del [README](README.md#dipendenze).
+- Un pacchetto NuGet nuovo, aggiunto a `Directory.Packages.props`, va elencato in [docs/dipendenze.md](docs/dipendenze.md).
 - Nessun segreto, password o dato personale nel codice, nei test o nei log.
 
 ## Licenza
