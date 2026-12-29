@@ -4,6 +4,82 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-28
 
+### Permissions: correzioni dalla revisione del codice
+
+**Perché:** con alcune configurazioni una negazione poteva non essere salvata o un permesso restare valido; sui metodi degli hub SignalR l'attributo non veniva applicato.
+**Cosa:** le righe da modificare sono tracciate anche con `NoTracking`; la cache ignora il rinnovo anticipato; eliminando un permesso si scartano tutte le voci che lo contengono; il nome del claim del tenant è confrontato senza distinguere le maiuscole; `RequirePermission` vale anche sui metodi degli hub.
+**Verifica:** un test per ogni caso.
+
+### Permissions: documentazione e pubblicazione
+
+**Perché:** il pacchetto è completo e va pubblicato come gli altri.
+**Cosa:** workflow `publish_permissions.yml`; README del pacchetto con funzionalità e installazione; README principale aggiornato.
+**Verifica:** build Release, test e creazione del pacchetto.
+
+### Permissions: tenant e cache
+
+**Perché:** un claim del tenant rinominato da ASP.NET Core non veniva trovato; con un database che non distingue le maiuscole l'eliminazione di un permesso poteva lasciare voci in cache.
+**Cosa:** il tenant si legge anche dal nome rinominato; all'eliminazione si tolgono dalla cache tutte le grafie dei nomi.
+**Verifica:** test che falliscono senza la correzione.
+
+### Permissions: endpoint di amministrazione
+
+**Perché:** gestire permessi e assegnazioni via API senza riscrivere gli endpoint in ogni applicazione.
+
+**Cosa:** `MapPermissionAdminEndpoints` attiva endpoint protetti da un permesso scelto dall'applicazione; chi ha un tenant gestisce solo le assegnazioni del proprio; il permesso che li protegge non si elimina da lì. Gli elenchi del servizio accettano un filtro per tenant. Il pacchetto ora dipende da `TinyAppEngine.Results`.
+
+**Verifica:** test HTTP di accesso negato, isolamento tra tenant, revoca immediata e input malevoli.
+
+### Permissions: servizio di amministrazione
+
+**Perché:** creare permessi e assegnarli senza scrivere sul database, con la revoca efficace subito.
+
+**Cosa:** `IPermissionAdminService` crea, elenca, aggiorna ed elimina i permessi e gestisce le assegnazioni a ruoli e utenti; salva con una propria istanza del `DbContext` e invalida la cache per tag, così anche una lettura in corso non riporta un permesso revocato. Il pacchetto ora dipende da `OperationResultTools`.
+
+**Verifica:** test di revoca immediata, lettura concorrente, database che ignora le maiuscole e input malevoli.
+
+### Permissions: protezione degli endpoint
+
+**Perché:** richiedere un permesso sugli endpoint senza scrivere una policy per ogni codice.
+
+**Cosa:** `.RequirePermission("...")` per le Minimal API e l'attributo `[RequirePermission("...")]` per i controller MVC; `AddEnginePermissions` registra l'autorizzazione. Il pacchetto ora richiede il framework ASP.NET Core.
+
+**Verifica:** test HTTP con `401`, `403` e `200` su endpoint, gruppi e controller.
+
+### Permissions: calcolo dei permessi con cache
+
+**Perché:** sapere cosa può fare un utente unendo i permessi dei suoi ruoli, le assegnazioni personali e il tenant.
+
+**Cosa:** `AddEnginePermissions<TDbContext>` registra `IPermissionService`; negato per default, la negazione all'utente prevale, claim ambigui o malformati negano tutto, confronto esatto delle maiuscole. Le assegnazioni stanno nella cache `Permissions` di `TinyAppEngine.Caching`, da cui il pacchetto ora dipende. Il tenant è leggibile con un'implementazione propria di `IPermissionTenantReader`.
+
+**Verifica:** test su SQLite in memoria per precedenze, isolamento tra tenant, claim ambigui, input ostili e cache.
+
+### Fuso orario solo IANA, orologio dei token e opzioni validate all'avvio
+
+**Perché:** un identificativo di Windows non è portabile, l'ora dei token non era sostituibile nei test e alcune opzioni non si controllavano all'avvio.
+
+**Cosa:** `TimeZoneService` rifiuta gli identificativi non IANA; `JwtBearerService` usa il `TimeProvider` registrato per creare i token; `ApiDocs` e `ConfigureAndGet<T>` usano `ValidateOnStart`. **Rottura:** `Localization` passa alla 3.0.
+
+**Verifica:** un test per ciascun comportamento, visto fallire prima della correzione.
+
+### Auth.Identity: opzioni da appsettings.json e minimi di sicurezza
+
+**Perché:** cambiare le regole di password e blocco senza ricompilare, senza poterle indebolire per errore.
+
+**Cosa:** `AddTokenIdentity<TUser>(configuration, "Identity")` legge le `IdentityOptions` dalla configurazione, che vince sul codice; l'avvio fallisce con password sotto 12 caratteri, più di 5 tentativi, blocco sotto 5 minuti o disattivato per i nuovi utenti, e anche con meno di 220.000 iterazioni dell'hash o con il formato `IdentityV2`.
+
+**Verifica:** test su precedenza, valori predefiniti, valori deboli o non leggibili.
+
+### Nuovo pacchetto TinyAppEngine.Permissions: modello dei dati
+
+**Perché:** gestire i permessi su tabelle dedicate, per ruolo e per utente, senza scriverli come claim nel token.
+
+**Cosa:** pacchetto facoltativo (fuori dal metapacchetto) con le entità `PermissionDefinition`, `RoleAssignment` e `UserAssignment` e l'estensione `modelBuilder.AddPermissions()`; i test di architettura ammettono EF Core anche qui.
+
+**Verifica:** test su SQLite in memoria per nomi delle tabelle, unicità, chiavi esterne e cancellazione a cascata.
+
+**Note:** in sviluppo: calcolo dei permessi, protezione degli endpoint e amministrazione arrivano con i passi successivi.
+
 ### README, banner e icone dei package
 
 **Perché:** tre package nuovi erano senza banner, alcune icone erano duplicate e diversi README non descrivevano tutto ciò che serve per usare il package.

@@ -22,6 +22,7 @@ public sealed class DependencyTests
         ["AppEngine.Localization"] = [],
         ["AppEngine.Logging.Serilog"] = [],
         ["AppEngine.OpenApi"] = [],
+        ["AppEngine.Permissions"] = ["Caching", "Results"],
         ["AppEngine.Results"] = [],
         ["AppEngine.Security"] = [],
         ["AppEngine.Serialization"] = [],
@@ -34,7 +35,7 @@ public sealed class DependencyTests
     [
         "AppEngine.Auth.Identity", "AppEngine.Auth.Keycloak", "AppEngine.Caching", "AppEngine.Caching.Redis", "AppEngine.EFCore.Repositories",
         "AppEngine.EFCore.UnitOfWork",
-        "AppEngine.Logging.Serilog"
+        "AppEngine.Logging.Serilog", "AppEngine.Permissions"
     ];
 
     private static readonly Dictionary<string, XDocument> Projects = Directory
@@ -64,13 +65,13 @@ public sealed class DependencyTests
     [InlineData("Serilog", "AppEngine.Logging.Serilog")]
     [InlineData("ZiggyCreatures", "AppEngine.Caching")]
     [InlineData("StackExchange", "AppEngine.Caching.Redis")]
-    [InlineData("Microsoft.EntityFrameworkCore", "AppEngine.EFCore")]
+    [InlineData("Microsoft.EntityFrameworkCore", "AppEngine.EFCore", "AppEngine.Permissions")]
     [InlineData("Scalar", "AppEngine.OpenApi")]
     [InlineData("Swashbuckle", "AppEngine.OpenApi")]
-    public void A_third_party_library_stays_in_its_packages(string library, string owner)
+    public void A_third_party_library_stays_in_its_packages(string library, params string[] owners)
     {
         var intruders = Projects.Keys
-            .Where(project => project != owner && !project.StartsWith($"{owner}.", StringComparison.Ordinal))
+            .Where(project => !owners.Any(owner => project == owner || project.StartsWith($"{owner}.", StringComparison.Ordinal)))
             .Where(project => References(project, "PackageReference").Any(id => id.Contains(library, StringComparison.Ordinal)));
 
         Assert.Empty(intruders);

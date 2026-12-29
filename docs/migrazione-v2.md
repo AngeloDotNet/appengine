@@ -78,6 +78,13 @@ Questi non sempre producono un errore di compilazione: vanno controllati.
 | Collezioni | Gli argomenti `null` producono `ArgumentNullException`; `Remove` su `List<T>` rimuove gli elementi che soddisfano il predicato. |
 | Metapacchetto | In un namespace `AppEngine.*`, `Results` indica `AppEngine.Results`: per quello di ASP.NET Core serve il nome completo. |
 
+## Fuso orario, orologio e validazione all'avvio
+
+- `x-time-zone` accetta solo identificativi IANA: un identificativo di Windows come `W. Europe Standard Time` non è più riconosciuto e il fuso resta UTC. Il client deve inviare, per esempio, `Europe/Rome`.
+- I valori di `ApiDocs` non leggibili e gli errori dei validatori sulle opzioni di `ConfigureAndGet` ora impediscono l'avvio.
+
+Versione interessata: `Localization` 3.0.
+
 ## Da TinyAppEngine 2.x a 3.0
 
 `CollectionExtensions.Chunk` e `CollectionExtensions.DistinctBy` sono rimossi: usare i metodi omonimi di LINQ (`using System.Linq;`, già attivo con gli using impliciti). Le chiamate sull'istanza, come `items.Chunk(10)`, non cambiano; quelle statiche (`CollectionExtensions.Chunk(items, 10)`) diventano `items.Chunk(10)`.
