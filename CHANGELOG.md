@@ -4,6 +4,14 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### Sei difetti corretti senza rotture
+
+**Perché:** `ForEach` perdeva le modifiche sulle sequenze differite, `GetFlags` falliva con un enum `ulong` che usa il bit alto, `MapEndpoints` falliva con un'implementazione esplicita, lo schema dei numeri scritti come stringa perdeva il `null`, una politica di sunset senza data pubblicava `01/01/0001` e un link di esempio, e `SaveChanges` in multi-tenancy rallentava in modo quadratico con molti dati owned.
+**Cosa:** `ForEach` ed `ForEachAsync` materializzano le sequenze che non sono già collezioni e restituiscono quegli elementi; data e link di sunset si pubblicano solo se impostati e `ApiPoliciesSettings.Link` è vuoto di default; l'interceptor indicizza i proprietari per relazione e chiave.
+**Dove:** `src/AppEngine`, `src/AppEngine.OpenApi`, `src/AppEngine.EFCore`, `docs/metapacchetto.md`.
+**Verifica:** test per ogni difetto, visti fallire prima della correzione; per il rallentamento, salvataggio di 8.000 entità con dati owned passato da circa 12 s a circa 1 s.
+**Note:** `MapEndpoints` chiama ora l'implementazione dell'interfaccia: un metodo pubblico `new` di una classe derivata, che non ridichiara l'interfaccia, non viene più chiamato.
+
 ### Icone e banner aggiornati
 
 **Perché:** due coppie di icone avevano lo stesso disegno, il banner principale mostrava 15 pacchetti su 19 e il testo di due banner era superato.
