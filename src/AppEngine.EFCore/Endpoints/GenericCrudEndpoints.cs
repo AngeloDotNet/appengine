@@ -43,7 +43,7 @@ public static class GenericCrudEndpoints
     /// Without <c>If-Match</c> the version read by the client is not checked.
     /// A duplicate key or unique index value is answered with <c>409</c> and the key <c>ERROR_{ENTITY}_ALREADY_EXISTS</c>;
     /// it is recognized on PostgreSQL, SQL Server and SQLite. Other database errors are not handled.
-    /// A string key that is empty, <c>.</c>, <c>..</c> or contains <c>/</c> is rejected by <c>POST /</c> with <c>422</c>, because <c>/{id}</c> could not address it.
+    /// A key whose text is empty, <c>.</c>, <c>..</c> or contains <c>/</c> is rejected by <c>POST /</c> with <c>422</c>, because <c>/{id}</c> could not address it.
     /// Only the tokens declared on the entity itself count: those of owned or complex types produce no <c>ETag</c>.
     /// The entity must have a single primary key of type <typeparamref name="TKey"/>. To check this, <typeparamref name="TDbContext"/> is resolved
     /// from a new scope while the routes are mapped.
@@ -121,15 +121,20 @@ public static class GenericCrudEndpoints
         {
             var entity = toEntityFromCreate(dto);
 
+            db.Set<TEntity>().Add(entity);
+
+            // Dopo Add la chiave comprende quella di un value generator; il valore predefinito la lascia generare al database.
             // Una chiave così non si potrebbe più leggere, modificare né cancellare: la rotta /{id} non decodifica %2F,
             // una chiave vuota coincide con la raccolta e "." e ".." vengono risolti come segmenti del percorso
-            if (idSelector(entity) is string key && (key is "" or "." or ".." || key.Contains('/')))
+            var key = idSelector(entity);
+
+            if (!EqualityComparer<TKey>.Default.Equals(key, default) && FormatKey(key) is var text
+                && (text is "" or "." or ".." || text.Contains('/')))
             {
                 return Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: "ERROR_KEY_NOT_ALLOWED",
                     detail: "The key must not be empty, '.' or '..' and must not contain '/'.");
             }
 
-            db.Set<TEntity>().Add(entity);
             if (await SaveAsync<TEntity>(db, alreadyExistsKey, ct) is { } failure)
             {
                 return failure;
@@ -139,7 +144,7 @@ public static class GenericCrudEndpoints
             var collectionPath = http.Request.PathBase.Add(http.Request.Path).ToUriComponent().TrimEnd('/');
 
             // La chiave va codificata: spazi, '#', '?' o caratteri non ASCII renderebbero errato l'header
-            var id = Uri.EscapeDataString(Convert.ToString(idSelector(entity), CultureInfo.InvariantCulture)!);
+            var id = Uri.EscapeDataString(FormatKey(idSelector(entity)));
 
             SetETag(http.Response, await GetStoredETagAsync(db, entity, ct));
 
@@ -223,6 +228,13 @@ public static class GenericCrudEndpoints
 
         return group;
     }
+
+    // Il testo della chiave nel percorso. Per date e orari il formato invariante contiene "/" o perde secondi e frazioni
+    private static string FormatKey<TKey>(TKey key) => key switch
+    {
+        DateTime or DateTimeOffset or DateOnly or TimeOnly => ((IFormattable)key).ToString("O", CultureInfo.InvariantCulture),
+        _ => Convert.ToString(key, CultureInfo.InvariantCulture) ?? string.Empty
+    };
 
     // L'ETag è l'impronta dei token di concorrenza del modello; senza token non c'è
     private static string? GetETag(DbContext db, object entity)

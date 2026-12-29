@@ -4,6 +4,13 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### Location del CRUD generico con chiavi di tipo data
+
+**Perché:** con una chiave di tipo data o orario il `Location` della `POST` non si poteva leggere o perdeva precisione, e una chiave generata o fortemente tipizzata con `/` superava il controllo.
+**Cosa:** date e orari sono scritti in formato ISO 8601; il controllo sulla chiave avviene dopo `Add` e vale per ogni tipo di chiave.
+**Dove:** `src/AppEngine.EFCore`.
+**Verifica:** test di integrazione, 6 visti fallire prima della correzione.
+
 ### Data e ora dallo stesso orologio
 
 **Perché:** senza fuso `ToDateOnly` convertiva in UTC e `ToTimeOnly` usava l'ora del valore, e la coppia poteva indicare un istante diverso.
