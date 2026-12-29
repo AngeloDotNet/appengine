@@ -40,5 +40,5 @@ await transaction.CommitAsync(cancellationToken);
 - **Solo SQL Server** (`UPDLOCK, ROWLOCK`) **e PostgreSQL** (`FOR UPDATE`); con altri provider genera `NotSupportedException`. Il comportamento è stato provato su PostgreSQL 19; su SQL Server è verificato solo il SQL generato.
 - **Transazione obbligatoria.** Con i tentativi automatici di EF Core si usa `ExecuteInTransactionAsync` di [`TinyAppEngine.EFCore.UnitOfWork`](../src/AppEngine.EFCore.UnitOfWork/README.md).
 - **Filtri:** una riga nascosta da un filtro (altro tenant, cancellata) non è restituita né bloccata.
-- **Entità già tracciata:** viene riletta con i valori correnti; se ha modifiche non salvate il metodo genera `InvalidOperationException`. I valori *owned* già caricati non vengono riletti.
+- **Entità già tracciata:** viene riletta con i valori correnti; se ha modifiche non salvate il metodo genera `InvalidOperationException`. Se l'entità ha tipi *owned* non si può rileggere e il metodo genera la stessa eccezione: in quel contesto va caricata solo con `FindForUpdateAsync`, e una volta.
 - **Limiti:** chiave singola e una sola tabella (no TPT, TPC o entity splitting); si blocca la riga dell'entità, non quelle collegate. L'attesa segue il timeout del comando o del database, e due transazioni che bloccano più righe in ordine diverso possono andare in deadlock.

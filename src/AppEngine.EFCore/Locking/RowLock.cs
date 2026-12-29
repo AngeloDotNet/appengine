@@ -17,7 +17,8 @@ public static class RowLock
     /// transactions asking for the same row wait. Query filters apply: a row they hide is neither returned nor locked.
     /// </summary>
     /// <remarks>
-    /// An instance already tracked by the context is reloaded with the values read under the lock.
+    /// An instance already tracked by the context is reloaded with the values read under the lock,
+    /// unless the entity has owned types, which cannot be refreshed this way.
     /// Only the row of the entity is locked, not the rows of related entities.
     /// </remarks>
     /// <typeparam name="TEntity">An entity with a single primary key, mapped to one table.</typeparam>
@@ -26,7 +27,7 @@ public static class RowLock
     /// <param name="cancellationToken">Token used to cancel the operation, including the wait for the lock.</param>
     /// <returns>The entity, or <see langword="null"/> when no visible row has that key.</returns>
     /// <exception cref="InvalidOperationException">
-    /// No transaction is active, the type is not an entity, or the tracked instance has unsaved changes.
+    /// No transaction is active, the type is not an entity, or the tracked instance has unsaved changes or owned types.
     /// </exception>
     /// <exception cref="NotSupportedException">The provider or the mapping of the entity is not supported.</exception>
     public static async Task<TEntity?> FindForUpdateAsync<TEntity>(this DbContext dbContext, object key, CancellationToken cancellationToken = default)
@@ -72,6 +73,13 @@ public static class RowLock
             if (entry.State is not EntityState.Unchanged)
             {
                 throw new InvalidOperationException("The entity has unsaved changes, which reading it again would lose.");
+            }
+
+            // La rilettura non aggiorna le parti owned: si calcolerebbe su valori vecchi
+            if (entry.Metadata.GetNavigations().Any(navigation => navigation.TargetEntityType.IsOwned()))
+            {
+                throw new InvalidOperationException(
+                    "The entity is already tracked and has owned values, which reading it again would not refresh: load it only with FindForUpdateAsync.");
             }
 
             await entry.ReloadAsync(cancellationToken);

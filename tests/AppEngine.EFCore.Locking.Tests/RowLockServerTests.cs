@@ -92,22 +92,15 @@ public abstract class RowLockServerTests(string variable) : IAsyncLifetime
         Assert.Null(await db.FindForUpdateAsync<Stock>(new Code("x' OR 1=1 --")));
     }
 
-    protected async Task AlreadyTracked_IsRefreshedFromTheDatabaseCore()
+    // I valori owned già caricati non si rileggono: meglio un errore che calcolare su dati vecchi
+    protected async Task TrackedWithOwnedValues_ThrowsCore()
     {
         using var db = Create(tenantA);
-        var stale = await db.Set<Stock>().SingleAsync(s => s.Quantity == 10);
-
-        using (var writer = Create(tenantA))
-        {
-            (await writer.Set<Stock>().SingleAsync(s => s.Quantity == 10)).Quantity = 3;
-            await writer.SaveChangesAsync();
-        }
-
+        await db.Set<Stock>().SingleAsync(s => s.Quantity == 10);
         await using var transaction = await db.Database.BeginTransactionAsync();
-        var locked = await db.FindForUpdateAsync<Stock>(new Code("a"));
 
-        Assert.Same(stale, locked);
-        Assert.Equal(3, locked!.Quantity);
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => db.FindForUpdateAsync<Stock>(new Code("a")));
+        Assert.Contains("owned", error.Message);
     }
 
     protected async Task TrackedWithPendingChanges_ThrowsCore()

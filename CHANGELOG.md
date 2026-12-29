@@ -4,6 +4,13 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### Blocco di riga con parti owned già caricate
+
+**Perché:** la rilettura di un'entità già tracciata non aggiornava le parti owned, che restavano vecchie anche dopo il blocco.
+**Cosa:** `FindForUpdateAsync` genera `InvalidOperationException` se l'entità è già tracciata e ha tipi owned.
+**Dove:** `src/AppEngine.EFCore`, `docs/concorrenza.md` e i test del blocco.
+**Verifica:** test visto fallire prima della correzione, su PostgreSQL.
+
 ### Nome del database richiesto con SQL Server
 
 **Perché:** senza il nome nella stringa di connessione il database risultava diverso a connessione chiusa e aperta, e una voce di cache dei permessi poteva non essere rimossa.

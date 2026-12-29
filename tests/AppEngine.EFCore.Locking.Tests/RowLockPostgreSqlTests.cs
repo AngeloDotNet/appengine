@@ -24,7 +24,7 @@ public sealed class RowLockPostgreSqlTests() : RowLockServerTests(PostgreSqlFact
     public Task DeletedMissingOrHostileKey_ReturnsNull() => DeletedMissingOrHostileKey_ReturnsNullCore();
 
     [PostgreSqlFact]
-    public Task AlreadyTracked_IsRefreshedFromTheDatabase() => AlreadyTracked_IsRefreshedFromTheDatabaseCore();
+    public Task TrackedWithOwnedValues_Throws() => TrackedWithOwnedValues_ThrowsCore();
 
     [PostgreSqlFact]
     public Task NoTrackingContext_SavesTheChangeToTheLockedRow() => NoTrackingContext_SavesTheChangeToTheLockedRowCore();

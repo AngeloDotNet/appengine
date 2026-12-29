@@ -24,7 +24,7 @@ public sealed class RowLockSqlServerTests() : RowLockServerTests(SqlServerFactAt
     public Task DeletedMissingOrHostileKey_ReturnsNull() => DeletedMissingOrHostileKey_ReturnsNullCore();
 
     [SqlServerFact]
-    public Task AlreadyTracked_IsRefreshedFromTheDatabase() => AlreadyTracked_IsRefreshedFromTheDatabaseCore();
+    public Task TrackedWithOwnedValues_Throws() => TrackedWithOwnedValues_ThrowsCore();
 
     [SqlServerFact]
     public Task NoTrackingContext_SavesTheChangeToTheLockedRow() => NoTrackingContext_SavesTheChangeToTheLockedRowCore();
