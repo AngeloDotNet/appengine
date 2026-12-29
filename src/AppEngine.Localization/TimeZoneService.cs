@@ -43,7 +43,8 @@ public sealed class TimeZoneService(IHttpContextAccessor httpContextAccessor) : 
             return null;
         }
 
-        return TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out var timeZone) ? timeZone : null;
+        // .NET risolve anche gli identificativi di Windows: si accettano solo quelli IANA
+        return TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out var timeZone) && timeZone.HasIanaId ? timeZone : null;
     }
 
     /// <inheritdoc />

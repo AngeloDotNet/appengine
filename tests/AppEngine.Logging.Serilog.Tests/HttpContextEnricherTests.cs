@@ -79,4 +79,19 @@ public class HttpContextEnricherTests
 
         Assert.Equal("agent\\r\\nFAKE LOG LINE", Value(logEvent, "User-Agent"));
     }
+
+    [Fact]
+    public void Enrich_UserNameWithCrLf_EscapesLineBreaksSoLogStaysOnOneLine()
+    {
+        // Regression for log forging: the user name comes from token claims, so it is external input too.
+        var context = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "mario\r\nFAKE LOG LINE")], "test"))
+        };
+        var logEvent = NewEvent();
+
+        new HttpContextEnricher(new HttpContextAccessor { HttpContext = context }).Enrich(logEvent, new PropertyFactory());
+
+        Assert.Equal("mario\\r\\nFAKE LOG LINE", Value(logEvent, "UserName"));
+    }
 }

@@ -42,11 +42,12 @@ dotnet add package TinyAppEngine.Auth
 ```
 
 - `SecurityKey` è un segnaposto: il valore reale arriva da una variabile d'ambiente (`JwtSettings__JwtBearer__SecurityKey`), mai dal repository.
+- `ExpirationTime` è obbligatorio e maggiore di zero. Una scadenza passata esplicitamente a `CreateTokenAsync` o `RefreshTokenAsync` prevale.
 - `ClockSkew` ha come default 5 minuti, la tolleranza di ASP.NET Core.
 - `Issuers` e `Audiences`, se presenti, sono verificati; se assenti non lo sono.
 - `MaxTokenSizeBytes` (default 8192) e `MaxClaims` (default 64) limitano la dimensione e il numero di claim di un token. Valgono sia per le richieste HTTP sia per `IJwtBearerService`: un token oltre il limite è rifiutato prima della verifica della firma.
 - Con un algoritmo HMAC la chiave deve avere una lunghezza minima in byte: 32 per `HS256` (default), 48 per `HS384`, 64 per `HS512`.
-- Le impostazioni si validano all'avvio: una chiave mancante o troppo corta per l'algoritmo, un `ClockSkew` negativo o un limite non positivo impediscono di avviare l'applicazione.
+- Le impostazioni si validano all'avvio: una chiave mancante o troppo corta per l'algoritmo, un `ExpirationTime` mancante o non positivo, un `ClockSkew` negativo o un limite non positivo impediscono di avviare l'applicazione.
 
 ## Uso
 
@@ -68,6 +69,46 @@ app.Run();
 ```
 
 Con questo esempio `/status` risponde `401` senza un token valido.
+
+### Creare, validare e rinnovare un token
+
+```csharp
+using System.Security.Claims;
+using AppEngine.Auth.Interfaces;
+
+app.MapPost("/token", async (IJwtBearerService jwt) =>
+{
+    List<Claim> claims = [new(ClaimTypes.Role, "admin")];
+
+    var token = await jwt.CreateTokenAsync("mario", claims);
+    var result = await jwt.TryValidateTokenAsync(token);       // IsValid, Principal, Exception
+    var refreshed = await jwt.RefreshTokenAsync(token);        // nuovo token dagli stessi claim
+
+    return TypedResults.Ok(new { token, refreshed, result.IsValid });
+});
+```
+
+L'endpoint dell'esempio non controlla chi chiama: in un'applicazione il token si rilascia solo dopo aver verificato le credenziali (per il login con utente e password c'è [TinyAppEngine.Auth.Identity](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth.Identity/README.md)).
+
+- `ExpirationTime` va sempre impostato: è la durata dei token creati. `absoluteExpiration` la sostituisce per il singolo token.
+- `ValidateTokenAsync` restituisce il `ClaimsPrincipal` oppure genera `SecurityTokenException`; `TryValidateTokenAsync` non genera eccezioni.
+- Il rinnovo non revoca il token precedente. Con `validateLifetime: false` si rinnova anche un token scaduto: va usato solo dopo un altro controllo sull'identità del chiamante.
+- `JwtBearerService` si può estendere: i suoi metodi sono `virtual`.
+- Se nel DI è registrato un `TimeProvider`, date di emissione e scadenza dei token usano quell'orologio; la validazione usa sempre l'ora di sistema.
+
+### Leggere i claim
+
+```csharp
+using AppEngine.Auth.Abstractions;
+
+var tenantId = user.GetClaimValue<Guid>("tenant_id");
+var roles = user.GetClaimValues(ClaimTypes.Role);
+var hasEmail = user.HasClaim(ClaimTypes.Email);
+```
+
+I nomi dei claim di utente e ruolo si cambiano con `NameClaimType` e `RoleClaimType`; lo schema e l'algoritmo con `SchemeName` (default `Bearer`) e `Algorithm` (default `HS256`).
+
+Per gli access token di un realm Keycloak si usa invece [TinyAppEngine.Auth.Keycloak](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth.Keycloak/README.md).
 
 ## Struttura
 
@@ -93,7 +134,7 @@ Il pacchetto `TinyAppEngine.Tools` dipende da questo pacchetto per gli schemi di
 - Un token senza firma (`alg: none`) non è mai accettato.
 - Il middleware HTTP accetta solo l'algoritmo configurato: un token firmato con un altro algoritmo HMAC, anche se la chiave è la stessa, è rifiutato con 401.
 - Un token oltre `MaxTokenSizeBytes` o con più di `MaxClaims` claim viene rifiutato prima della verifica della firma.
-- Una configurazione non valida (chiave mancante o troppo corta, `ClockSkew` negativo, limiti non positivi) blocca l'avvio: l'applicazione non parte con impostazioni deboli.
+- Una configurazione non valida (chiave mancante o troppo corta, `ExpirationTime` mancante, `ClockSkew` negativo, limiti non positivi) blocca l'avvio: l'applicazione non parte con impostazioni deboli.
 
 ## Licenza
 

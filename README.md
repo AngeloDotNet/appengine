@@ -4,11 +4,11 @@
 
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
 
-Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso comune, registrazione automatica degli endpoint minimal API, accesso ai dati con Entity Framework Core, infrastruttura per OpenAPI e autenticazione, serializzazione JSON, localizzazione, gestione delle eccezioni, validazione delle richieste, cache.
+Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso comune, registrazione automatica degli endpoint minimal API, accesso ai dati con Entity Framework Core, infrastruttura per OpenAPI e autenticazione, serializzazione JSON, localizzazione, gestione delle eccezioni, validazione delle richieste, header di sicurezza e rate limiting, permessi, multi-tenancy, cache.
 
 ## Pacchetti
 
-`TinyAppEngine` è il metapacchetto della v2: oltre alle proprie estensioni porta con sé `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Serialization`, `Tools` e `Validations`. Restano fuori, da aggiungere quando servono, `EFCore.Repositories`, `EFCore.UnitOfWork`, `Logging.Serilog`, `Caching` e `Caching.Redis`. Ogni altro pacchetto si può installare anche da solo.
+`TinyAppEngine` è il metapacchetto della v2: oltre alle proprie estensioni porta con sé `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Security`, `Serialization`, `Tools` e `Validations`. Restano fuori, da aggiungere quando servono, `Auth.Identity`, `Auth.Keycloak`, `Permissions`, `EFCore.Repositories`, `EFCore.UnitOfWork`, `Logging.Serilog`, `Caching` e `Caching.Redis`. Ogni altro pacchetto si può installare anche da solo.
 
 | Pacchetto | Contenuto | Documentazione |
 |---|---|---|
@@ -22,9 +22,13 @@ Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso co
 | `TinyAppEngine.OpenApi` | Documento OpenAPI per ogni versione, Scalar, Swagger UI, versioning | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.OpenApi/README.md) |
 | `TinyAppEngine.Tools` | Schemi di sicurezza OpenAPI: autenticazione semplice e Keycloak | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Tools/README.md) |
 | `TinyAppEngine.Auth` | Autenticazione JWT Bearer da configurazione | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth/README.md) |
+| `TinyAppEngine.Auth.Identity` | Login con ASP.NET Core Identity e JWT | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth.Identity/README.md) |
+| `TinyAppEngine.Auth.Keycloak` | Access token di un realm Keycloak | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth.Keycloak/README.md) |
+| `TinyAppEngine.Permissions` | Permessi su database per ruoli e utenti (opzionale) | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Permissions/README.md) |
 | `TinyAppEngine.Serialization` | Convertitori JSON e opzioni HTTP | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Serialization/README.md) |
 | `TinyAppEngine.Localization` | Localizzazione e fuso orario del client | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Localization/README.md) |
 | `TinyAppEngine.Errors` | Gestione delle eccezioni e ProblemDetails | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Errors/README.md) |
+| `TinyAppEngine.Security` | Header di sicurezza e rate limiting | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Security/README.md) |
 | `TinyAppEngine.Results` | Risultati delle operazioni e ProblemDetails con chiavi di traduzione | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Results/README.md) |
 | `TinyAppEngine.Validations` | Validazione delle richieste con FluentValidation | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Validations/README.md) |
 
@@ -98,7 +102,21 @@ var filtered = names.WhereIf(true, n => n.StartsWith('A')); // Anna
 var hasItems = names.HasItems();                            // true
 ```
 
-Sono disponibili estensioni per stringhe, date e orari, enum, GUID, collezioni e valori confrontabili. `FirstCharToUpper` non dipende dalla cultura corrente.
+| Ambito | Estensioni principali |
+|---|---|
+| Stringhe | `HasValue`, `GetValueOrDefault`, `EqualsIgnoreCase`, `ContainsIgnoreCase`, `StartsWithIgnoreCase`, `EndsWithIgnoreCase`, `ReplaceIgnoreCase`, `FirstCharToUpper` |
+| Date e orari | `ToDateOnly`, `ToTimeOnly`, `ToDateTimeOffset`, con fuso orario facoltativo |
+| Enum | `GetDescription`, `GetDescriptions`, `GetFlags` |
+| GUID | `IsEmpty`, `HasValue`, `GetValueOrDefault`, `GetValueOrCreateNew` (versione 4 o 7) |
+| Collezioni | `WhereIf`, `ForEach`, `ForEachAsync`, `SelectAsync`, `ToListAsync`, `EmptyIfNull`, `IsNullOrEmpty`, `HasItems`, `GetCount`, `Remove` |
+| Confronti | `IsBetween`, con estremi inclusi o esclusi (`BoundaryType`) |
+
+`FirstCharToUpper` non dipende dalla cultura corrente.
+
+### Altro sugli endpoint
+
+- `MapEndpoints` accetta un assembly e un filtro sui tipi; `MapEndpointsFromAssemblyContaining<T>()` usa l'assembly di `T`, `MapEndpoints<T>()` registra una sola classe.
+- Per il documento OpenAPI: `ProducesDefaultProblem(...)` dichiara gli stati di errore, `WithResponseDescription(stato, testo)` descrive una risposta, `WithLocationHeader()` dichiara l'intestazione `Location`.
 
 ### Log con Serilog (pacchetto `TinyAppEngine.Logging.Serilog`)
 
@@ -125,12 +143,16 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
 src/
 ├── AppEngine/                 # TinyAppEngine
 ├── AppEngine.Auth/            # TinyAppEngine.Auth
+├── AppEngine.Auth.Identity/   # TinyAppEngine.Auth.Identity
+├── AppEngine.Auth.Keycloak/   # TinyAppEngine.Auth.Keycloak
+├── AppEngine.Permissions/     # TinyAppEngine.Permissions
 ├── AppEngine.Caching/         # TinyAppEngine.Caching (opzionale)
 ├── AppEngine.Caching.Redis/   # TinyAppEngine.Caching.Redis (opzionale)
 ├── AppEngine.EFCore/          # TinyAppEngine.EFCore
 ├── AppEngine.EFCore.Repositories/  # TinyAppEngine.EFCore.Repositories (opzionale)
 ├── AppEngine.EFCore.UnitOfWork/    # TinyAppEngine.EFCore.UnitOfWork (opzionale)
 ├── AppEngine.Errors/          # TinyAppEngine.Errors
+├── AppEngine.Security/        # TinyAppEngine.Security
 ├── AppEngine.Localization/    # TinyAppEngine.Localization
 ├── AppEngine.Logging.Serilog/ # TinyAppEngine.Logging.Serilog (opzionale)
 ├── AppEngine.OpenApi/         # TinyAppEngine.OpenApi
@@ -138,7 +160,7 @@ src/
 ├── AppEngine.Serialization/   # TinyAppEngine.Serialization
 ├── AppEngine.Tools/           # TinyAppEngine.Tools
 └── AppEngine.Validations/     # TinyAppEngine.Validations
-tests/                      # un progetto di test per ogni libreria
+tests/                      # un progetto di test per ogni libreria, più test di integrazione e di architettura
 AppEngine.slnx
 Directory.Packages.props    # versioni dei pacchetti NuGet
 global.json                 # versione dell'SDK
@@ -161,7 +183,7 @@ Il branch di integrazione è `develop`; `main` contiene il codice rilasciato. La
 
 - **.NET:** SDK 10.0.400 o successivo, come in `global.json`; nessuna versione preview. I pacchetti puntano a `net10.0` e ASP.NET Core 10.
 - **Dipendenze:** versioni fissate in `Directory.Packages.props`. `OperationResultTools` resta alla 1.x: la 2.x è solo per `net11.0`.
-- **Pacchetti AppEngine:** `TinyAppEngine` porta con sé i nove pacchetti non opzionali. `TinyAppEngine.EFCore` porta `TinyAppEngine.Validations`; `TinyAppEngine.Tools` porta `TinyAppEngine.Auth` e `TinyAppEngine.OpenApi`.
+- **Pacchetti AppEngine:** `TinyAppEngine` porta con sé i dieci pacchetti non opzionali. `TinyAppEngine.EFCore` porta `TinyAppEngine.Validations`; `TinyAppEngine.Tools` porta `TinyAppEngine.Auth` e `TinyAppEngine.OpenApi`.
 - **Nomi:** con `TinyAppEngine` installato, nel codice scritto in un namespace `AppEngine.*` il nome `Results` indica il namespace `AppEngine.Results`; per `Results` di ASP.NET Core si usa il nome completo `Microsoft.AspNetCore.Http.Results` (o `TypedResults`).
 
 ## Sicurezza

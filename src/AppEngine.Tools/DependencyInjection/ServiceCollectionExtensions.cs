@@ -21,7 +21,7 @@ public static class ServiceCollectionExtensions
             ArgumentNullException.ThrowIfNull(sectionName);
 
             var section = configuration.GetSection(sectionName);
-            services.Configure<T>(section);
+            services.AddOptions<T>().Bind(section).ValidateOnStart();
 
             var settings = Activator.CreateInstance<T>();
             section.Bind(settings);

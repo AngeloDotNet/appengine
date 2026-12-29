@@ -36,6 +36,12 @@ public sealed class JwtBearerSettingsValidator : IValidateOptions<JwtBearerSetti
             failures.Add($"{nameof(JwtBearerSettings.RoleClaimType)} is required.");
         }
 
+        // Senza una durata positiva i token non avrebbero una scadenza reale
+        if (options.ExpirationTime is null || options.ExpirationTime <= TimeSpan.Zero)
+        {
+            failures.Add($"{nameof(JwtBearerSettings.ExpirationTime)} is required and must be greater than zero.");
+        }
+
         // Una tolleranza negativa renderebbe i token validi prima del loro orario di emissione
         if (options.ClockSkew < TimeSpan.Zero)
         {

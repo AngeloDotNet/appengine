@@ -193,6 +193,7 @@
           "TinyAppEngine.Localization": "[1.0.0, )",
           "TinyAppEngine.OpenApi": "[1.0.0, )",
           "TinyAppEngine.Results": "[1.0.0, )",
+          "TinyAppEngine.Security": "[1.0.0, )",
           "TinyAppEngine.Serialization": "[1.0.0, )",
           "TinyAppEngine.Tools": "[1.0.0, )",
           "TinyAppEngine.Validations": "[1.0.0, )"
@@ -236,6 +237,9 @@
         "dependencies": {
           "OperationResultTools.AspNetCore.Http": "[1.0.39, 1.0.39]"
         }
+      },
+      "TinyAppEngine.Security": {
+        "type": "Project"
       },
       "TinyAppEngine.Serialization": {
         "type": "Project"
