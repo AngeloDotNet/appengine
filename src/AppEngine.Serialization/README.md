@@ -15,7 +15,7 @@ Convertitori `System.Text.Json` e opzioni JSON per ASP.NET Core. Fa parte di [Ap
 
 | Convertitore | Lettura | Scrittura |
 |---|---|---|
-| `UtcDateTimeConverter` | data ISO 8601, convertita in UTC | UTC con suffisso `Z` |
+| `UtcDateTimeConverter` | data ISO 8601, convertita in UTC; senza offset è letta come UTC | UTC con suffisso `Z` |
 | `ShortDateConverter` | stringa con una data, l'orario si scarta | `yyyy-MM-dd` |
 | `TimeSpanTicksConverter` | numero di tick | numero di tick |
 | `StringTrimmingConverter` | stringa senza spazi iniziali e finali | stringa senza spazi iniziali e finali |

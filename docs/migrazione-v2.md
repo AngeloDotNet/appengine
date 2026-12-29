@@ -125,3 +125,7 @@ I due pacchetti dipendono da `Auth` 3.0 e `OpenApi` 3.0 e ne ereditano le rottur
 ## Da TinyAppEngine 4.x a 5.0
 
 `CollectionExtensions.ToListAsync` è rimosso: aveva la stessa firma di `System.Linq.AsyncEnumerable.ToListAsync` di .NET 10 e la chiamata non compilava (`CS0121`). Si usa il metodo di .NET (`using System.Linq;`), che restituisce `List<T>` invece di `IEnumerable<T>`. Le chiamate statiche `CollectionExtensions.ToListAsync(source)` diventano `source.ToListAsync()`; chi conserva il risultato senza `await` in una variabile `ValueTask<IEnumerable<T>>` deve cambiarne il tipo in `ValueTask<List<T>>`.
+
+## Da TinyAppEngine.Serialization 2.x a 3.0
+
+`UtcDateTimeConverter` legge come UTC una data senza offset, per esempio `2026-01-15T10:00:00`. Prima la interpretava come ora locale del server. Le date con `Z` o con offset non cambiano. Un client che invia la propria ora locale senza offset deve aggiungerlo, per esempio `2026-01-15T10:00:00+01:00`. La modifica non produce errori di compilazione; il metapacchetto `TinyAppEngine` 5.0 la include.

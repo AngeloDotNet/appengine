@@ -4,6 +4,14 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### Date senza offset lette come UTC
+
+**Perché:** `UtcDateTimeConverter` interpretava una data senza offset come ora locale del server, ma in scrittura la trattava come UTC.
+**Cosa:** la data senza offset è letta come UTC; `TinyAppEngine.Serialization` passa alla versione 3.0.
+**Dove:** `src/AppEngine.Serialization`, `docs/migrazione-v2.md`.
+**Verifica:** test di lettura senza offset, visto fallire prima della correzione su un server con fuso diverso da UTC.
+**Note:** cambia il comportamento per chi invia l'ora locale senza offset.
+
 ### Rimosso ToListAsync dalle estensioni delle collezioni
 
 **Perché:** con `using AppEngine.Extensions;` la chiamata `ToListAsync()` su un `IAsyncEnumerable<T>` non compilava, per via del metodo identico di .NET 10.
