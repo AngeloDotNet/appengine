@@ -304,19 +304,30 @@ internal sealed class PermissionAdminService<TDbContext>(
     private Session OpenSession()
     {
         var current = services.GetRequiredService<TDbContext>();
-        Session session;
 
         if (CreateFromRequest(current.GetType()) is { } created)
         {
-            session = new Session(created, created);
-        }
-        else
-        {
-            var scope = scopes.CreateAsyncScope();
-            session = new Session(scope.ServiceProvider.GetRequiredService<TDbContext>(), scope);
+            if (IsSameDatabase(created, current))
+            {
+                return new Session(created, created);
+            }
+
+            // La registrazione dell'applicazione fa altro, per esempio è una factory: decide il container
+            created.Dispose();
         }
 
-        return Checked(session, current);
+        var scope = scopes.CreateAsyncScope();
+        var session = new Session(scope.ServiceProvider.GetRequiredService<TDbContext>(), scope);
+
+        if (IsSameDatabase(session.Context, current))
+        {
+            return session;
+        }
+
+        session.Dispose();
+
+        throw new InvalidOperationException(
+            "The permission administration cannot reach the database of the current request: choose the connection when the DbContext is configured.");
     }
 
     // Costruito con i servizi della richiesta: vede ciò che l'applicazione vi ha scelto, per esempio il tenant
@@ -333,18 +344,9 @@ internal sealed class PermissionAdminService<TDbContext>(
         }
     }
 
-    private Session Checked(Session session, DbContext current)
-    {
-        if (databaseKey.GetKey(session.Context) == databaseKey.GetKey(current))
-        {
-            return session;
-        }
-
-        session.Dispose();
-
-        throw new InvalidOperationException(
-            "The permission administration cannot reach the database of the current request: choose the connection when the DbContext is configured.");
-    }
+    // Il modello cambia, per esempio, quando l'applicazione sceglie lo schema in base alla richiesta
+    private bool IsSameDatabase(DbContext context, DbContext current)
+        => databaseKey.GetKey(context) == databaseKey.GetKey(current) && ReferenceEquals(context.Model, current.Model);
 
     private sealed record Session(TDbContext Context, IDisposable Owner) : IAsyncDisposable, IDisposable
     {

@@ -101,6 +101,36 @@ public sealed class PermissionPerTenantDatabaseTests : IAsyncLifetime
         Assert.Equal([Read], await PermissionsOfAnnaAsync("a"));
     }
 
+    // La connessione aperta riporta il percorso completo: la chiave non deve cambiare, o la revoca non svuota la cache
+    [Fact]
+    public async Task An_open_connection_has_the_same_key_as_a_closed_one()
+    {
+        var relative = Path.GetRelativePath(Environment.CurrentDirectory, PathOf("a"));
+        await using var custom = Build(services => services.AddDbContext<TenantContext>(options
+            => options.UseSqlite($"DataSource={relative};Pooling=False")), addContext: false);
+        await using var scope = custom.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<TenantContext>().Database.OpenConnectionAsync();
+
+        Assert.True((await Admin(scope).GrantToUserAsync("anna", Read)).Success);
+    }
+
+    // La factory dell'applicazione sceglie il database: un contesto creato senza di lei userebbe quello sbagliato
+    [Fact]
+    public async Task A_factory_that_chooses_the_database_is_followed()
+    {
+        await using var custom = Build(services =>
+        {
+            services.AddDbContext<TenantContext>(options => options.UseSqlite($"DataSource={PathOf("a")};Pooling=False"));
+            services.AddScoped(_ => new TenantContext(
+                new DbContextOptionsBuilder<TenantContext>().UseSqlite($"DataSource={PathOf("b")};Pooling=False").Options));
+        }, addContext: false);
+        await using var scope = custom.CreateAsyncScope();
+
+        Assert.True((await Admin(scope).GrantToUserAsync("anna", Read)).Success);
+        Assert.Equal([Read], await PermissionsOfAnnaAsync("b"));
+        Assert.Empty(await PermissionsOfAnnaAsync("a"));
+    }
+
     private ServiceProvider Build(Action<IServiceCollection>? configure = null, bool addContext = true)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
