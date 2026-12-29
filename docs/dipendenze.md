@@ -37,8 +37,10 @@ I nomi in «Usato da» sono senza il prefisso `TinyAppEngine.`; oltre a questi i
 | [`coverlet.collector`](https://www.nuget.org/packages/coverlet.collector) | tonerdo | MIT | test: copertura del codice |
 | [`Microsoft.AspNetCore.TestHost`](https://www.nuget.org/packages/Microsoft.AspNetCore.TestHost) | Microsoft | MIT | test: server in memoria |
 | [`Microsoft.EntityFrameworkCore.Sqlite`](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Sqlite) | Microsoft | MIT | test: database SQLite in memoria |
+| [`Microsoft.EntityFrameworkCore.SqlServer`](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.SqlServer) | Microsoft | MIT | test: blocco di riga su SQL Server |
 | [`Microsoft.NET.Test.Sdk`](https://www.nuget.org/packages/Microsoft.NET.Test.Sdk) | Microsoft | MIT | test: esecuzione |
 | [`Nerdbank.GitVersioning`](https://www.nuget.org/packages/Nerdbank.GitVersioning) | Andrew Arnott | MIT | build: numero di versione dei pacchetti |
+| [`Npgsql.EntityFrameworkCore.PostgreSQL`](https://www.nuget.org/packages/Npgsql.EntityFrameworkCore.PostgreSQL) | Npgsql | PostgreSQL | test: blocco di riga su PostgreSQL |
 | [`xunit`](https://www.nuget.org/packages/xunit) | James Newkirk, Brad Wilson | Apache-2.0 | test |
 | [`xunit.runner.visualstudio`](https://www.nuget.org/packages/xunit.runner.visualstudio) | James Newkirk, Brad Wilson | Apache-2.0 | test: esecuzione |
 | [`ZiggyCreatures.FusionCache.Backplane.Memory`](https://www.nuget.org/packages/ZiggyCreatures.FusionCache.Backplane.Memory) | Jody Donetti | MIT | test: backplane in memoria |

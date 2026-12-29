@@ -1,0 +1,128 @@
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
+
+namespace AppEngine.EFCore.Locking;
+
+/// <summary>
+/// Pessimistic locking of a single row, for SQL Server and PostgreSQL.
+/// </summary>
+public static class RowLock
+{
+    private const string SqlServerProvider = "Microsoft.EntityFrameworkCore.SqlServer";
+    private const string PostgreSqlProvider = "Npgsql.EntityFrameworkCore.PostgreSQL";
+    private const string KeyParameter = "@appengine_key";
+
+    /// <summary>
+    /// Reads an entity by primary key and locks its row until the current transaction ends, so that other
+    /// transactions asking for the same row wait. Query filters apply: a row they hide is neither returned nor locked.
+    /// </summary>
+    /// <remarks>
+    /// An instance already tracked by the context is reloaded with the values read under the lock.
+    /// Only the row of the entity is locked, not the rows of related entities.
+    /// </remarks>
+    /// <typeparam name="TEntity">An entity with a single primary key, mapped to one table.</typeparam>
+    /// <param name="dbContext">The context, with a transaction already started.</param>
+    /// <param name="key">The primary key value, of the same type as the key property.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation, including the wait for the lock.</param>
+    /// <returns>The entity, or <see langword="null"/> when no visible row has that key.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// No transaction is active, the type is not an entity, or the tracked instance has unsaved changes.
+    /// </exception>
+    /// <exception cref="NotSupportedException">The provider or the mapping of the entity is not supported.</exception>
+    public static async Task<TEntity?> FindForUpdateAsync<TEntity>(this DbContext dbContext, object key, CancellationToken cancellationToken = default)
+        where TEntity : class
+    {
+        ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(key);
+
+        var entityType = dbContext.Model.FindEntityType(typeof(TEntity))
+            ?? throw new InvalidOperationException($"'{typeof(TEntity).Name}' is not an entity of this context.");
+
+        var sql = BuildSql(dbContext, entityType, forUpdate: false);
+        var lockingSql = BuildSql(dbContext, entityType, forUpdate: true);
+        var property = entityType.FindPrimaryKey()!.Properties[0];
+
+        if (!property.ClrType.IsInstanceOfType(key))
+        {
+            throw new ArgumentException($"The key of '{typeof(TEntity).Name}' is of type '{property.ClrType.Name}'.", nameof(key));
+        }
+
+        if (dbContext.Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException("FindForUpdateAsync needs an active transaction: without one the lock would end at once.");
+        }
+
+        var tracked = dbContext.ChangeTracker.Entries<TEntity>()
+            .FirstOrDefault(entry => Equals(entry.Property(property.Name).CurrentValue, key));
+
+        if (tracked is not null && tracked.State is not EntityState.Unchanged)
+        {
+            throw new InvalidOperationException("The entity has unsaved changes, which reading it again would lose.");
+        }
+
+        // Prima senza blocco: una riga nascosta dai filtri (altro tenant, cancellata) non va bloccata
+        if (!await Query<TEntity>(dbContext, property, sql, key).AnyAsync(cancellationToken))
+        {
+            return null;
+        }
+
+        var entity = await Query<TEntity>(dbContext, property, lockingSql, key).SingleOrDefaultAsync(cancellationToken);
+
+        // La query restituisce l'istanza già tracciata con i valori di prima: vanno riletti
+        if (entity is not null && tracked is not null)
+        {
+            await tracked.ReloadAsync(cancellationToken);
+        }
+
+        return entity;
+    }
+
+    internal static string BuildSql(DbContext dbContext, IEntityType entityType, bool forUpdate)
+    {
+        var provider = dbContext.Database.ProviderName;
+
+        if (provider is not (SqlServerProvider or PostgreSqlProvider))
+        {
+            throw new NotSupportedException($"Row locks are supported on SQL Server and PostgreSQL, not on '{provider}'.");
+        }
+
+        var key = entityType.FindPrimaryKey();
+        var tableName = entityType.GetTableName();
+
+        if (key is not { Properties.Count: 1 } || tableName is null
+            || entityType.GetMappingFragments(StoreObjectType.Table).Any()
+            || (entityType.GetMappingStrategy() is RelationalAnnotationNames.TptMappingStrategy or RelationalAnnotationNames.TpcMappingStrategy
+                && (entityType.BaseType is not null || entityType.GetDirectlyDerivedTypes().Any())))
+        {
+            throw new NotSupportedException($"Row locks need an entity with a single key, mapped to one table: '{entityType.DisplayName()}' is not.");
+        }
+
+        var schema = entityType.GetSchema();
+        var table = dbContext.Model.GetRelationalModel().FindTable(tableName, schema)!;
+        var helper = dbContext.GetService<ISqlGenerationHelper>();
+
+        // Colonne elencate dal modello, non «*»: su PostgreSQL la colonna di sistema xmin ne resterebbe fuori
+        var columns = string.Join(", ", table.Columns.Select(column => helper.DelimitIdentifier(column.Name)));
+        var keyColumn = helper.DelimitIdentifier(key.Properties[0].GetColumnName(StoreObjectIdentifier.Table(tableName, schema))!);
+        var from = helper.DelimitIdentifier(tableName, schema);
+
+        if (forUpdate && provider == SqlServerProvider)
+        {
+            from += " WITH (UPDLOCK, ROWLOCK)";
+        }
+
+        var sql = $"SELECT {columns} FROM {from} WHERE {keyColumn} = {KeyParameter}";
+
+        return forUpdate && provider == PostgreSqlProvider ? sql + " FOR UPDATE" : sql;
+    }
+
+    // Il parametro passa dal mapping della proprietà, che applica l'eventuale value converter; serve nuovo a ogni comando
+    private static IQueryable<TEntity> Query<TEntity>(DbContext dbContext, IProperty property, string sql, object key)
+        where TEntity : class
+    {
+        using var command = dbContext.Database.GetDbConnection().CreateCommand();
+        var parameter = property.GetRelationalTypeMapping().CreateParameter(command, KeyParameter, key);
+
+        return dbContext.Set<TEntity>().FromSqlRaw(sql, parameter);
+    }
+}

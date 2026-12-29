@@ -4,6 +4,14 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### Blocco delle righe in lettura
+
+**Perché:** la sola concorrenza ottimistica costringe a ripetere l'operazione quando la stessa riga cambia spesso.
+**Cosa:** `FindForUpdateAsync<TEntity>` blocca la riga fino alla fine della transazione, su SQL Server e PostgreSQL, rispettando i filtri; `TinyAppEngine.EFCore` 4.1.
+**Dove:** `src/AppEngine.EFCore/Locking`, `tests/AppEngine.EFCore.Locking.Tests`.
+**Verifica:** test sul SQL generato; scenari di blocco eseguiti su PostgreSQL 19.
+**Note:** i test su SQL Server non sono stati eseguiti (server non disponibile).
+
 ### Location del CRUD generico con chiavi di tipo data
 
 **Perché:** con una chiave di tipo data o orario il `Location` della `POST` non si poteva leggere o perdeva precisione, e una chiave generata o fortemente tipizzata con `/` superava il controllo.

@@ -15,6 +15,7 @@ Componenti per l'accesso ai dati con Entity Framework Core nelle Web API ASP.NET
 - Endpoint CRUD generici per minimal API, direttamente sul `DbContext`, con elenco paginato e validazione FluentValidation.
 - Filtri `IQueryable`: `WhereActive()` esclude i record cancellati logicamente, `ForTenant(tenantId)` tiene quelli di un tenant (`ITenantEntity<TTenantId>`).
 - Multi-tenancy facoltativa: filtro globale per tenant e tenant assegnato al salvataggio.
+- `FindForUpdateAsync<TEntity>(chiave)` per bloccare una riga in lettura (SQL Server e PostgreSQL).
 - `ApplyMigrations<TDbContext>()` per applicare le migrazioni all'avvio.
 
 ## Installazione
@@ -132,6 +133,32 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
 - **Identificativi di tipo stringa:** il filtro confronta nel database, con la sua collation. Se ignora le maiuscole (predefinito su SQL Server), `acme` e `ACME` leggono le stesse righe: la colonna `TenantId` deve avere una collation binaria.
 - **Da controllare nell'applicazione:** `IgnoreQueryFilters` (anche per leggere solo i record cancellati, va indicato il nome del filtro), SQL scritto a mano e tabelle senza `ITenantEntity` non sono isolati; `ExecuteUpdate` ed `ExecuteDelete` rispettano il filtro ma non passano dall'interceptor; `Find` restituisce un'entità già caricata nel contesto senza rifare la query. Il claim deve venire da un token verificato dal server.
 - **Contesto:** il tenant arriva dal costruttore, quindi `AddDbContextPool` non è adatto.
+
+### Blocco di una riga
+
+Quando la stessa riga è modificata spesso e ripetere l'operazione costa (scorte, saldi, posti), si può bloccarla in lettura: chi chiede la stessa riga aspetta la fine della transazione.
+
+```csharp
+using AppEngine.EFCore.Locking;
+
+await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+var product = await db.FindForUpdateAsync<Product>(id, cancellationToken);
+if (product is null || product.Stock < quantity)
+{
+    return false;
+}
+
+product.Stock -= quantity;
+await db.SaveChangesAsync(cancellationToken);
+await transaction.CommitAsync(cancellationToken);
+```
+
+- **Solo SQL Server** (`UPDLOCK, ROWLOCK`) **e PostgreSQL** (`FOR UPDATE`); con altri provider genera `NotSupportedException`. Il comportamento è stato provato su PostgreSQL 19; su SQL Server è verificato solo il SQL generato.
+- **Transazione obbligatoria.** Con i tentativi automatici di EF Core si usa `ExecuteInTransactionAsync` di `TinyAppEngine.EFCore.UnitOfWork`.
+- **Filtri:** una riga nascosta da un filtro (altro tenant, cancellata) non è restituita né bloccata.
+- **Entità già tracciata:** viene riletta con i valori correnti; se ha modifiche non salvate il metodo genera `InvalidOperationException`.
+- **Limiti:** chiave singola e una sola tabella (no TPT, TPC o entity splitting); si blocca la riga dell'entità, non quelle collegate. L'attesa segue il timeout del comando o del database, e due transazioni che bloccano più righe in ordine diverso possono andare in deadlock.
 
 ### Migrazioni e utente corrente
 
