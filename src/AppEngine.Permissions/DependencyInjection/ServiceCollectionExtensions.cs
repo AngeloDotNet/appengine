@@ -42,6 +42,7 @@ public static class ServiceCollectionExtensions
             .ValidateOnStart();
 
         services.TryAddSingleton<IPermissionTenantReader, ClaimsPermissionTenantReader>();
+        services.TryAddSingleton<IPermissionDatabaseKey, ConnectionPermissionDatabaseKey>();
         services.TryAddScoped<IPermissionService, PermissionService<TDbContext>>();
 
         services.TryAddScoped<IPermissionAdminService, PermissionAdminService<TDbContext>>();

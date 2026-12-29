@@ -1,6 +1,10 @@
 namespace AppEngine.Permissions.Services;
 
-internal sealed class PermissionAdminService<TDbContext>(IServiceScopeFactory scopes, IFusionCacheProvider caches) : IPermissionAdminService
+internal sealed class PermissionAdminService<TDbContext>(
+    IServiceProvider services,
+    IServiceScopeFactory scopes,
+    IFusionCacheProvider caches,
+    IPermissionDatabaseKey databaseKey) : IPermissionAdminService
     where TDbContext : DbContext
 {
     private readonly IFusionCache cache = caches.GetCache(DependencyInjection.ServiceCollectionExtensions.CacheName);
@@ -13,8 +17,8 @@ internal sealed class PermissionAdminService<TDbContext>(IServiceScopeFactory sc
             return Result<PaginatedList<PermissionResponse>>.Fail(FailureReasons.ClientError, [PagingError()]);
         }
 
-        await using var scope = scopes.CreateAsyncScope();
-        var permissions = Context(scope).Set<PermissionDefinition>().AsNoTracking();
+        await using var session = OpenSession();
+        var permissions = session.Context.Set<PermissionDefinition>().AsNoTracking();
         var total = await permissions.CountAsync(cancellationToken);
         var items = await permissions.OrderBy(permission => permission.Code)
             .Skip((pageNumber - 1) * pageSize)
@@ -36,8 +40,8 @@ internal sealed class PermissionAdminService<TDbContext>(IServiceScopeFactory sc
             return Result.Fail(FailureReasons.ClientError, errors);
         }
 
-        await using var scope = scopes.CreateAsyncScope();
-        var context = Context(scope);
+        await using var session = OpenSession();
+        var context = session.Context;
 
         // Il confronto del database può ignorare le maiuscole: in quel caso il nuovo codice è già occupato
         if (await context.Set<PermissionDefinition>().AnyAsync(permission => permission.Code == code, cancellationToken))
@@ -61,8 +65,8 @@ internal sealed class PermissionAdminService<TDbContext>(IServiceScopeFactory sc
             return Result.Fail(FailureReasons.ClientError, errors);
         }
 
-        await using var scope = scopes.CreateAsyncScope();
-        var context = Context(scope);
+        await using var session = OpenSession();
+        var context = session.Context;
         var permission = await FindPermissionAsync(context, code, cancellationToken);
 
         if (permission is null)
@@ -82,8 +86,8 @@ internal sealed class PermissionAdminService<TDbContext>(IServiceScopeFactory sc
             return Result.Fail(FailureReasons.ClientError, [new ValidationError(nameof(code), PermissionErrorKeys.Code)]);
         }
 
-        await using var scope = scopes.CreateAsyncScope();
-        var context = Context(scope);
+        await using var session = OpenSession();
+        var context = session.Context;
         var permission = await FindPermissionAsync(context, code, cancellationToken);
 
         if (permission is null)
@@ -114,8 +118,8 @@ internal sealed class PermissionAdminService<TDbContext>(IServiceScopeFactory sc
             return Result<PaginatedList<RolePermissionResponse>>.Fail(FailureReasons.ClientError, errors);
         }
 
-        await using var scope = scopes.CreateAsyncScope();
-        var rows = await Context(scope).Set<RoleAssignment>().AsNoTracking()
+        await using var session = OpenSession();
+        var rows = await session.Context.Set<RoleAssignment>().AsNoTracking()
             .Where(assignment => assignment.RoleName == roleName)
             .ToListAsync(cancellationToken);
 
@@ -135,8 +139,8 @@ internal sealed class PermissionAdminService<TDbContext>(IServiceScopeFactory sc
 
         var tenant = tenantId ?? PermissionTenant.Any;
 
-        await using var scope = scopes.CreateAsyncScope();
-        var context = Context(scope);
+        await using var session = OpenSession();
+        var context = session.Context;
 
         if (await FindPermissionAsync(context, permissionCode, cancellationToken) is null)
         {
@@ -166,8 +170,8 @@ internal sealed class PermissionAdminService<TDbContext>(IServiceScopeFactory sc
             return invalid;
         }
 
-        await using var scope = scopes.CreateAsyncScope();
-        var context = Context(scope);
+        await using var session = OpenSession();
+        var context = session.Context;
         var (row, _) = await FindRoleRowAsync(context, roleName, permissionCode, tenantId ?? PermissionTenant.Any, cancellationToken);
 
         if (row is null)
@@ -197,8 +201,8 @@ internal sealed class PermissionAdminService<TDbContext>(IServiceScopeFactory sc
             return Result<PaginatedList<UserPermissionResponse>>.Fail(FailureReasons.ClientError, errors);
         }
 
-        await using var scope = scopes.CreateAsyncScope();
-        var rows = await Context(scope).Set<UserAssignment>().AsNoTracking()
+        await using var session = OpenSession();
+        var rows = await session.Context.Set<UserAssignment>().AsNoTracking()
             .Where(assignment => assignment.UserId == userId)
             .ToListAsync(cancellationToken);
 
@@ -223,8 +227,8 @@ internal sealed class PermissionAdminService<TDbContext>(IServiceScopeFactory sc
             return invalid;
         }
 
-        await using var scope = scopes.CreateAsyncScope();
-        var context = Context(scope);
+        await using var session = OpenSession();
+        var context = session.Context;
         var (row, _) = await FindUserRowAsync(context, userId, permissionCode, tenantId ?? PermissionTenant.Any, cancellationToken);
 
         if (row is null)
@@ -247,8 +251,8 @@ internal sealed class PermissionAdminService<TDbContext>(IServiceScopeFactory sc
 
         var tenant = tenantId ?? PermissionTenant.Any;
 
-        await using var scope = scopes.CreateAsyncScope();
-        var context = Context(scope);
+        await using var session = OpenSession();
+        var context = session.Context;
 
         if (await FindPermissionAsync(context, permissionCode, cancellationToken) is null)
         {
@@ -286,15 +290,68 @@ internal sealed class PermissionAdminService<TDbContext>(IServiceScopeFactory sc
             return Result.Fail(FailureReasons.Conflict, exception);
         }
 
+        var prefix = PermissionCacheScope.Prefix(databaseKey, context);
+
         foreach (var key in keys)
         {
-            await cache.RemoveByTagAsync(key, token: CancellationToken.None);
+            await cache.RemoveByTagAsync(prefix + key, token: CancellationToken.None);
         }
 
         return Result.Ok();
     }
 
-    private static TDbContext Context(AsyncServiceScope scope) => scope.ServiceProvider.GetRequiredService<TDbContext>();
+    // Un contesto nuovo, per non salvare le modifiche in sospeso di chi chiama, ma sullo stesso database della richiesta
+    private Session OpenSession()
+    {
+        var current = services.GetRequiredService<TDbContext>();
+        Session session;
+
+        if (CreateFromRequest(current.GetType()) is { } created)
+        {
+            session = new Session(created, created);
+        }
+        else
+        {
+            var scope = scopes.CreateAsyncScope();
+            session = new Session(scope.ServiceProvider.GetRequiredService<TDbContext>(), scope);
+        }
+
+        return Checked(session, current);
+    }
+
+    // Costruito con i servizi della richiesta: vede ciò che l'applicazione vi ha scelto, per esempio il tenant
+    private TDbContext? CreateFromRequest(Type type)
+    {
+        try
+        {
+            return (TDbContext)ActivatorUtilities.CreateInstance(services, type);
+        }
+        catch (InvalidOperationException)
+        {
+            // Un contesto che il container costruisce a modo suo non si può creare così: si usa uno scope nuovo
+            return null;
+        }
+    }
+
+    private Session Checked(Session session, DbContext current)
+    {
+        if (databaseKey.GetKey(session.Context) == databaseKey.GetKey(current))
+        {
+            return session;
+        }
+
+        session.Dispose();
+
+        throw new InvalidOperationException(
+            "The permission administration cannot reach the database of the current request: choose the connection when the DbContext is configured.");
+    }
+
+    private sealed record Session(TDbContext Context, IDisposable Owner) : IAsyncDisposable, IDisposable
+    {
+        public void Dispose() => Owner.Dispose();
+
+        public ValueTask DisposeAsync() => ((IAsyncDisposable)Owner).DisposeAsync();
+    }
 
     // Solo il codice scritto esattamente come nella definizione: così le assegnazioni lo riportano identico
     private static async Task<PermissionDefinition?> FindPermissionAsync(DbContext context, string code, CancellationToken cancellationToken)

@@ -4,6 +4,13 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### Permessi con un database per tenant
+
+**Perché:** la cache non distingueva i database e l'amministrazione, creando un contesto in uno scope nuovo, poteva perdere la scelta del database fatta per la richiesta.
+**Cosa:** chiavi di cache separate per database, amministrazione sul database della richiesta, `IPermissionDatabaseKey` per i casi che la connessione non distingue; `TinyAppEngine.Permissions` 1.1.
+**Dove:** `src/AppEngine.Permissions`.
+**Verifica:** test con due database SQLite, visti fallire prima della modifica.
+
 ### Blocco delle righe in lettura
 
 **Perché:** la sola concorrenza ottimistica costringe a ripetere l'operazione quando la stessa riga cambia spesso.

@@ -8,7 +8,7 @@ Permessi su tabelle dedicate del database, assegnati a ruoli e utenti. Fa parte 
 
 Non è nel metapacchetto `TinyAppEngine`: si installa a parte.
 
-> **Un solo database.** Il pacchetto presuppone che permessi e assegnazioni stiano in un unico database: i tenant si distinguono con la colonna tenant. Un database per tenant, o una connessione scelta a ogni richiesta, non è supportato.
+> **Uno o più database.** I permessi possono stare in un solo database, con i tenant distinti dalla colonna tenant, oppure in un [database per tenant](#un-database-per-tenant).
 
 ## Funzionalità
 
@@ -217,6 +217,23 @@ Ruoli e utenti viaggiano in query o nel corpo, mai nel percorso. Gli errori sono
 - **Chiamante con un tenant:** legge e cambia solo le assegnazioni di quel tenant (`tenantId` va indicato ed è il suo) e consulta i permessi senza modificarli. Nel proprio tenant può concedere **qualsiasi** permesso, anche quello di amministrazione: se un permesso deve restare ai soli amministratori globali, non va creato un amministratore di tenant.
 - Il permesso che protegge gli endpoint non si può eliminare da qui.
 - Il limite per tenant vale per questi endpoint, non per `IPermissionAdminService`: chi lo espone in altro modo deve applicarlo.
+
+### Un database per tenant
+
+La connessione si sceglie quando si configura il `DbContext`, con uno stato della richiesta:
+
+```csharp
+builder.Services.AddDbContext<AppDbContext>((services, options) => options
+    .UseNpgsql(services.GetRequiredService<ITenantConnection>().ConnectionString));
+```
+
+`ITenantConnection` è un servizio dell'applicazione.
+
+- **Lettura e amministrazione** lavorano sul database della richiesta. Ogni database ha le proprie tabelle, con permessi e assegnazioni propri; le migrazioni vanno applicate a tutti.
+- **Amministrare un altro tenant** significa puntare la richiesta al suo database: il pacchetto non sceglie database per conto dell'applicazione. Il controllo su chi può farlo è dell'applicazione.
+- **Connessione cambiata sul contesto** (per esempio con `SetConnectionString` in un middleware): l'amministrazione non la può ricostruire e genera `InvalidOperationException`, senza scrivere nulla.
+- **Cache:** le voci sono separate per server e database della connessione. Se due tenant condividono entrambi (uno schema per tenant, o un database scelto in altro modo) va registrata un'implementazione di `IPermissionDatabaseKey` che li distingua, altrimenti si leggono i permessi l'uno dell'altro.
+- Fuori da una richiesta (job, seeding) la scelta del database va fatta nello scope da cui si risolvono i servizi.
 
 ### Regole del calcolo
 
