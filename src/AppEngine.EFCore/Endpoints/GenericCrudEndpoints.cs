@@ -41,6 +41,8 @@ public static class GenericCrudEndpoints
     /// When the model declares a concurrency token, <c>GET /{id}</c>, <c>POST /</c> and <c>PUT /{id}</c> return a strong <c>ETag</c>.
     /// <c>PUT</c> and <c>DELETE</c> answer <c>412</c> when <c>If-Match</c> does not match it, and <c>409</c> when the entity changes while it is being saved.
     /// Without <c>If-Match</c> the version read by the client is not checked.
+    /// A duplicate key or unique index value is answered with <c>409</c> and the key <c>ERROR_{ENTITY}_ALREADY_EXISTS</c>;
+    /// it is recognized on PostgreSQL, SQL Server and SQLite. Other database errors are not handled.
     /// Only the tokens declared on the entity itself count: those of owned or complex types produce no <c>ETag</c>.
     /// The entity must have a single primary key of type <typeparamref name="TKey"/>. To check this, <typeparamref name="TDbContext"/> is resolved
     /// from a new scope while the routes are mapped.
@@ -53,6 +55,7 @@ public static class GenericCrudEndpoints
         EnsureSingleKey<TEntity, TKey, TDbContext>(app.ServiceProvider);
 
         var entityName = typeof(TEntity).Name;
+        var alreadyExistsKey = $"ERROR_{JsonNamingPolicy.SnakeCaseUpper.ConvertName(entityName)}_ALREADY_EXISTS";
         var group = app.MapGroup(routePrefix).WithTags(tags);
 
         // Get page
@@ -117,7 +120,7 @@ public static class GenericCrudEndpoints
         {
             var entity = toEntityFromCreate(dto);
             db.Set<TEntity>().Add(entity);
-            if (await SaveAsync(db, ct) is { } failure)
+            if (await SaveAsync(db, alreadyExistsKey, ct) is { } failure)
             {
                 return failure;
             }
@@ -136,6 +139,7 @@ public static class GenericCrudEndpoints
         .WithValidation<TCreateDto>()
         .Produces<TReadDto>(StatusCodes.Status201Created)
         .ProducesProblem(StatusCodes.Status403Forbidden)
+        .ProducesProblem(StatusCodes.Status409Conflict)
         .WithName($"{validationGroupName}_Create")
         .WithDescription($"Creates a new {entityName} entity.")
         .WithSummary($"Creates a new {entityName} entity.");
@@ -158,7 +162,7 @@ public static class GenericCrudEndpoints
             applyUpdate(entity, dto);
             db.Set<TEntity>().Update(entity);
 
-            if (await SaveAsync(db, ct) is { } failure)
+            if (await SaveAsync(db, alreadyExistsKey, ct) is { } failure)
             {
                 return failure;
             }
@@ -195,7 +199,7 @@ public static class GenericCrudEndpoints
 
             db.Set<TEntity>().Remove(entity);
 
-            return await SaveAsync(db, ct) ?? Results.NoContent();
+            return await SaveAsync(db, alreadyExistsKey, ct) ?? Results.NoContent();
         };
         group.MapDelete("/{id}", handler4)
         .Produces(StatusCodes.Status204NoContent)
@@ -276,7 +280,7 @@ public static class GenericCrudEndpoints
     }
 
     // null se il salvataggio riesce, altrimenti la risposta da restituire
-    private static async Task<IResult?> SaveAsync(DbContext db, CancellationToken cancellationToken)
+    private static async Task<IResult?> SaveAsync(DbContext db, string alreadyExistsKey, CancellationToken cancellationToken)
     {
         try
         {
@@ -287,6 +291,10 @@ public static class GenericCrudEndpoints
         catch (DbUpdateConcurrencyException)
         {
             return ConcurrencyConflict();
+        }
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
+        {
+            return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: alreadyExistsKey);
         }
         catch (TenantViolationException)
         {
