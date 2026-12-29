@@ -16,7 +16,8 @@ internal sealed class WriteNumberAsStringSchemaTransformer : IOpenApiSchemaTrans
 
             schema.Properties![property] = new OpenApiSchema
             {
-                Type = JsonSchemaType.String,
+                // La stringa sostituisce il numero, ma un valore annullabile resta tale
+                Type = JsonSchemaType.String | (originalSchema.Type & JsonSchemaType.Null),
                 Title = originalSchema.Title,
                 Description = originalSchema.Description,
                 Format = originalSchema.Format,
