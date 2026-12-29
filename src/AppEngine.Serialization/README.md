@@ -13,6 +13,15 @@ Convertitori `System.Text.Json` e opzioni JSON per ASP.NET Core. Fa parte di [Ap
 - Le date si scrivono sempre nel calendario gregoriano, indipendentemente dalla cultura della richiesta.
 - Un valore non valido produce `JsonException`, quindi le minimal API rispondono `400`.
 
+| Convertitore | Lettura | Scrittura |
+|---|---|---|
+| `UtcDateTimeConverter` | data ISO 8601, convertita in UTC | UTC con suffisso `Z` |
+| `ShortDateConverter` | stringa con una data, l'orario si scarta | `yyyy-MM-dd` |
+| `TimeSpanTicksConverter` | numero di tick | numero di tick |
+| `StringTrimmingConverter` | stringa senza spazi iniziali e finali | stringa senza spazi iniziali e finali |
+
+`UtcDateTimeConverter` e `ShortDateConverter` accettano nel costruttore un formato diverso per la scrittura. `AddHttpJsonOptions()` registra solo `UtcDateTimeConverter`: gli altri si aggiungono alle proprie `JsonSerializerOptions`.
+
 ## Installazione
 
 Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è nel [README principale](https://github.com/AngeloDotNet/appengine#installazione).

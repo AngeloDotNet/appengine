@@ -34,10 +34,13 @@ Prima di aprire la pull request questi comandi devono passare:
 
 ```shell
 dotnet restore --locked-mode
+dotnet format AppEngine.slnx --verify-no-changes --no-restore
 dotnet build AppEngine.slnx -c Release --no-restore
 dotnet test AppEngine.slnx -c Release --no-build
 ```
 
+- La CI esegue questi comandi e l’audit dei pacchetti su ogni pull request; una vulnerabilità alta o critica la ferma.
+- La CI confronta l’API pubblica dei pacchetti con quella del branch di destinazione: una rottura è ammessa solo se la major in `version.json` è superiore a quella su `main`.
 - Gli avvisi di compilazione sono errori.
 - Ogni funzionalità nuova arriva con i suoi test; ogni difetto corretto ha un test che lo riproduce.
 - I test usano xUnit. Per il database si usa SQLite in memoria, mai il provider InMemory di EF Core.

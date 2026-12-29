@@ -26,7 +26,7 @@ public sealed class JwtBearerSettings
     /// </summary>
     public string[]? Audiences { get; set; }
     /// <summary>
-    /// Gets or sets how long a newly created token is valid.
+    /// Gets or sets how long a newly created token is valid; it must be provided and be greater than zero.
     /// </summary>
     public TimeSpan? ExpirationTime { get; set; }
     /// <summary>

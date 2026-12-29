@@ -56,6 +56,9 @@ public class SwaggerBasicAuthenticationMiddlewareTests
     [InlineData("/index.html")]
     [InlineData("/swagger")]
     [InlineData("/swagger/v1/swagger.json")]
+    [InlineData("//index.html")]
+    [InlineData("///index.html")]
+    [InlineData("//swagger/index.html")]
     public async Task Path_Protected_WithoutHeader_Returns401WithChallenge(string path)
     {
         var (middleware, nextCalled) = Create();
@@ -193,5 +196,15 @@ public class SwaggerBasicAuthenticationMiddlewareTests
         // Path matching is case-insensitive; a path still starting with the /swagger segment stays protected.
         Assert.False(nextCalled());
         Assert.Equal(StatusCodes.Status401Unauthorized, context.Response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(null, "secret")]
+    [InlineData("admin", "  ")]
+    public void Settings_RequireAuthenticationWithoutCompleteCredentials_Throws(string? userName, string? password)
+    {
+        var settings = Microsoft.Extensions.Options.Options.Create(new SwaggerSettings { RequireAuthentication = true, UserName = userName, Password = password });
+
+        Assert.Throws<InvalidOperationException>(() => new SwaggerBasicAuthenticationMiddleware(_ => Task.CompletedTask, settings));
     }
 }

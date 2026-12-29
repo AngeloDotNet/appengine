@@ -4,7 +4,7 @@ public class JwtBearerSettingsValidatorTests
 {
     private const string Key = "unit-test-signing-key-with-at-least-32-bytes!!";
 
-    private static JwtBearerSettings ValidSettings() => new() { SecurityKey = Key };
+    private static JwtBearerSettings ValidSettings() => new() { SecurityKey = Key, ExpirationTime = TimeSpan.FromMinutes(15) };
 
     private static void AssertFailed(JwtBearerSettings settings, string expectedFragment)
     {
@@ -44,6 +44,19 @@ public class JwtBearerSettingsValidatorTests
     }
 
     [Theory]
+    [InlineData(null)]
+    [InlineData("00:00:00")]
+    [InlineData("-00:01:00")]
+    public void Validate_MissingOrNonPositiveExpirationTime_Fails(string? value)
+    {
+        // Senza una durata i token non avrebbero una scadenza reale: l'applicazione non deve avviarsi.
+        var settings = ValidSettings();
+        settings.ExpirationTime = value is null ? null : TimeSpan.Parse(value, CultureInfo.InvariantCulture);
+
+        AssertFailed(settings, nameof(JwtBearerSettings.ExpirationTime));
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(-1)]
     public void Validate_NonPositiveMaxTokenSize_Fails(int size)
@@ -74,7 +87,7 @@ public class JwtBearerSettingsValidatorTests
     [InlineData(SecurityAlgorithms.HmacSha512, 64, true)]
     public void Validate_HmacKeyLength_FollowsAlgorithmMinimum(string algorithm, int keyBytes, bool expectedValid)
     {
-        var settings = new JwtBearerSettings { Algorithm = algorithm, SecurityKey = new string('k', keyBytes) };
+        var settings = new JwtBearerSettings { Algorithm = algorithm, SecurityKey = new string('k', keyBytes), ExpirationTime = TimeSpan.FromMinutes(15) };
 
         var result = new JwtBearerSettingsValidator().Validate(null, settings);
 
@@ -122,7 +135,7 @@ public class JwtBearerSettingsValidatorTests
     public void AddSimpleAuthentication_ValidSettings_RegistersOptions()
     {
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["JwtSettings:JwtBearer:SecurityKey"] = Key })
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["JwtSettings:JwtBearer:SecurityKey"] = Key, ["JwtSettings:JwtBearer:ExpirationTime"] = "00:15:00" })
             .Build();
         var services = new ServiceCollection();
 

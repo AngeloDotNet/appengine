@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <LangVersion>latest</LangVersion>
+        <Authors>Angelo Pirola</Authors>
+        <Company>Angelo Pirola</Company>
+        <Product>AppEngine.Permissions</Product>
+        <Title>AppEngine Permissions</Title>
+        <Description>Permissions stored in dedicated database tables, assigned to roles and users, with optional tenant and explicit denial.</Description>
+        <PackageTags>aspnetcore;permissions;authorization;efcore;multi-tenancy</PackageTags>
+        <PackageId>TinyAppEngine.Permissions</PackageId>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageProjectUrl>https://github.com/AngeloDotNet/AppEngine</PackageProjectUrl>
+        <PackageIcon>icon.png</PackageIcon>
+        <RepositoryType>git</RepositoryType>
+        <RepositoryBranch>main</RepositoryBranch>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.EntityFrameworkCore" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+        <PackageReference Include="OperationResultTools" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\AppEngine.Caching\AppEngine.Caching.csproj" />
+        <ProjectReference Include="..\AppEngine.Results\AppEngine.Results.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="icon.png">
+            <Pack>True</Pack>
+            <PackagePath></PackagePath>
+        </None>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

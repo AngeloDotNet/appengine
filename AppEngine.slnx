@@ -5,6 +5,7 @@
     <File Path="CLAUDE.md" />
     <File Path="Directory.Packages.props" />
     <File Path="global.json" />
+    <File Path="NuGet.config" />
     <File Path="LICENSE" />
     <File Path="README.md" />
     <File Path="src/Directory.Build.props" />
@@ -13,15 +14,21 @@
     <Project Path="tests/AppEngine.Caching.Tests/AppEngine.Caching.Tests.csproj" />
     <Project Path="tests/AppEngine.Caching.Redis.Tests/AppEngine.Caching.Redis.Tests.csproj" />
     <Project Path="tests/AppEngine.Results.Tests/AppEngine.Results.Tests.csproj" />
+    <Project Path="tests/AppEngine.Permissions.Tests/AppEngine.Permissions.Tests.csproj" />
     <Project Path="tests/AppEngine.Serialization.Tests/AppEngine.Serialization.Tests.csproj" />
     <Project Path="tests/AppEngine.Localization.Tests/AppEngine.Localization.Tests.csproj" />
     <Project Path="tests/AppEngine.Errors.Tests/AppEngine.Errors.Tests.csproj" />
+    <Project Path="tests/AppEngine.Security.Tests/AppEngine.Security.Tests.csproj" />
+    <Project Path="tests/AppEngine.IntegrationTests/AppEngine.IntegrationTests.csproj" />
+    <Project Path="tests/AppEngine.ArchitectureTests/AppEngine.ArchitectureTests.csproj" />
     <Project Path="tests/AppEngine.EFCore.Tests/AppEngine.EFCore.Tests.csproj" />
     <Project Path="tests/AppEngine.EFCore.Repositories.Tests/AppEngine.EFCore.Repositories.Tests.csproj" />
     <Project Path="tests/AppEngine.EFCore.UnitOfWork.Tests/AppEngine.EFCore.UnitOfWork.Tests.csproj" />
     <Project Path="tests/AppEngine.Tests/AppEngine.Tests.csproj" />
     <Project Path="tests/AppEngine.OpenApi.Tests/AppEngine.OpenApi.Tests.csproj" />
     <Project Path="tests/AppEngine.Auth.Tests/AppEngine.Auth.Tests.csproj" />
+    <Project Path="tests/AppEngine.Auth.Identity.Tests/AppEngine.Auth.Identity.Tests.csproj" />
+    <Project Path="tests/AppEngine.Auth.Keycloak.Tests/AppEngine.Auth.Keycloak.Tests.csproj" />
     <Project Path="tests/AppEngine.Logging.Serilog.Tests/AppEngine.Logging.Serilog.Tests.csproj" />
     <Project Path="tests/AppEngine.Tools.Tests/AppEngine.Tools.Tests.csproj" />
     <Project Path="tests/AppEngine.Validations.Tests/AppEngine.Validations.Tests.csproj" />
@@ -30,12 +37,16 @@
   <Project Path="src/AppEngine.EFCore.Repositories/AppEngine.EFCore.Repositories.csproj" />
   <Project Path="src/AppEngine.EFCore.UnitOfWork/AppEngine.EFCore.UnitOfWork.csproj" />
   <Project Path="src/AppEngine.Auth/AppEngine.Auth.csproj" />
+  <Project Path="src/AppEngine.Auth.Identity/AppEngine.Auth.Identity.csproj" />
+  <Project Path="src/AppEngine.Auth.Keycloak/AppEngine.Auth.Keycloak.csproj" />
   <Project Path="src/AppEngine.Tools/AppEngine.Tools.csproj" Id="4ac3f771-7d07-48a8-a214-ba39131b6145" />
   <Project Path="src/AppEngine.Validations/AppEngine.Validations.csproj" Id="438ae241-2c89-4560-977d-e412ffe03d68" />
   <Project Path="src/AppEngine/AppEngine.csproj" Id="e88d11a8-0450-4042-ac47-55588ec249ab" />
   <Project Path="src/AppEngine.Serialization/AppEngine.Serialization.csproj" />
   <Project Path="src/AppEngine.Localization/AppEngine.Localization.csproj" />
   <Project Path="src/AppEngine.Errors/AppEngine.Errors.csproj" />
+  <Project Path="src/AppEngine.Security/AppEngine.Security.csproj" />
+  <Project Path="src/AppEngine.Permissions/AppEngine.Permissions.csproj" />
   <Project Path="src/AppEngine.Results/AppEngine.Results.csproj" />
   <Project Path="src/AppEngine.OpenApi/AppEngine.OpenApi.csproj" />
   <Project Path="src/AppEngine.Logging.Serilog/AppEngine.Logging.Serilog.csproj" />

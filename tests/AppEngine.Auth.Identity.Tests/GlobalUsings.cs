@@ -1,0 +1,10 @@
+global using System.Collections.Concurrent;
+global using System.Security.Claims;
+global using AppEngine.Auth;
+global using AppEngine.Auth.Identity;
+global using AppEngine.Auth.Identity.Interfaces;
+global using AppEngine.Auth.Interfaces;
+global using Microsoft.AspNetCore.Identity;
+global using Microsoft.Extensions.Configuration;
+global using Microsoft.Extensions.DependencyInjection;
+global using Microsoft.Extensions.Options;

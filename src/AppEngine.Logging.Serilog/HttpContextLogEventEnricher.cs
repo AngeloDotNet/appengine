@@ -26,7 +26,7 @@ public sealed class HttpContextEnricher(IHttpContextAccessor httpContextAccessor
 
         if (!string.IsNullOrWhiteSpace(userName))
         {
-            logEvent.AddPropertyIfAbsent(propertyFactory.CreateProperty("UserName", userName));
+            logEvent.AddPropertyIfAbsent(propertyFactory.CreateProperty("UserName", EscapeLineBreaks(userName)));
         }
 
         if (httpContext.Request?.Headers?.TryGetValue("User-Agent", out var userAgent) == true)
@@ -36,10 +36,10 @@ public sealed class HttpContextEnricher(IHttpContextAccessor httpContextAccessor
     }
 
     /// <summary>
-    /// Escapes CR and LF so that a header value cannot start a new line in plain-text log sinks.
+    /// Escapes CR and LF so that a request value cannot start a new line in plain-text log sinks.
     /// </summary>
-    /// <param name="value">The raw value taken from the request header.</param>
+    /// <param name="value">The raw value taken from the request.</param>
     /// <returns>The value with CR and LF replaced by the visible sequences <c>\r</c> and <c>\n</c>.</returns>
-    // Perché: un a capo nell'header farebbe comparire righe di log false (log forging), anche se il sink è testuale.
+    // Perché: un a capo in un valore della richiesta farebbe comparire righe di log false (log forging), anche se il sink è testuale.
     private static string EscapeLineBreaks(string value) => value.Replace("\r", "\\r").Replace("\n", "\\n");
 }

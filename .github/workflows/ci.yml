@@ -1,0 +1,61 @@
+name: CI
+
+permissions:
+  contents: read
+
+# Nessun filtro sui percorsi: un controllo richiesto dalla protezione del branch deve partire su ogni pull request
+on:
+  pull_request:
+    branches: [ main, develop ]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, test and audit
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0 # Nerdbank.GitVersioning legge la cronologia
+        persist-credentials: false
+
+    - name: Setup .NET SDK
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        dotnet-version: '10.x'
+        dotnet-quality: 'ga'
+
+    - name: Restore in locked mode
+      run: dotnet restore --locked-mode
+
+    - name: Verify formatting
+      run: dotnet format AppEngine.slnx --verify-no-changes --no-restore
+
+    - name: Build
+      run: dotnet build --configuration Release --no-restore
+
+    - name: Test
+      run: dotnet test --configuration Release --no-build
+
+    - name: Check public API
+      if: github.event_name == 'pull_request'
+      shell: bash
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      run: bash .github/scripts/check-public-api.sh "$BASE_SHA" origin/main
+
+    # Il comando non fallisce da solo: basse e moderate restano visibili, alte e critiche fermano la PR
+    - name: Audit packages
+      shell: bash
+      run: |
+        dotnet list package --vulnerable --include-transitive --format json | tee audit.json
+        if grep -qiE '"severity": *"(High|Critical)"' audit.json; then
+          echo '::error::Packages with high or critical vulnerabilities found.'
+          exit 1
+        fi

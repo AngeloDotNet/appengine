@@ -8,6 +8,8 @@ public class JwtBearerService : IJwtBearerService
     // Chiave costruita una sola volta: le impostazioni non cambiano dopo l'avvio
     private readonly SymmetricSecurityKey signingKey;
 
+    private readonly TimeProvider clock = TimeProvider.System;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="JwtBearerService"/> class.
     /// </summary>
@@ -19,6 +21,17 @@ public class JwtBearerService : IJwtBearerService
     }
 
     /// <summary>
+    /// Initializes a new instance of the <see cref="JwtBearerService"/> class with the clock used to create the tokens.
+    /// The validation of a token keeps using the system clock.
+    /// </summary>
+    /// <param name="jwtBearerSettingsOptions">The options with the settings used to create and validate tokens.</param>
+    /// <param name="timeProvider">The clock that sets the issue and expiration times.</param>
+    public JwtBearerService(IOptions<JwtBearerSettings> jwtBearerSettingsOptions, TimeProvider timeProvider) : this(jwtBearerSettingsOptions)
+    {
+        clock = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+    }
+
+    /// <summary>
     /// Gets the settings used to create and validate tokens.
     /// </summary>
     protected JwtBearerSettings JwtBearerSettings { get; }
@@ -27,7 +40,7 @@ public class JwtBearerService : IJwtBearerService
     public virtual Task<string> CreateTokenAsync(string userName, IList<Claim>? claims = null, string? issuer = null, string? audience = null,
         DateTime? absoluteExpiration = null)
     {
-        var now = DateTime.UtcNow;
+        var now = clock.GetUtcNow().UtcDateTime;
 
         if (absoluteExpiration.HasValue && absoluteExpiration.Value < now)
         {
@@ -45,7 +58,7 @@ public class JwtBearerService : IJwtBearerService
             Audience = audience ?? JwtBearerSettings.Audiences?.FirstOrDefault(),
             IssuedAt = now,
             NotBefore = now.Add(-JwtBearerSettings.ClockSkew),
-            Expires = absoluteExpiration ?? (JwtBearerSettings.ExpirationTime.GetValueOrDefault() > TimeSpan.Zero ? now.Add(JwtBearerSettings.ExpirationTime!.Value) : DateTime.MaxValue),
+            Expires = absoluteExpiration ?? now.Add(ConfiguredLifetime()),
             SigningCredentials = new SigningCredentials(signingKey, JwtBearerSettings.Algorithm)
         };
 
@@ -54,6 +67,11 @@ public class JwtBearerService : IJwtBearerService
 
         return Task.FromResult(token);
     }
+
+    // La validazione all'avvio si salta se il servizio è costruito a mano: senza durata non si emette il token
+    private TimeSpan ConfiguredLifetime() => JwtBearerSettings.ExpirationTime is { } lifetime && lifetime > TimeSpan.Zero
+        ? lifetime
+        : throw new InvalidOperationException($"{nameof(JwtBearerSettings.ExpirationTime)} must be configured when no explicit expiration is given.");
 
     /// <inheritdoc />
     public virtual async Task<ClaimsPrincipal> ValidateTokenAsync(string token, bool validateLifetime = true, CancellationToken cancellationToken = default)

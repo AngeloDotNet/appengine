@@ -9,6 +9,7 @@ public class SimpleAuthenticationExtensionsTests
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["JwtSettings:JwtBearer:SecurityKey"] = "unit-test-signing-key-with-at-least-32-bytes!!",
+                ["JwtSettings:JwtBearer:ExpirationTime"] = "00:15:00",
             })
             .Build();
         var services = new ServiceCollection();

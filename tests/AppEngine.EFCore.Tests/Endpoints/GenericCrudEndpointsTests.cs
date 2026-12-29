@@ -47,6 +47,7 @@ public class GenericCrudEndpointsTests : IAsyncLifetime
                 })
                 .Configure(app =>
                 {
+                    app.UsePathBase("/app");
                     app.UseRouting();
                     app.UseEndpoints(endpoints =>
                     {
@@ -64,6 +65,14 @@ public class GenericCrudEndpointsTests : IAsyncLifetime
                             e => new TagReadDto(e.Id, e.Name),
                             d => new Product { Name = d.Label ?? string.Empty },
                             (e, d) => e.Name = d.Label ?? string.Empty);
+
+                        // Stesso CRUD dentro un gruppo con prefisso
+                        endpoints.MapGroup("/api/v1").MapCrudEndpoints<Tag, int, TagReadDto, TagCreateDto, TagUpdateDto, TestDbContext>(
+                            "/tags", "Tags", "GroupTags",
+                            e => e.Id,
+                            e => new TagReadDto(e.Id, e.Label),
+                            d => new Tag { Label = d.Label ?? string.Empty },
+                            (e, d) => e.Label = d.Label ?? string.Empty);
                     });
                 }))
             .StartAsync();
@@ -259,6 +268,39 @@ public class GenericCrudEndpointsTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, again.StatusCode);
         await using var verify = db.CreateContext();
         Assert.Empty(verify.Tags);
+    }
+
+    [Theory]
+    [InlineData("/api/v1/tags")]
+    [InlineData("/api/v1/tags/")]
+    [InlineData("/app/tags")]
+    public async Task Create_UnderPrefix_LocationPointsToTheNewResource(string url)
+    {
+        var response = await client.PostAsJsonAsync(url, new TagCreateDto("new"));
+
+        var dto = await response.Content.ReadFromJsonAsync<TagReadDto>();
+        Assert.Equal($"{url.TrimEnd('/')}/{dto!.Id}", response.Headers.Location!.OriginalString);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(response.Headers.Location)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("Tags_GetAll", StatusCodes.Status200OK, typeof(PaginatedList<TagReadDto>))]
+    [InlineData("Tags_GetById", StatusCodes.Status200OK, typeof(TagReadDto))]
+    [InlineData("Tags_GetById", StatusCodes.Status404NotFound, null)]
+    [InlineData("Tags_Create", StatusCodes.Status201Created, typeof(TagReadDto))]
+    [InlineData("Tags_Update", StatusCodes.Status204NoContent, null)]
+    [InlineData("Tags_Update", StatusCodes.Status404NotFound, null)]
+    [InlineData("Tags_Delete", StatusCodes.Status204NoContent, null)]
+    [InlineData("Tags_Delete", StatusCodes.Status404NotFound, null)]
+    public void OpenApiMetadata_DeclaresTheResponses(string endpointName, int statusCode, Type? bodyType)
+    {
+        var endpoint = host.Services.GetRequiredService<Microsoft.AspNetCore.Routing.EndpointDataSource>().Endpoints
+            .Single(e => e.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.IEndpointNameMetadata>()?.EndpointName == endpointName);
+
+        var response = Assert.Single(endpoint.Metadata.GetOrderedMetadata<Microsoft.AspNetCore.Http.Metadata.IProducesResponseTypeMetadata>(),
+            m => m.StatusCode == statusCode);
+
+        Assert.Equal(bodyType ?? typeof(void), response.Type ?? typeof(void));
     }
 
     private sealed record Page(List<string> Labels, int PageIndex, int PageSize, int TotalCount);

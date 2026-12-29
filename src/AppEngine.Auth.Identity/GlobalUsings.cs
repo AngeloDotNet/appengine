@@ -1,0 +1,13 @@
+global using System.Security.Claims;
+global using System.Security.Cryptography;
+global using AppEngine.Auth.Identity.Interfaces;
+global using AppEngine.Auth.Identity.Services;
+global using AppEngine.Auth.Interfaces;
+global using AppEngine.Auth.Options;
+global using Microsoft.AspNetCore.Identity;
+global using Microsoft.Extensions.Configuration;
+global using Microsoft.Extensions.DependencyInjection;
+global using Microsoft.Extensions.DependencyInjection.Extensions;
+global using Microsoft.Extensions.Logging;
+global using Microsoft.Extensions.Options;
+global using Microsoft.IdentityModel.JsonWebTokens;

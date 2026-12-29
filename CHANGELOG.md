@@ -2,7 +2,195 @@
 
 Registro degli interventi sul progetto, uno per intervento, con i giorni più recenti in alto.
 
+## 2026-12-29
+
+### Test sull'ultima pagina piena del repository
+
+**Perché:** il caso di un'ultima pagina piena, senza pagina successiva, non era più coperto dopo il passaggio al pacchetto `Repositories`.
+**Cosa:** un caso in più in `GetPagedAsync_ReturnsThePageAndItsMetadata`.
+**Dove:** `tests/AppEngine.EFCore.Repositories.Tests/RepositoryTests.cs`.
+**Verifica:** test del progetto `AppEngine.EFCore.Repositories.Tests` in configurazione Release.
+
 ## 2026-12-28
+
+### Permissions: correzioni dalla revisione del codice
+
+**Perché:** con alcune configurazioni una negazione poteva non essere salvata o un permesso restare valido; sui metodi degli hub SignalR l'attributo non veniva applicato.
+**Cosa:** le righe da modificare sono tracciate anche con `NoTracking`; la cache ignora il rinnovo anticipato; eliminando un permesso si scartano tutte le voci che lo contengono; il nome del claim del tenant è confrontato senza distinguere le maiuscole; `RequirePermission` vale anche sui metodi degli hub.
+**Verifica:** un test per ogni caso.
+
+### Permissions: documentazione e pubblicazione
+
+**Perché:** il pacchetto è completo e va pubblicato come gli altri.
+**Cosa:** workflow `publish_permissions.yml`; README del pacchetto con funzionalità e installazione; README principale aggiornato.
+**Verifica:** build Release, test e creazione del pacchetto.
+
+### Permissions: tenant e cache
+
+**Perché:** un claim del tenant rinominato da ASP.NET Core non veniva trovato; con un database che non distingue le maiuscole l'eliminazione di un permesso poteva lasciare voci in cache.
+**Cosa:** il tenant si legge anche dal nome rinominato; all'eliminazione si tolgono dalla cache tutte le grafie dei nomi.
+**Verifica:** test che falliscono senza la correzione.
+
+### Permissions: endpoint di amministrazione
+
+**Perché:** gestire permessi e assegnazioni via API senza riscrivere gli endpoint in ogni applicazione.
+
+**Cosa:** `MapPermissionAdminEndpoints` attiva endpoint protetti da un permesso scelto dall'applicazione; chi ha un tenant gestisce solo le assegnazioni del proprio; il permesso che li protegge non si elimina da lì. Gli elenchi del servizio accettano un filtro per tenant. Il pacchetto ora dipende da `TinyAppEngine.Results`.
+
+**Verifica:** test HTTP di accesso negato, isolamento tra tenant, revoca immediata e input malevoli.
+
+### Permissions: servizio di amministrazione
+
+**Perché:** creare permessi e assegnarli senza scrivere sul database, con la revoca efficace subito.
+
+**Cosa:** `IPermissionAdminService` crea, elenca, aggiorna ed elimina i permessi e gestisce le assegnazioni a ruoli e utenti; salva con una propria istanza del `DbContext` e invalida la cache per tag, così anche una lettura in corso non riporta un permesso revocato. Il pacchetto ora dipende da `OperationResultTools`.
+
+**Verifica:** test di revoca immediata, lettura concorrente, database che ignora le maiuscole e input malevoli.
+
+### Permissions: protezione degli endpoint
+
+**Perché:** richiedere un permesso sugli endpoint senza scrivere una policy per ogni codice.
+
+**Cosa:** `.RequirePermission("...")` per le Minimal API e l'attributo `[RequirePermission("...")]` per i controller MVC; `AddEnginePermissions` registra l'autorizzazione. Il pacchetto ora richiede il framework ASP.NET Core.
+
+**Verifica:** test HTTP con `401`, `403` e `200` su endpoint, gruppi e controller.
+
+### Permissions: calcolo dei permessi con cache
+
+**Perché:** sapere cosa può fare un utente unendo i permessi dei suoi ruoli, le assegnazioni personali e il tenant.
+
+**Cosa:** `AddEnginePermissions<TDbContext>` registra `IPermissionService`; negato per default, la negazione all'utente prevale, claim ambigui o malformati negano tutto, confronto esatto delle maiuscole. Le assegnazioni stanno nella cache `Permissions` di `TinyAppEngine.Caching`, da cui il pacchetto ora dipende. Il tenant è leggibile con un'implementazione propria di `IPermissionTenantReader`.
+
+**Verifica:** test su SQLite in memoria per precedenze, isolamento tra tenant, claim ambigui, input ostili e cache.
+
+### Fuso orario solo IANA, orologio dei token e opzioni validate all'avvio
+
+**Perché:** un identificativo di Windows non è portabile, l'ora dei token non era sostituibile nei test e alcune opzioni non si controllavano all'avvio.
+
+**Cosa:** `TimeZoneService` rifiuta gli identificativi non IANA; `JwtBearerService` usa il `TimeProvider` registrato per creare i token; `ApiDocs` e `ConfigureAndGet<T>` usano `ValidateOnStart`. **Rottura:** `Localization` passa alla 3.0.
+
+**Verifica:** un test per ciascun comportamento, visto fallire prima della correzione.
+
+### Auth.Identity: opzioni da appsettings.json e minimi di sicurezza
+
+**Perché:** cambiare le regole di password e blocco senza ricompilare, senza poterle indebolire per errore.
+
+**Cosa:** `AddTokenIdentity<TUser>(configuration, "Identity")` legge le `IdentityOptions` dalla configurazione, che vince sul codice; l'avvio fallisce con password sotto 12 caratteri, più di 5 tentativi, blocco sotto 5 minuti o disattivato per i nuovi utenti, e anche con meno di 220.000 iterazioni dell'hash o con il formato `IdentityV2`.
+
+**Verifica:** test su precedenza, valori predefiniti, valori deboli o non leggibili.
+
+### Nuovo pacchetto TinyAppEngine.Permissions: modello dei dati
+
+**Perché:** gestire i permessi su tabelle dedicate, per ruolo e per utente, senza scriverli come claim nel token.
+
+**Cosa:** pacchetto facoltativo (fuori dal metapacchetto) con le entità `PermissionDefinition`, `RoleAssignment` e `UserAssignment` e l'estensione `modelBuilder.AddPermissions()`; i test di architettura ammettono EF Core anche qui.
+
+**Verifica:** test su SQLite in memoria per nomi delle tabelle, unicità, chiavi esterne e cancellazione a cascata.
+
+**Note:** in sviluppo: calcolo dei permessi, protezione degli endpoint e amministrazione arrivano con i passi successivi.
+
+### README, banner e icone dei package
+
+**Perché:** tre package nuovi erano senza banner, alcune icone erano duplicate e diversi README non descrivevano tutto ciò che serve per usare il package.
+
+**Cosa:** banner e icona propri per `Security`, `Auth.Identity` e `Auth.Keycloak`; README integrati per `Auth` (creazione, validazione e rinnovo dei token, lettura dei claim), `OpenApi` (impostazioni, parametri comuni, sunset), `Tools` (configurazione Keycloak), `Serialization`, `Localization`, `EFCore`, `EFCore.Repositories`, `EFCore.UnitOfWork`, `Auth.Identity` e per la pagina principale.
+
+**Verifica:** le 18 icone sono tutte diverse; ogni README ha un banner esistente; i nuovi esempi compilano.
+
+### Correzioni dalle revisioni di multi-tenancy e nuovi pacchetti
+**Perché:** le revisioni hanno trovato casi non coperti nei pacchetti non ancora rilasciati.
+**Cosa:** il controllo del tenant vale anche per i dati owned in tabelle separate; i controlli di Keycloak non dipendono più dagli eventi JWT; il login di Identity calcola un solo hash per tentativo; il rate limiting mantiene il limite globale già impostato; gli header accettano solo ASCII stampabile.
+**Dove:** `src/AppEngine.EFCore`, `src/AppEngine.Auth.Keycloak`, `src/AppEngine.Auth.Identity`, `src/AppEngine.Security`.
+**Verifica:** un test per ogni caso, visto fallire prima della correzione.
+
+### Adattatore Identity
+**Perché:** il login con ASP.NET Core Identity e il rilascio del JWT andavano scritti in ogni applicazione.
+**Cosa:** nuovo pacchetto facoltativo `TinyAppEngine.Auth.Identity` con `AddTokenIdentity<TUser>()` e `IIdentityTokenService`; password di almeno 12 caratteri, blocco dopo 5 errori, 220.000 iterazioni.
+**Dove:** `src/AppEngine.Auth.Identity`, `publish_auth_identity.yml`.
+**Verifica:** test di login, blocco, secondo fattore e input anomali, con un archivio utenti in memoria; non provato con EF Core.
+
+### Adattatore Keycloak
+**Perché:** proteggere un’API con Keycloak richiedeva di configurare a mano la verifica dei token e la lettura dei ruoli.
+**Cosa:** nuovo pacchetto facoltativo `TinyAppEngine.Auth.Keycloak` con `AddKeycloakAuthentication()`; rifiuta ID token, refresh token e firme simmetriche.
+**Dove:** `src/AppEngine.Auth.Keycloak`, `publish_auth_keycloak.yml`.
+**Verifica:** test con un realm simulato (token falsi, scaduti, di altri client, claim malformati); non provato con un Keycloak vero.
+
+### Integration test e test di architettura
+**Perché:** nessun test provava i pacchetti insieme, né impediva dipendenze non volute tra loro.
+**Cosa / Dove:** `tests/AppEngine.IntegrationTests` (applicazione composta con il solo metapacchetto: token, tenant, validazione, errori, header, limiti, OpenAPI) e `tests/AppEngine.ArchitectureTests` (riferimenti ammessi tra i progetti, senza librerie aggiuntive).
+**Verifica:** i nuovi test passano; una dipendenza vietata aggiunta di prova li fa fallire.
+
+### Header di sicurezza e rate limiting
+**Perché:** ogni applicazione doveva configurare da sé header di protezione e limiti alle richieste.
+**Cosa:** nuovo pacchetto `TinyAppEngine.Security` (nel metapacchetto) con `UseSecurityHeaders()` e `AddDefaultRateLimiting()`; `429` con `Retry-After`. Nessun effetto finché non li si richiama.
+**Dove:** `src/AppEngine.Security`, `publish_security.yml`.
+**Verifica:** test su header, limiti, indirizzi IPv6 e `X-Forwarded-For` falsificato.
+
+### Multi-tenancy
+**Perché:** il filtro per tenant andava richiamato a ogni query e il tenant assegnato a mano: una dimenticanza esponeva i dati di un altro tenant.
+**Cosa:** `AddMultiTenancy<TTenantId>()`, tenant letto da un claim, filtro globale `ApplyTenantQueryFilter` e interceptor che assegna il tenant e rifiuta le scritture non ammesse (`403` nel CRUD). Facoltativa.
+**Dove:** `src/AppEngine.EFCore`.
+**Verifica:** test di isolamento in lettura e scrittura e via HTTP; build Release senza avvisi e tutti i test.
+
+### Controlli sulle pull request
+**Perché:** sulle pull request partiva solo il linter: build e test giravano dopo il merge, durante la pubblicazione.
+**Cosa / Dove:** nuovo `.github/workflows/ci.yml` con restore bloccato, verifica della formattazione, build, test, confronto dell’API pubblica (`.github/scripts/check-public-api.sh`, con la validazione dei pacchetti dell’SDK) e audit dei pacchetti; `CONTRIBUTING.md`. Una rottura dell’API ferma la PR, salvo che la major del pacchetto sia superiore a quella su `main`.
+**Verifica:** gli stessi comandi in locale, compresa una rottura di prova bloccata dal controllo; il workflow non è ancora stato eseguito su GitHub.
+
+### Concorrenza ottimistica
+**Perché:** un conflitto di concorrenza produceva `500` e il `PUT` del CRUD sovrascriveva le modifiche altrui senza errori.
+**Cosa:** se il modello ha un token di concorrenza il CRUD restituisce `ETag` e onora `If-Match` (`412`); i salvataggi sovrapposti rispondono `409`; nuovo `AddConcurrencyExceptionHandler()` per il codice fuori dal CRUD.
+**Dove:** `src/AppEngine.EFCore`.
+**Verifica:** test nuovi, visti fallire prima della correzione; build Release senza avvisi e tutti i test.
+
+### Transazioni della unit of work
+**Perché:** dopo un commit o un rollback fallito la transazione restava aperta e non se ne poteva avviare un’altra; con `EnableRetryOnFailure` le transazioni di `IUnitOfWork` non funzionavano.
+**Cosa:** la transazione viene sempre rilasciata; nuovo `ExecuteInTransactionAsync`, che usa la strategia di riesecuzione del contesto: `EFCore.UnitOfWork` 4.0.
+**Dove:** `src/AppEngine.EFCore.UnitOfWork`.
+**Verifica:** test nuovi (il difetto di commit e rollback visto fallire prima della correzione); build Release senza avvisi e tutti i test.
+
+### CRUD generico e registrazione dei servizi (EFCore)
+**Perché:** senza `IHttpContextAccessor` il servizio dell’utente corrente non si risolveva, quello dell’applicazione veniva sostituito, `Location` era errato dentro un gruppo di route e il documento OpenAPI non descriveva le risposte.
+**Cosa:** `AddInterceptors` registra l’accessor e non sostituisce un `ICurrentUserService` esistente; `Location` segue il percorso della richiesta; dichiarati `200`, `201`, `204` e `404`. In `Location` la chiave è codificata. Le entità senza una chiave singola del tipo `TKey`, comprese quelle a chiave composta, fermano l’avvio (prima rispondevano `500`); il controllo funziona anche con dipendenze solo `IAsyncDisposable`: `EFCore` 4.0 e metapacchetto 4.0.
+**Dove:** `src/AppEngine.EFCore`.
+**Verifica:** test nuovi, visti fallire prima della correzione; build Release senza avvisi e tutti i test.
+
+### Versioni di Tools e del metapacchetto
+**Perché:** dipendono da `Auth` e `OpenApi` 3.0 e senza nuova versione non avrebbero ricevuto le correzioni, o le avrebbero ricevute in una patch.
+**Cosa:** **Rottura:** `TinyAppEngine.Tools` passa a 5.0 e `TinyAppEngine` a 4.0.
+**Dove:** `src/AppEngine.Tools`, `src/AppEngine`, `docs/migrazione-v2.md`.
+**Verifica:** build Release senza avvisi e tutti i test.
+
+### Protezione di Swagger UI
+**Perché:** la pagina restava aperta se le credenziali arrivavano solo a `MapDocumentationTool` o se `RequireAuthentication` era attivo solo nelle opzioni registrate, e si raggiungeva senza password con barre ripetute nel percorso.
+**Cosa:** il middleware controlla le credenziali passate al metodo e, se mancano, quelle registrate; il controllo del percorso ignora i segmenti vuoti. **Rottura:** con `RequireAuthentication` e credenziali vuote l’applicazione non si avvia; `TinyAppEngine.OpenApi` passa a 3.0.
+**Dove:** `src/AppEngine.OpenApi`.
+**Verifica:** test nuovi, visti fallire prima della correzione; build Release senza avvisi e tutti i test.
+
+### Durata dei token obbligatoria
+**Perché:** senza `ExpirationTime` i token emessi scadevano nel 9999.
+**Cosa:** **Rottura:** `ExpirationTime` è obbligatorio e positivo; `TinyAppEngine.Auth` passa a 3.0.
+**Dove:** `src/AppEngine.Auth`, `docs/migrazione-v2.md`.
+**Verifica:** test nuovi, visti fallire prima della correzione; build Release senza avvisi e tutti i test.
+**Note:** i token già emessi restano validi finché non cambia la chiave di firma.
+
+### Sorgente unica per i pacchetti
+**Perché:** senza mapping un pacchetto omonimo poteva arrivare da un altro feed configurato sul PC.
+**Cosa:** `NuGet.config` con la sola sorgente `nuget.org` e `packageSourceMapping`; la pubblicazione sul feed non cambia.
+**Dove:** `NuGet.config`, `AppEngine.slnx`.
+**Verifica:** restore in modalità bloccata in una cartella pacchetti vuota.
+
+### Action fissate al commit
+**Perché:** tre action usavano un tag, che può essere spostato su codice diverso.
+**Cosa:** fissate al commit SHA, con la versione in commento; Dependabot continua ad aggiornarle.
+**Dove:** `.github/workflows/linter.yml`, `.github/workflows/clean_workflow_run.yml`.
+**Verifica:** SHA letti dai repository originali; i workflow non sono ancora stati eseguiti.
+
+### A capo nel nome utente dei log
+**Perché:** `UserName` arriva dai claim della richiesta e, se conteneva un a capo, poteva aggiungere righe ai log testuali.
+**Cosa:** CR e LF sostituiti con `\r` e `\n`, come già per lo `User-Agent`.
+**Dove:** `src/AppEngine.Logging.Serilog`.
+**Verifica:** test nuovo, visto fallire prima della correzione; build Release senza avvisi e tutti i test.
 
 ### Rilascio 4.0.0
 **Aggiunto:** pacchetti opzionali `TinyAppEngine.Caching` (FusionCache in memoria, cache con nome, chiavi per tenant e utente, attivazione di `HybridCache`) e `TinyAppEngine.Caching.Redis` (livello distribuito e backplane), con i rispettivi workflow di pubblicazione; `AddClientTimeZone()` in `Localization`.

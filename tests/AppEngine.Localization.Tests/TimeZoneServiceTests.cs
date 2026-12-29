@@ -103,4 +103,10 @@ public class TimeZoneServiceTests
     {
         public override DateTimeOffset GetUtcNow() => now;
     }
+
+    [Theory]
+    [InlineData("W. Europe Standard Time")]
+    [InlineData("Eastern Standard Time")]
+    public void GetTimeZone_WindowsId_ReturnsNull(string value) =>
+        Assert.Null(Create(value).GetTimeZone());
 }

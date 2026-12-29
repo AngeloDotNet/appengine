@@ -23,6 +23,8 @@ public static class GenericCrudEndpoints
     /// <param name="toEntityFromCreate">A function that converts a create DTO into a new entity instance.</param>
     /// <param name="applyUpdate">A function that applies an update DTO to an existing entity instance.</param>
     /// <returns>The created <see cref="RouteGroupBuilder"/> containing the mapped CRUD endpoints.</returns>
+    /// <exception cref="InvalidOperationException"><typeparamref name="TDbContext"/> is not registered, or <typeparamref name="TEntity"/> does not have
+    /// a single primary key of type <typeparamref name="TKey"/> in its model.</exception>
     /// <remarks>
     /// The generated endpoints include:
     /// <list type="bullet">
@@ -34,13 +36,22 @@ public static class GenericCrudEndpoints
     /// </list>
     /// Entities that implement <see cref="ISoftDelete"/> and are logically deleted are never returned, updated or deleted.
     /// The create and update DTOs are validated as <c>WithValidation</c> of <c>AppEngine.Validations</c> does.
-    /// No authorization and no tenant or ownership filter is applied.
+    /// No authorization and no ownership filter is applied. Tenant isolation applies only when the context uses <c>ApplyTenantQueryFilter</c>
+    /// and <see cref="TenantSaveChangesInterceptor{TTenantId}"/>; a write without a tenant or for another tenant is answered with <c>403</c>.
+    /// When the model declares a concurrency token, <c>GET /{id}</c>, <c>POST /</c> and <c>PUT /{id}</c> return a strong <c>ETag</c>.
+    /// <c>PUT</c> and <c>DELETE</c> answer <c>412</c> when <c>If-Match</c> does not match it, and <c>409</c> when the entity changes while it is being saved.
+    /// Without <c>If-Match</c> the version read by the client is not checked.
+    /// Only the tokens declared on the entity itself count: those of owned or complex types produce no <c>ETag</c>.
+    /// The entity must have a single primary key of type <typeparamref name="TKey"/>. To check this, <typeparamref name="TDbContext"/> is resolved
+    /// from a new scope while the routes are mapped.
     /// </remarks>
     public static RouteGroupBuilder MapCrudEndpoints<TEntity, TKey, TReadDto, TCreateDto, TUpdateDto, TDbContext>(this IEndpointRouteBuilder app, string routePrefix,
         string tags, string validationGroupName, Func<TEntity, TKey> idSelector, Func<TEntity, TReadDto> toReadDto, Func<TCreateDto, TEntity> toEntityFromCreate,
         Action<TEntity, TUpdateDto> applyUpdate) where TEntity : class where TKey : notnull where TCreateDto : class where TUpdateDto : class
         where TDbContext : DbContext
     {
+        EnsureSingleKey<TEntity, TKey, TDbContext>(app.ServiceProvider);
+
         var entityName = typeof(TEntity).Name;
         var group = app.MapGroup(routePrefix).WithTags(tags);
 
@@ -73,6 +84,7 @@ public static class GenericCrudEndpoints
             // PaginatedList conta le pagine da zero
             return Results.Ok(new PaginatedList<TReadDto>([.. items.Select(toReadDto)], totalCount, page - 1, size));
         })
+        .Produces<PaginatedList<TReadDto>>()
         .ProducesProblem(StatusCodes.Status400BadRequest)
         .WithName($"{validationGroupName}_GetAll")
         .WithDescription($"Gets a page of {entityName} entities.")
@@ -80,33 +92,56 @@ public static class GenericCrudEndpoints
 
         // Get by id
         // I gestori con parametri di tipo generico passano come variabili Delegate: scritti direttamente in Map* mandano in errore l'analizzatore ASP.NET (AD0001)
-        Delegate handler1 = async (TKey id, TDbContext db, CancellationToken ct) =>
+        Delegate handler1 = async (TKey id, TDbContext db, HttpContext http, CancellationToken ct) =>
         {
             var item = await FindActiveAsync<TEntity, TKey>(db, id, ct);
-            return item is null ? Results.NotFound() : Results.Ok(toReadDto(item));
+
+            if (item is null)
+            {
+                return Results.NotFound();
+            }
+
+            SetETag(http.Response, GetETag(db, item));
+
+            return Results.Ok(toReadDto(item));
         };
         group.MapGet("/{id}", handler1)
+        .Produces<TReadDto>()
+        .Produces(StatusCodes.Status404NotFound)
         .WithName($"{validationGroupName}_GetById")
         .WithDescription($"Gets a {entityName} entity by its ID.")
         .WithSummary($"Gets a {entityName} entity by its ID.");
 
         // Create
-        Delegate handler2 = async ([FromBody] TCreateDto dto, TDbContext db, CancellationToken ct) =>
+        Delegate handler2 = async ([FromBody] TCreateDto dto, TDbContext db, HttpContext http, CancellationToken ct) =>
         {
             var entity = toEntityFromCreate(dto);
             db.Set<TEntity>().Add(entity);
-            await db.SaveChangesAsync(ct);
+            if (await SaveAsync(db, ct) is { } failure)
+            {
+                return failure;
+            }
 
-            return Results.Created($"{routePrefix}/{idSelector(entity)}", toReadDto(entity));
+            // Il percorso della richiesta comprende PathBase e gli eventuali gruppi che contengono il CRUD
+            var collectionPath = http.Request.PathBase.Add(http.Request.Path).ToUriComponent().TrimEnd('/');
+
+            // La chiave va codificata: spazi, '#', '?' o caratteri non ASCII renderebbero errato l'header
+            var id = Uri.EscapeDataString(Convert.ToString(idSelector(entity), CultureInfo.InvariantCulture)!);
+
+            SetETag(http.Response, await GetStoredETagAsync(db, entity, ct));
+
+            return Results.Created($"{collectionPath}/{id}", toReadDto(entity));
         };
         group.MapPost("/", handler2)
         .WithValidation<TCreateDto>()
+        .Produces<TReadDto>(StatusCodes.Status201Created)
+        .ProducesProblem(StatusCodes.Status403Forbidden)
         .WithName($"{validationGroupName}_Create")
         .WithDescription($"Creates a new {entityName} entity.")
         .WithSummary($"Creates a new {entityName} entity.");
 
         // Update
-        Delegate handler3 = async (TKey id, [FromBody] TUpdateDto dto, TDbContext db, CancellationToken ct) =>
+        Delegate handler3 = async (TKey id, [FromBody] TUpdateDto dto, TDbContext db, HttpContext http, CancellationToken ct) =>
         {
             var entity = await FindActiveAsync<TEntity, TKey>(db, id, ct);
 
@@ -115,20 +150,36 @@ public static class GenericCrudEndpoints
                 return Results.NotFound();
             }
 
+            if (!SatisfiesIfMatch(http.Request, GetETag(db, entity)))
+            {
+                return PreconditionFailed();
+            }
+
             applyUpdate(entity, dto);
             db.Set<TEntity>().Update(entity);
-            await db.SaveChangesAsync(ct);
+
+            if (await SaveAsync(db, ct) is { } failure)
+            {
+                return failure;
+            }
+
+            SetETag(http.Response, await GetStoredETagAsync(db, entity, ct));
 
             return Results.NoContent();
         };
         group.MapPut("/{id}", handler3)
         .WithValidation<TUpdateDto>()
+        .Produces(StatusCodes.Status204NoContent)
+        .Produces(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status403Forbidden)
+        .ProducesProblem(StatusCodes.Status409Conflict)
+        .ProducesProblem(StatusCodes.Status412PreconditionFailed)
         .WithName($"{validationGroupName}_Update")
         .WithDescription($"Updates an existing {entityName} entity.")
         .WithSummary($"Updates an existing {entityName} entity.");
 
         // Delete
-        Delegate handler4 = async (TKey id, TDbContext db, CancellationToken ct) =>
+        Delegate handler4 = async (TKey id, TDbContext db, HttpContext http, CancellationToken ct) =>
         {
             var entity = await FindActiveAsync<TEntity, TKey>(db, id, ct);
 
@@ -137,17 +188,148 @@ public static class GenericCrudEndpoints
                 return Results.NotFound();
             }
 
-            db.Set<TEntity>().Remove(entity);
-            await db.SaveChangesAsync(ct);
+            if (!SatisfiesIfMatch(http.Request, GetETag(db, entity)))
+            {
+                return PreconditionFailed();
+            }
 
-            return Results.NoContent();
+            db.Set<TEntity>().Remove(entity);
+
+            return await SaveAsync(db, ct) ?? Results.NoContent();
         };
         group.MapDelete("/{id}", handler4)
+        .Produces(StatusCodes.Status204NoContent)
+        .Produces(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status403Forbidden)
+        .ProducesProblem(StatusCodes.Status409Conflict)
+        .ProducesProblem(StatusCodes.Status412PreconditionFailed)
         .WithName($"{validationGroupName}_Delete")
         .WithDescription($"Deletes an existing {entityName} entity.")
         .WithSummary($"Deletes an existing {entityName} entity.");
 
         return group;
+    }
+
+    // L'ETag è l'impronta dei token di concorrenza del modello; senza token non c'è
+    private static string? GetETag(DbContext db, object entity)
+    {
+        var entry = db.Entry(entity);
+
+        return ComputeETag(entry.Metadata, property => entry.Property(property.Name).CurrentValue);
+    }
+
+    // Dopo un salvataggio i token si rileggono: il database può restituirli diversi da come sono in memoria (Kind, precisione, scala)
+    private static async Task<string?> GetStoredETagAsync(DbContext db, object entity, CancellationToken cancellationToken)
+    {
+        var entry = db.Entry(entity);
+
+        if (!entry.Metadata.GetProperties().Any(IsVersion))
+        {
+            return null;
+        }
+
+        var stored = await entry.GetDatabaseValuesAsync(cancellationToken);
+
+        return stored is null ? null : ComputeETag(entry.Metadata, property => stored[property]);
+    }
+
+    private static string? ComputeETag(IEntityType entityType, Func<IProperty, object?> valueOf)
+    {
+        // Si usa il valore scritto nel database: un tipo con value converter può non avere nulla da serializzare
+        var versions = entityType.GetProperties()
+            .Where(IsVersion)
+            .Select(property =>
+            {
+                var value = valueOf(property);
+                var converter = property.GetTypeMapping().Converter;
+
+                return converter is null ? value : converter.ConvertToProvider(value);
+            })
+            .ToArray();
+
+        return versions.Length == 0 ? null : $"\"{Convert.ToBase64String(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(versions)))}\"";
+    }
+
+    // TenantId è un token di concorrenza solo per proteggere le scritture: non cambia mai e non dice la versione
+    private static bool IsVersion(IProperty property) => property.IsConcurrencyToken && property.FindAnnotation(TenantAnnotation.Name) is null;
+
+    private static void SetETag(HttpResponse response, string? eTag)
+    {
+        if (eTag is not null)
+        {
+            response.Headers.ETag = eTag;
+        }
+    }
+
+    // If-Match usa il confronto forte; "*" vale per qualunque versione. Un header presente ma illeggibile non è soddisfatto
+    private static bool SatisfiesIfMatch(HttpRequest request, string? eTag)
+    {
+        if (!request.Headers.ContainsKey(HeaderNames.IfMatch))
+        {
+            return true;
+        }
+
+        var current = eTag is null ? null : new EntityTagHeaderValue(eTag);
+
+        return request.GetTypedHeaders().IfMatch.Any(tag => tag.Equals(EntityTagHeaderValue.Any)
+            || (current is not null && tag.Compare(current, useStrongComparison: true)));
+    }
+
+    // null se il salvataggio riesce, altrimenti la risposta da restituire
+    private static async Task<IResult?> SaveAsync(DbContext db, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+
+            return null;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return ConcurrencyConflict();
+        }
+        catch (TenantViolationException)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "ERROR_TENANT_FORBIDDEN");
+        }
+    }
+
+    private static IResult PreconditionFailed() =>
+        Results.Problem(statusCode: StatusCodes.Status412PreconditionFailed, title: "ERROR_PRECONDITION_FAILED");
+
+    private static IResult ConcurrencyConflict() =>
+        Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "ERROR_CONCURRENCY_CONFLICT");
+
+    // Le rotte /{id} e il parametro TKey richiedono una chiave semplice di tipo TKey: meglio fermare l'avvio che rispondere 500
+    private static void EnsureSingleKey<TEntity, TKey, TDbContext>(IServiceProvider services) where TDbContext : DbContext
+    {
+        var scope = services.CreateAsyncScope();
+
+        try
+        {
+            var model = scope.ServiceProvider.GetRequiredService<TDbContext>().Model;
+            var key = model.FindEntityType(typeof(TEntity))?.FindPrimaryKey()
+                ?? throw new InvalidOperationException($"MapCrudEndpoints needs an entity with a primary key: {typeof(TEntity).Name} " +
+                    $"has none in the model of {typeof(TDbContext).Name}.");
+
+            if (key.Properties.Count > 1)
+            {
+                throw new InvalidOperationException($"MapCrudEndpoints does not support composite keys: {typeof(TEntity).Name} has the key " +
+                    $"({string.Join(", ", key.Properties.Select(property => property.Name))}). Map its endpoints by hand.");
+            }
+
+            if (key.Properties[0].ClrType != typeof(TKey))
+            {
+                throw new InvalidOperationException($"MapCrudEndpoints was given the key type {typeof(TKey).Name}, but the key of " +
+                    $"{typeof(TEntity).Name} is {key.Properties[0].ClrType.Name}.");
+            }
+        }
+        finally
+        {
+            // Attesa bloccante voluta, una sola volta all'avvio: il metodo è sincrono e la chiusura sincrona dello scope
+            // fallisce se contiene un servizio che implementa solo IAsyncDisposable
+            scope.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        }
     }
 
     // Query di sola lettura che esclude i record cancellati logicamente, anche senza query filter nel DbContext.

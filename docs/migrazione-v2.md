@@ -1,13 +1,13 @@
 # Migrazione da AppEngine v1 a v2
 
-La v2 divide le librerie in pacchetti più piccoli e introduce rotture volute. I pacchetti 1.x già pubblicati restano disponibili sul feed. Questa guida elenca i cambi di pacchetto, di namespace e di comportamento; il dettaglio di ogni modifica è nel [CHANGELOG](../CHANGELOG.md). Namespace e versioni sono quelli attuali (`TinyAppEngine` 3.0).
+La v2 divide le librerie in pacchetti più piccoli e introduce rotture volute. I pacchetti 1.x già pubblicati restano disponibili sul feed. Questa guida elenca i cambi di pacchetto, di namespace e di comportamento; il dettaglio di ogni modifica è nel [CHANGELOG](../CHANGELOG.md). Namespace e versioni sono quelli attuali (`TinyAppEngine` 4.0).
 
 ## Pacchetti
 
 | v1 | v2 |
 |---|---|
-| `TinyAppEngine` | `TinyAppEngine` 3.0, ora metapacchetto: porta `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Serialization`, `Tools` e `Validations` |
-| `TinyAppEngine.EFCore` | `TinyAppEngine.EFCore` 3.0; repository e unit of work in `TinyAppEngine.EFCore.Repositories` e `TinyAppEngine.EFCore.UnitOfWork` (opzionali) |
+| `TinyAppEngine` | `TinyAppEngine` 4.0, ora metapacchetto: porta `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Serialization`, `Tools` e `Validations` |
+| `TinyAppEngine.EFCore` | `TinyAppEngine.EFCore` 4.0; repository e unit of work in `TinyAppEngine.EFCore.Repositories` e `TinyAppEngine.EFCore.UnitOfWork` (opzionali) |
 | `TinyAppEngine.Tools` | `TinyAppEngine.Tools` 4.0 (solo schemi di sicurezza OpenAPI), più `Auth`, `OpenApi`, `Results`, `Errors`, `Serialization` e `Localization` |
 | `TinyAppEngine.Validations` | `TinyAppEngine.Validations` |
 | (nel core) `HttpContextEnricher` | `TinyAppEngine.Logging.Serilog` (opzionale) |
@@ -68,10 +68,22 @@ Questi non sempre producono un errore di compilazione: vanno controllati.
 | Validazione | La validazione fallita risponde `422` con il titolo `ERROR_VALIDATION`; negli endpoint CRUD `errors` è un oggetto per campo (`ErrorResponseFormat.List` per la lista). |
 | Eccezioni | Tipo e messaggio escono solo in Development; le richieste annullate rispondono `499`; un JSON non valido nei convertitori produce `JsonException`. |
 | Cancellazione logica | Vale anche per `SaveChanges`; i record cancellati rispondono `404` negli endpoint CRUD; i dati collegati al record sono conservati. |
+| CRUD | `MapCrudEndpoints` genera un errore all’avvio se l’entità non ha una chiave singola del tipo `TKey` (per esempio una chiave composta); il `DbContext` deve potersi creare fuori da una richiesta HTTP (`EFCore` 4.0). |
+| Utente corrente | `AddInterceptors` non sostituisce più un `ICurrentUserService` già registrato: i campi di audit usano quello dell’applicazione (`EFCore` 4.0). |
+| Unit of work | `IUnitOfWork` ha il nuovo membro `ExecuteInTransactionAsync`: chi implementa l’interfaccia a mano deve aggiungerlo (`EFCore.UnitOfWork` 4.0). |
+| Concorrenza | Con un token di concorrenza nel modello il CRUD onora `If-Match` (`412`) e un salvataggio sovrapposto risponde `409` anziché `500`; senza token un `If-Match` diverso da `*` riceve `412` (`EFCore` 4.0). |
+| Multi-tenancy | Solo se la si attiva: `TenantId` diventa un token di concorrenza. Lo schema non cambia, ma lo snapshot delle migrazioni sì (`EFCore` 4.0). |
 | Date | `ShortDateConverter` e `UtcDateTimeConverter` usano la cultura invariante; `ToTimeOnly(zone)` restituisce l'ora nel fuso indicato. |
 | Stringhe ed enum | `FirstCharToUpper` usa la cultura invariante; `ReplaceIgnoreCase` tratta il testo sostitutivo come letterale; `GetDescriptions` accetta enum non `int`. |
 | Collezioni | Gli argomenti `null` producono `ArgumentNullException`; `Remove` su `List<T>` rimuove gli elementi che soddisfano il predicato. |
 | Metapacchetto | In un namespace `AppEngine.*`, `Results` indica `AppEngine.Results`: per quello di ASP.NET Core serve il nome completo. |
+
+## Fuso orario, orologio e validazione all'avvio
+
+- `x-time-zone` accetta solo identificativi IANA: un identificativo di Windows come `W. Europe Standard Time` non è più riconosciuto e il fuso resta UTC. Il client deve inviare, per esempio, `Europe/Rome`.
+- I valori di `ApiDocs` non leggibili e gli errori dei validatori sulle opzioni di `ConfigureAndGet` ora impediscono l'avvio.
+
+Versione interessata: `Localization` 3.0.
 
 ## Da TinyAppEngine 2.x a 3.0
 
@@ -95,3 +107,17 @@ La versione 3.0 riordina anche cartelle e namespace. Chi usa una versione 2.x ag
 Inoltre le classi pubbliche non pensate per essere estese sono `sealed`: chi ne eredita deve usare la composizione. Sono interceptor, servizi dell'utente corrente e del fuso orario, `ClientTimeProvider`, `UnitOfWork`, transformer OpenAPI, middleware di Swagger, convertitori JSON, classi di impostazioni e opzioni, `JwtBearerValidationResult` ed enricher Serilog. Restano estensibili `Repository` e `JwtBearerService`.
 
 Versioni dei pacchetti interessati: `Auth` 2.0, `EFCore` 3.0, `EFCore.UnitOfWork` 3.0, `Localization` 2.0, `Logging.Serilog` 2.0, `OpenApi` 2.0, `Serialization` 2.0, `Tools` 4.0 e `Validations` 2.0.
+
+## Da TinyAppEngine.Auth 2.x a 3.0
+
+`JwtBearerSettings.ExpirationTime` è obbligatorio e maggiore di zero: senza, `AddSimpleAuthentication` lancia `OptionsValidationException` e l'applicazione non si avvia. Prima venivano emessi token con scadenza nell'anno 9999. Aggiungere la durata alla configurazione, per esempio `"ExpirationTime": "00:15:00"`. Chi costruisce `JwtBearerService` a mano senza durata riceve `InvalidOperationException` da `CreateTokenAsync`, salvo che passi la scadenza.
+
+I token già emessi senza scadenza restano validi: per invalidarli va sostituita la chiave di firma.
+
+## Da TinyAppEngine.OpenApi 2.x a 3.0
+
+Con `SwaggerSettings.RequireAuthentication` attivo, `UserName` e `Password` sono obbligatori: se mancano, `MapDocumentationTool` e `SwaggerBasicAuthenticationMiddleware` lanciano `InvalidOperationException` e l’applicazione non si avvia. Prima Swagger UI restava accessibile a tutti. Aggiungere le credenziali (la password in `SwaggerSettings__Password`) o disattivare `RequireAuthentication`.
+
+## Da TinyAppEngine.Tools 4.x a 5.0 e da TinyAppEngine 3.x a 4.0
+
+I due pacchetti dipendono da `Auth` 3.0 e `OpenApi` 3.0 e ne ereditano le rotture descritte sopra: `ExpirationTime` obbligatorio e, con `RequireAuthentication`, credenziali di Swagger UI obbligatorie. `MapDocumentationTool` usa le credenziali ricevute come argomento, se complete, anche quando quelle registrate con `Configure<SwaggerSettings>` o `PostConfigure` sono diverse; solo se mancano usa quelle registrate.

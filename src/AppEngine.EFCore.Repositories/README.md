@@ -40,6 +40,18 @@ app.MapPost("/products", async (CreateProductDto dto, IRepository<Product, Guid>
 var page = await repository.GetPagedAsync(pageNumber: 1, pageSize: 20, sortBy: "name", descending: false, ct);
 ```
 
+## Metodi
+
+| Metodo di `IRepository<TEntity, TKey>` | Effetto |
+|---|---|
+| `GetByIdAsync`, `ExistsAsync` | Legge o verifica per chiave |
+| `GetAllAsync`, `CountAsync` | Tutte le entità, o il loro numero |
+| `GetPagedAsync(pageNumber, pageSize, sortBy, descending)` | Una pagina ordinata (`PaginatedList<TEntity>`) |
+| `Add`, `AddRange`, `Update`, `UpdateRange`, `Delete`, `DeleteRange` | Registrano la modifica nel `DbContext`, senza salvare |
+| `RemoveByIdAsync` | Cerca per chiave e segna per la cancellazione; `false` se non esiste |
+
+Per aggiungere query proprie si deriva da `Repository<TEntity, TKey, TDbContext>`, che resta aperta all'estensione.
+
 ## Da sapere
 
 - **Ordinamento:** le pagine sono sempre ordinate. `sortBy` accetta solo i nomi registrati (senza distinzione tra maiuscole e minuscole); la chiave chiude l'ordinamento. Senza nomi registrati si ordina per chiave.
@@ -50,6 +62,12 @@ var page = await repository.GetPagedAsync(pageNumber: 1, pageSize: 20, sortBy: "
 ## Sicurezza
 
 Il repository non applica autorizzazione, filtri per tenant o controlli di proprietà: vanno aggiunti dall'applicazione (rischio IDOR).
+
+## Compatibilità
+
+- **Framework:** .NET 10 (`net10.0`).
+- **Dipendenze:** `Microsoft.EntityFrameworkCore` e `OperationResultTools`, con le versioni fissate in `Directory.Packages.props`.
+- **Pacchetti AppEngine:** `TinyAppEngine.EFCore`.
 
 ## Licenza
 
