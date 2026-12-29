@@ -96,6 +96,7 @@ public class RepositoryTests : IDisposable
     [Theory]
     [InlineData(1, 10, 10, true)]
     [InlineData(3, 10, 5, false)]
+    [InlineData(5, 5, 5, false)]
     [InlineData(10, 10, 0, false)]
     public async Task GetPagedAsync_ReturnsThePageAndItsMetadata(int pageNumber, int pageSize, int items, bool hasNext)
     {

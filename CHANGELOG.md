@@ -2,6 +2,15 @@
 
 Registro degli interventi sul progetto, uno per intervento, con i giorni più recenti in alto.
 
+## 2026-12-29
+
+### Test sull'ultima pagina piena del repository
+
+**Perché:** il caso di un'ultima pagina piena, senza pagina successiva, non era più coperto dopo il passaggio al pacchetto `Repositories`.
+**Cosa:** un caso in più in `GetPagedAsync_ReturnsThePageAndItsMetadata`.
+**Dove:** `tests/AppEngine.EFCore.Repositories.Tests/RepositoryTests.cs`.
+**Verifica:** test del progetto `AppEngine.EFCore.Repositories.Tests` in configurazione Release.
+
 ## 2026-12-28
 
 ### Permissions: correzioni dalla revisione del codice
