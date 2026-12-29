@@ -37,6 +37,31 @@ public class CollectionExtensionsTests
         Assert.Same(source, returned);
     }
 
+    private sealed class Box
+    {
+        public int Value { get; set; }
+    }
+
+    [Fact]
+    public void ForEach_DeferredSequence_KeepsTheChanges()
+    {
+        var boxes = new[] { 1 }.Select(_ => new Box()).ForEach(b => b.Value = 1).ToList();
+
+        Assert.Equal(1, Assert.Single(boxes).Value);
+    }
+
+    [Fact]
+    public async Task ForEachAsync_DeferredSequence_KeepsTheChanges()
+    {
+        var result = await Enumerable.Range(0, 2).Select(_ => new Box()).ForEachAsync(b =>
+        {
+            b.Value = 1;
+            return Task.CompletedTask;
+        });
+
+        Assert.Equal([1, 1], result.Select(b => b.Value));
+    }
+
     [Fact]
     public async Task ForEachAsync_RunsSequentially()
     {

@@ -11,18 +11,21 @@ public static class CollectionExtensions
         /// Executes an action for every element of the sequence.
         /// </summary>
         /// <param name="action">The action to execute for each element.</param>
-        /// <returns>The original sequence, to allow chaining.</returns>
+        /// <returns>The elements the action ran on, to allow chaining: the original collection, or a list when the sequence is deferred.</returns>
         public IEnumerable<TSource> ForEach(Action<TSource> action)
         {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(action);
 
-            foreach (var item in source)
+            // Una sequenza differita si rieseguirebbe alla lettura successiva, perdendo le modifiche
+            var items = source as ICollection<TSource> ?? source.ToList();
+
+            foreach (var item in items)
             {
                 action(item);
             }
 
-            return source;
+            return items;
         }
 
         /// <summary>
@@ -30,19 +33,21 @@ public static class CollectionExtensions
         /// </summary>
         /// <param name="action">The asynchronous action to execute for each element.</param>
         /// <param name="cancellationToken">Token used to cancel the iteration.</param>
-        /// <returns>The original sequence, to allow chaining.</returns>
+        /// <returns>The elements the action ran on, to allow chaining: the original collection, or a list when the sequence is deferred.</returns>
         public async Task<IEnumerable<TSource>> ForEachAsync(Func<TSource, Task> action, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(action);
 
-            foreach (var item in source)
+            var items = source as ICollection<TSource> ?? source.ToList();
+
+            foreach (var item in items)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 await action.Invoke(item);
             }
 
-            return source;
+            return items;
         }
 
         /// <summary>
