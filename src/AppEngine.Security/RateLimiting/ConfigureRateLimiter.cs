@@ -7,9 +7,9 @@ internal sealed class ConfigureRateLimiter(IOptions<RateLimitingOptions> options
         var limits = options.Value;
 
         limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-        limiter.OnRejected = WriteRejectionAsync;
+        limiter.OnRejected ??= WriteRejectionAsync;
 
-        limiter.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        var global = PartitionedRateLimiter.Create<HttpContext, string>(context =>
         {
             var user = RateLimitPartitionKeys.ForUser(context);
 
@@ -17,6 +17,11 @@ internal sealed class ConfigureRateLimiter(IOptions<RateLimitingOptions> options
                 ? FixedWindow(RateLimitPartitionKeys.ForAddress(context), limits.AnonymousPermitLimit, limits.Window)
                 : FixedWindow(user, limits.AuthenticatedPermitLimit, limits.Window);
         });
+
+        // Un limite globale già impostato dall'applicazione resta valido insieme a questo
+        limiter.GlobalLimiter = limiter.GlobalLimiter is null
+            ? global
+            : PartitionedRateLimiter.CreateChained(limiter.GlobalLimiter, global);
 
         limiter.AddPolicy(RateLimitPolicyNames.Strict, context =>
             FixedWindow(RateLimitPartitionKeys.ForAddress(context), limits.StrictPermitLimit, limits.StrictWindow));

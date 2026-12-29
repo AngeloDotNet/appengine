@@ -11,6 +11,8 @@ public sealed class DependencyTests
     {
         ["AppEngine"] = ["Auth", "EFCore", "Errors", "Localization", "OpenApi", "Results", "Security", "Serialization", "Tools", "Validations"],
         ["AppEngine.Auth"] = [],
+        ["AppEngine.Auth.Identity"] = ["Auth"],
+        ["AppEngine.Auth.Keycloak"] = [],
         ["AppEngine.Caching"] = [],
         ["AppEngine.Caching.Redis"] = ["Caching"],
         ["AppEngine.EFCore"] = ["Validations"],
@@ -30,7 +32,8 @@ public sealed class DependencyTests
     // Pacchetti facoltativi: chi installa il metapacchetto non li deve ricevere
     private static readonly string[] Optional =
     [
-        "AppEngine.Caching", "AppEngine.Caching.Redis", "AppEngine.EFCore.Repositories", "AppEngine.EFCore.UnitOfWork",
+        "AppEngine.Auth.Identity", "AppEngine.Auth.Keycloak", "AppEngine.Caching", "AppEngine.Caching.Redis", "AppEngine.EFCore.Repositories",
+        "AppEngine.EFCore.UnitOfWork",
         "AppEngine.Logging.Serilog"
     ];
 

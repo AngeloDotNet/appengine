@@ -69,6 +69,28 @@ Lo schema si attiva da `OpenApiOptionSettings`:
 
 `KeyCloakSettings.AddOpenApiKeyCloakSettings` legge la sezione `Keycloak`: per una chiave mancante resta il valore predefinito (`Name` = `OAuth2`, indirizzo e realm vuoti, nessuno scope).
 
+```json
+{
+  "Keycloak": {
+    "Name": "OAuth2",
+    "BaseUrl": "https://sso.example.com",
+    "Realm": "orders",
+    "Scopes": { "openid": "Identità" }
+  }
+}
+```
+
+```csharp
+var keycloak = KeyCloakSettings.AddOpenApiKeyCloakSettings(builder.Configuration);
+var openApi = new OpenApiOptionSettings { AddKeyCloakAuthentication = true };
+
+builder.Services.AddVersioningApi(["v1"], builder.Configuration, openApi, [], keycloak);
+```
+
+Con Keycloak attivo `BaseUrl` e `Realm` sono necessari. La stessa sezione può contenere anche le chiavi di [TinyAppEngine.Auth.Keycloak](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth.Keycloak/README.md), il pacchetto che valida i token.
+
+Il pacchetto espone anche `ConfigureAndGet<T>(configuration, sectionName)`, che associa una sezione alle opzioni e restituisce subito i valori.
+
 Lo schema descrive il documento: non valida i token. La validazione è in [TinyAppEngine.Auth](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth/README.md).
 
 > [!IMPORTANT]

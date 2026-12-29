@@ -1,6 +1,7 @@
 global using System.Net;
 global using System.Security.Claims;
 global using System.Text.Json;
+global using System.Threading.RateLimiting;
 global using AppEngine.Security;
 global using AppEngine.Security.Options;
 global using AppEngine.Security.RateLimiting;

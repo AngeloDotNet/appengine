@@ -25,6 +25,8 @@
     <Project Path="tests/AppEngine.Tests/AppEngine.Tests.csproj" />
     <Project Path="tests/AppEngine.OpenApi.Tests/AppEngine.OpenApi.Tests.csproj" />
     <Project Path="tests/AppEngine.Auth.Tests/AppEngine.Auth.Tests.csproj" />
+    <Project Path="tests/AppEngine.Auth.Identity.Tests/AppEngine.Auth.Identity.Tests.csproj" />
+    <Project Path="tests/AppEngine.Auth.Keycloak.Tests/AppEngine.Auth.Keycloak.Tests.csproj" />
     <Project Path="tests/AppEngine.Logging.Serilog.Tests/AppEngine.Logging.Serilog.Tests.csproj" />
     <Project Path="tests/AppEngine.Tools.Tests/AppEngine.Tools.Tests.csproj" />
     <Project Path="tests/AppEngine.Validations.Tests/AppEngine.Validations.Tests.csproj" />
@@ -33,6 +35,8 @@
   <Project Path="src/AppEngine.EFCore.Repositories/AppEngine.EFCore.Repositories.csproj" />
   <Project Path="src/AppEngine.EFCore.UnitOfWork/AppEngine.EFCore.UnitOfWork.csproj" />
   <Project Path="src/AppEngine.Auth/AppEngine.Auth.csproj" />
+  <Project Path="src/AppEngine.Auth.Identity/AppEngine.Auth.Identity.csproj" />
+  <Project Path="src/AppEngine.Auth.Keycloak/AppEngine.Auth.Keycloak.csproj" />
   <Project Path="src/AppEngine.Tools/AppEngine.Tools.csproj" Id="4ac3f771-7d07-48a8-a214-ba39131b6145" />
   <Project Path="src/AppEngine.Validations/AppEngine.Validations.csproj" Id="438ae241-2c89-4560-977d-e412ffe03d68" />
   <Project Path="src/AppEngine/AppEngine.csproj" Id="e88d11a8-0450-4042-ac47-55588ec249ab" />

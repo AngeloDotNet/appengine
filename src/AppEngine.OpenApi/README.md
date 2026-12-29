@@ -90,7 +90,68 @@ Il titolo e le informazioni del documento si leggono dalla sezione `ApiDocs`, as
 }
 ```
 
-Le personalizzazioni si attivano con `OpenApiOptionSettings`, per esempio `AddAcceptLanguageHeader` o `AddTimeExamples`.
+| Chiave di `ApiDocs` | Predefinito |
+|---|---|
+| `TitleInfoApiVersion` | `API` |
+| `TextInfoApiVersion` | vuoto |
+| `TextApiDeprecated` | ` This API version has been deprecated.` |
+| `EnabledExternalDocs`, `ExternalDocsText`, `ExternalDocsUri` | `true`, vuoto, nessuno |
+| `EnabledLicense`, `LicenseText`, `LicenseUri` | `true`, vuoto, nessuno |
+
+### Personalizzazioni del documento
+
+Si attivano con `OpenApiOptionSettings`, il terzo parametro di `AddVersioningApi`:
+
+| Proprietà | Predefinito | Effetto |
+|---|---|---|
+| `RemoveServerList` | `true` | Toglie l'elenco dei server |
+| `AddDefaultProblemDetailsResponse` | `true` | Aggiunge la risposta di errore predefinita |
+| `AddAcceptLanguageHeader` | `false` | Intestazione `Accept-Language` su ogni operazione |
+| `AddOperationParameters` | `false` | Aggiunge i parametri comuni registrati con `AddOpenApiOperationParameters` |
+| `WriteNumberAsString` | `false` | Descrive i numeri secondo `JsonNumberHandling` |
+| `DescribeAllParametersInCamelCase` | `false` | Parametri di query in camel case |
+| `AddTimeExamples` | `false` | Esempi per `TimeSpan` e `TimeOnly` |
+
+`AddSimpleAuthentication`, `AddKeyCloakAuthentication` e `SimpleAuthenticationSectionName` hanno effetto solo con il pacchetto [Tools](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Tools/README.md).
+
+```csharp
+using AppEngine.OpenApi.Extensions;
+using Microsoft.OpenApi;
+
+builder.Services.AddOpenApiOperationParameters(options =>
+    options.Parameters.Add(new OpenApiParameter { Name = "X-Correlation-Id", In = ParameterLocation.Header }));
+```
+
+### Versioni deprecate e sunset
+
+Il quarto parametro di `AddVersioningApi` è l'elenco delle politiche di sunset (`[]` se non servono):
+
+```csharp
+List<ApiPoliciesSettings> policies =
+[
+    new()
+    {
+        MajorVersion = 1,
+        EffectiveDate = new DateTimeOffset(2027, 6, 30, 0, 0, 0, TimeSpan.Zero),
+        Link = "https://docs.example.test/api/v1",
+        Title = "Ritiro della versione 1"
+    }
+];
+
+builder.Services.AddVersioningApi(["v1", "v2"], builder.Configuration, new OpenApiOptionSettings(), policies);
+```
+
+La versione si legge dal segmento del percorso (`/api/v1/...`).
+
+### Scalar e Swagger UI
+
+`ScalarSettings` imposta `Title`, `Theme`, `DarkMode`, `ShowSidebar`, `ShowDeveloperToolsVisibility`, `Target` e `Client`.
+
+| Chiave di `SwaggerSettings` | Significato |
+|---|---|
+| `RequireAuthentication` | Chiede le credenziali base |
+| `UserName`, `Password` | Credenziali richieste |
+| `UseKeyCloakAuth`, `KeyCloakClientId` | Login con Keycloak (PKCE) da Swagger UI |
 
 ### Esposizione del documento
 

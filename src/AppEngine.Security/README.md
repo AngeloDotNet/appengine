@@ -1,3 +1,5 @@
+![AppEngine.Security](https://raw.githubusercontent.com/AngeloDotNet/appengine/main/docs/images/banner-security.png)
+
 # TinyAppEngine.Security
 
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
@@ -82,6 +84,8 @@ builder.Services.Configure<RateLimitingOptions>(builder.Configuration.GetSection
 
 ## Da sapere
 
+- **Limiti dell'applicazione:** un `GlobalLimiter` o un `OnRejected` impostati **prima** di `AddDefaultRateLimiting()` restano validi (i due limiti si sommano); impostati **dopo**, sostituiscono quelli del pacchetto.
+- **Valori degli header:** sono ammessi solo caratteri ASCII stampabili, altrimenti l'applicazione non parte.
 - **Dietro un reverse proxy** serve `UseForwardedHeaders` come primo middleware, con i proxy fidati indicati in modo esplicito: senza, tutti i client risultano avere l'indirizzo del proxy e condividono lo stesso limite.
 - **Più repliche:** i contatori stanno in memoria, quindi ogni replica conta per conto suo.
 - **IPv6:** il conteggio è per rete `/64`, non per singolo indirizzo.

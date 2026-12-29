@@ -93,4 +93,11 @@ public sealed class SecurityHeadersTests
         await Assert.ThrowsAsync<OptionsValidationException>(
             () => StartAsync(options => options.ReferrerPolicy = "no-referrer\r\nSet-Cookie: a=b"));
     }
+
+    [Fact]
+    public async Task A_value_with_non_ascii_characters_stops_the_startup()
+    {
+        await Assert.ThrowsAsync<OptionsValidationException>(
+            () => StartAsync(options => options.PermissionsPolicy = "camera=\u2019"));
+    }
 }

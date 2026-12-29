@@ -42,6 +42,20 @@ app.Run();
 > [!IMPORTANT]
 > Registrare `ClientTimeProvider` con il proprio tipo, non come `TimeProvider`: riceve un `TimeProvider` nel costruttore.
 
+Per leggere il fuso orario direttamente si usa `ITimeZoneService`:
+
+```csharp
+using AppEngine.Localization.Interfaces;
+
+app.MapGet("/zone", (ITimeZoneService zones) => zones.GetTimeZone()?.Id ?? "UTC");
+```
+
+Per cambiare l'ordine o l'elenco dei provider della cultura (query, cookie, `Accept-Language`) si usa la seconda forma:
+
+```csharp
+builder.Services.AddRequestLocalization(["it", "en"], providers => providers.RemoveAt(1)); // toglie il cookie
+```
+
 ## Compatibilità
 
 - **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.

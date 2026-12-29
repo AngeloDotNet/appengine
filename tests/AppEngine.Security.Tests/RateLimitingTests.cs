@@ -116,6 +116,27 @@ public sealed class RateLimitingTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    [Fact]
+    public async Task A_global_limiter_of_the_application_is_kept()
+    {
+        await using var app = await TestApp.StartAsync(
+            services => services.AddRateLimiter(limiter => limiter.GlobalLimiter =
+                    PartitionedRateLimiter.Create<HttpContext, string>(_ => RateLimitPartition.GetFixedWindowLimiter("app",
+                        _ => new FixedWindowRateLimiterOptions { PermitLimit = 1, Window = TimeSpan.FromMinutes(1) })))
+                .AddDefaultRateLimiting(),
+            app =>
+            {
+                app.UseRateLimiter();
+                app.MapGet("/items", () => Results.Ok());
+            });
+        var client = app.GetTestClient();
+        await client.SendAsync("/items");
+
+        var response = await client.SendAsync("/items");
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+    }
+
     [Theory]
     [InlineData(0, 60)]
     [InlineData(1, 0)]

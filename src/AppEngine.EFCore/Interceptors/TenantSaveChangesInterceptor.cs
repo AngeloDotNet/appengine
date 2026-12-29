@@ -32,6 +32,8 @@ public sealed class TenantSaveChangesInterceptor<TTenantId> : SaveChangesInterce
             return;
         }
 
+        MarkOwnersOfChangedData(dbContext);
+
         var entries = dbContext.ChangeTracker.Entries<ITenantEntity<TTenantId>>()
             .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
             .ToList();
@@ -81,6 +83,37 @@ public sealed class TenantSaveChangesInterceptor<TTenantId> : SaveChangesInterce
             }
         }
     }
+
+    // Dati owned in una tabella separata si scrivono senza toccare il proprietario, quindi senza TenantId nel WHERE:
+    // segnare il TenantId come modificato riporta la riga del proprietario nel salvataggio, con il controllo
+    private static void MarkOwnersOfChangedData(DbContext dbContext)
+    {
+        var entries = dbContext.ChangeTracker.Entries().ToList();
+        var changed = entries.Where(e => e.Metadata.IsOwned()
+            && e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted);
+
+        foreach (var entry in changed)
+        {
+            var current = entry;
+
+            while (current.Metadata.FindOwnership() is { } ownership)
+            {
+                var dependent = current;
+                current = entries.Find(e => ownership.PrincipalEntityType.IsAssignableFrom(e.Metadata)
+                        && SameKey(ownership, dependent, e))
+                    ?? throw new TenantViolationException("The owner of the changed data is not tracked.");
+            }
+
+            if (current.State is EntityState.Unchanged && current.Entity is ITenantEntity<TTenantId>)
+            {
+                current.Property(nameof(ITenantEntity<>.TenantId)).IsModified = true;
+            }
+        }
+    }
+
+    private static bool SameKey(IForeignKey ownership, EntityEntry dependent, EntityEntry principal)
+        => ownership.Properties.Zip(ownership.PrincipalKey.Properties).All(pair =>
+            Equals(dependent.Property(pair.First.Name).CurrentValue, principal.Property(pair.Second.Name).CurrentValue));
 
     // Una stringa vuota è il valore iniziale tipico di una proprietà string non annullabile
     private static bool IsUnassigned(TTenantId? value)

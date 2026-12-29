@@ -15,7 +15,7 @@ public static class SecurityHeadersExtensions
         public IServiceCollection AddSecurityHeaders(Action<SecurityHeadersOptions>? configure = null)
         {
             var builder = services.AddOptions<SecurityHeadersOptions>()
-                .Validate(HasValidValues, "Security header values cannot contain control characters.")
+                .Validate(HasValidValues, "Security header values must contain only printable ASCII characters.")
                 .ValidateOnStart();
 
             if (configure is not null)
@@ -46,5 +46,5 @@ public static class SecurityHeadersExtensions
             options.PermissionsPolicy,
             options.ContentSecurityPolicy,
             options.HtmlContentSecurityPolicy
-        }.All(value => value?.Any(char.IsControl) != true);
+        }.All(value => value?.Any(c => c is < ' ' or > '~') != true);
 }

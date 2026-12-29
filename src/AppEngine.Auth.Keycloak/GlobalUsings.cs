@@ -1,0 +1,12 @@
+global using System.Security.Claims;
+global using System.Text.Json;
+global using AppEngine.Auth.Keycloak.Options;
+global using AppEngine.Auth.Keycloak.Validators;
+global using Microsoft.AspNetCore.Authentication;
+global using Microsoft.AspNetCore.Authentication.JwtBearer;
+global using Microsoft.Extensions.Configuration;
+global using Microsoft.Extensions.DependencyInjection;
+global using Microsoft.Extensions.DependencyInjection.Extensions;
+global using Microsoft.Extensions.Options;
+global using Microsoft.IdentityModel.JsonWebTokens;
+global using Microsoft.IdentityModel.Tokens;

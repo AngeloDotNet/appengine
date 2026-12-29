@@ -41,6 +41,15 @@ await unitOfWork.ExecuteInTransactionAsync(async token =>
 }, ct);                                       // commit se va a buon fine, rollback se fallisce
 ```
 
+## Metodi
+
+| Metodo di `IUnitOfWork` | Effetto |
+|---|---|
+| `SaveChangesAsync` | Salva le modifiche e restituisce il numero di righe scritte |
+| `ExecuteInTransactionAsync` | Esegue l'operazione in una transazione, compatibile con la riesecuzione |
+| `BeginTransactionAsync` | Apre una transazione esplicita |
+| `CommitTransactionAsync`, `RollbackTransactionAsync` | La confermano o la annullano |
+
 ## Da sapere
 
 - **Un solo contesto:** chiamare `AddUnitOfWork` per un secondo `DbContext` produce `InvalidOperationException`.
@@ -48,6 +57,12 @@ await unitOfWork.ExecuteInTransactionAsync(async token =>
 - **Riesecuzione:** `BeginTransactionAsync` non è compatibile con `EnableRetryOnFailure`: serve `ExecuteInTransactionAsync`. Il change tracker viene svuotato a ogni nuovo tentativo e dopo il fallimento definitivo, quindi tutto il lavoro va fatto dentro l’operazione. Un commit riuscito ma segnalato come fallito viene ripetuto: l’operazione deve poterlo sopportare, per esempio con un vincolo unique.
 - **Transazioni annidate:** `ExecuteInTransactionAsync` genera `InvalidOperationException` se una transazione è già aperta.
 - **Commit o rollback falliti:** la transazione viene rilasciata, ma il change tracker può considerare salvate entità annullate: usa un contesto nuovo o `ChangeTracker.Clear()`.
+
+## Compatibilità
+
+- **Framework:** .NET 10 (`net10.0`).
+- **Dipendenze:** `Microsoft.EntityFrameworkCore` e `Microsoft.EntityFrameworkCore.Relational`, con le versioni fissate in `Directory.Packages.props`. Il provider del database si aggiunge a parte.
+- **Pacchetti AppEngine:** nessuno.
 
 ## Licenza
 

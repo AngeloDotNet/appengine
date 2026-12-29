@@ -4,6 +4,32 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-28
 
+### README, banner e icone dei package
+
+**Perché:** tre package nuovi erano senza banner, alcune icone erano duplicate e diversi README non descrivevano tutto ciò che serve per usare il package.
+
+**Cosa:** banner e icona propri per `Security`, `Auth.Identity` e `Auth.Keycloak`; README integrati per `Auth` (creazione, validazione e rinnovo dei token, lettura dei claim), `OpenApi` (impostazioni, parametri comuni, sunset), `Tools` (configurazione Keycloak), `Serialization`, `Localization`, `EFCore`, `EFCore.Repositories`, `EFCore.UnitOfWork`, `Auth.Identity` e per la pagina principale.
+
+**Verifica:** le 18 icone sono tutte diverse; ogni README ha un banner esistente; i nuovi esempi compilano.
+
+### Correzioni dalle revisioni di multi-tenancy e nuovi pacchetti
+**Perché:** le revisioni hanno trovato casi non coperti nei pacchetti non ancora rilasciati.
+**Cosa:** il controllo del tenant vale anche per i dati owned in tabelle separate; i controlli di Keycloak non dipendono più dagli eventi JWT; il login di Identity calcola un solo hash per tentativo; il rate limiting mantiene il limite globale già impostato; gli header accettano solo ASCII stampabile.
+**Dove:** `src/AppEngine.EFCore`, `src/AppEngine.Auth.Keycloak`, `src/AppEngine.Auth.Identity`, `src/AppEngine.Security`.
+**Verifica:** un test per ogni caso, visto fallire prima della correzione.
+
+### Adattatore Identity
+**Perché:** il login con ASP.NET Core Identity e il rilascio del JWT andavano scritti in ogni applicazione.
+**Cosa:** nuovo pacchetto facoltativo `TinyAppEngine.Auth.Identity` con `AddTokenIdentity<TUser>()` e `IIdentityTokenService`; password di almeno 12 caratteri, blocco dopo 5 errori, 220.000 iterazioni.
+**Dove:** `src/AppEngine.Auth.Identity`, `publish_auth_identity.yml`.
+**Verifica:** test di login, blocco, secondo fattore e input anomali, con un archivio utenti in memoria; non provato con EF Core.
+
+### Adattatore Keycloak
+**Perché:** proteggere un’API con Keycloak richiedeva di configurare a mano la verifica dei token e la lettura dei ruoli.
+**Cosa:** nuovo pacchetto facoltativo `TinyAppEngine.Auth.Keycloak` con `AddKeycloakAuthentication()`; rifiuta ID token, refresh token e firme simmetriche.
+**Dove:** `src/AppEngine.Auth.Keycloak`, `publish_auth_keycloak.yml`.
+**Verifica:** test con un realm simulato (token falsi, scaduti, di altri client, claim malformati); non provato con un Keycloak vero.
+
 ### Integration test e test di architettura
 **Perché:** nessun test provava i pacchetti insieme, né impediva dipendenze non volute tra loro.
 **Cosa / Dove:** `tests/AppEngine.IntegrationTests` (applicazione composta con il solo metapacchetto: token, tenant, validazione, errori, header, limiti, OpenAPI) e `tests/AppEngine.ArchitectureTests` (riferimenti ammessi tra i progetti, senza librerie aggiuntive).

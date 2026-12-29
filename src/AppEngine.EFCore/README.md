@@ -128,11 +128,24 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
 - **Lettura:** le query vedono solo il tenant corrente (filtro con nome `Tenant`).
 - **Scrittura:** le entità nuove ricevono il tenant corrente. Scrivere senza tenant o per un altro tenant genera `TenantViolationException`; gli endpoint CRUD rispondono `403`.
 - **Senza tenant si nega:** fuori da una richiesta, per un utente anonimo o con il claim mancante, ripetuto o non valido non si legge e non si scrive nulla. Per job e seeding registra una tua `ICurrentTenant<TTenantId>`.
-- **Chiavi altrui:** `TenantId` è un token di concorrenza, quindi aggiornare o cancellare un'entità agganciata con la chiave di un altro tenant non tocca la riga e genera `DbUpdateConcurrencyException`. Non entra nell'`ETag`.
+- **Chiavi altrui:** `TenantId` è un token di concorrenza, quindi aggiornare o cancellare un'entità agganciata con la chiave di un altro tenant non tocca la riga e genera `DbUpdateConcurrencyException`. Non entra nell'`ETag`. Vale anche per i dati *owned*.
+- **Identificativi di tipo stringa:** il filtro confronta nel database, con la sua collation. Se ignora le maiuscole (predefinito su SQL Server), `acme` e `ACME` leggono le stesse righe: la colonna `TenantId` deve avere una collation binaria.
 - **Da controllare nell'applicazione:** `IgnoreQueryFilters` (anche per leggere solo i record cancellati, va indicato il nome del filtro), SQL scritto a mano e tabelle senza `ITenantEntity` non sono isolati; `ExecuteUpdate` ed `ExecuteDelete` rispettano il filtro ma non passano dall'interceptor; `Find` restituisce un'entità già caricata nel contesto senza rifare la query. Il claim deve venire da un token verificato dal server.
 - **Contesto:** il tenant arriva dal costruttore, quindi `AddDbContextPool` non è adatto.
 
+## Migrazioni e utente corrente
 
+```csharp
+using AppEngine.EFCore.DependencyInjection;
+
+app.ApplyMigrations<AppDbContext>(); // applica le migrazioni in sospeso all'avvio
+```
+
+Con più istanze conviene applicare le migrazioni in un passo del rilascio, non all'avvio di ciascuna.
+
+Per l'auditing l'utente viene letto dalla richiesta HTTP (`CurrentUserService`); per job e altri contesti si registra una propria `ICurrentUserService`.
+
+## Da sapere
 
 - **Autorizzazione:** gli endpoint CRUD non la impongono. Va aggiunta sul gruppo restituito (`RequireAuthorization()`), insieme ai controlli di proprietà sui dati.
 - **Cancellazione logica:** gli endpoint CRUD non restituiscono, modificano o cancellano mai un record già cancellato (`404`). Le altre query sono filtrate solo con `ApplySoftDeleteQueryFilter()` nel `DbContext` (filtro con nome `SoftDelete`, escludibile con `IgnoreQueryFilters`) o con `WhereActive()`. Un'entità con un filtro senza nome non può ricevere anche quello con nome: in quel caso si dichiarano entrambi con un nome.

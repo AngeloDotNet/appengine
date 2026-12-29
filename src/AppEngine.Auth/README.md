@@ -69,6 +69,45 @@ app.Run();
 
 Con questo esempio `/status` risponde `401` senza un token valido.
 
+### Creare, validare e rinnovare un token
+
+```csharp
+using System.Security.Claims;
+using AppEngine.Auth.Interfaces;
+
+app.MapPost("/token", async (IJwtBearerService jwt) =>
+{
+    List<Claim> claims = [new(ClaimTypes.Role, "admin")];
+
+    var token = await jwt.CreateTokenAsync("mario", claims);
+    var result = await jwt.TryValidateTokenAsync(token);       // IsValid, Principal, Exception
+    var refreshed = await jwt.RefreshTokenAsync(token);        // nuovo token dagli stessi claim
+
+    return TypedResults.Ok(new { token, refreshed, result.IsValid });
+});
+```
+
+L'endpoint dell'esempio non controlla chi chiama: in un'applicazione il token si rilascia solo dopo aver verificato le credenziali (per il login con utente e password c'è [TinyAppEngine.Auth.Identity](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth.Identity/README.md)).
+
+- `ExpirationTime` va sempre impostato: è la durata dei token creati. `absoluteExpiration` la sostituisce per il singolo token.
+- `ValidateTokenAsync` restituisce il `ClaimsPrincipal` oppure genera `SecurityTokenException`; `TryValidateTokenAsync` non genera eccezioni.
+- Il rinnovo non revoca il token precedente. Con `validateLifetime: false` si rinnova anche un token scaduto: va usato solo dopo un altro controllo sull'identità del chiamante.
+- `JwtBearerService` si può estendere: i suoi metodi sono `virtual`.
+
+### Leggere i claim
+
+```csharp
+using AppEngine.Auth.Abstractions;
+
+var tenantId = user.GetClaimValue<Guid>("tenant_id");
+var roles = user.GetClaimValues(ClaimTypes.Role);
+var hasEmail = user.HasClaim(ClaimTypes.Email);
+```
+
+I nomi dei claim di utente e ruolo si cambiano con `NameClaimType` e `RoleClaimType`; lo schema e l'algoritmo con `SchemeName` (default `Bearer`) e `Algorithm` (default `HS256`).
+
+Per gli access token di un realm Keycloak si usa invece [TinyAppEngine.Auth.Keycloak](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Auth.Keycloak/README.md).
+
 ## Struttura
 
 | Cartella | Contenuto |
