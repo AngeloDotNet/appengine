@@ -66,8 +66,24 @@ internal sealed class LicensingSession<TDbContext>(TDbContext context, IDisposab
 
         var parts = new DbConnectionStringBuilder { ConnectionString = connection.ConnectionString };
 
+        // Un database in memoria privato è diverso per ogni connessione: vale ciò che riporta la connessione
+        if (IsPrivateMemory(parts))
+        {
+            return connection.DataSource;
+        }
+
         // Con più sinonimi SQLite usa l'ultimo: si confrontano tutti
         return string.Join('\n', SqliteFileKeywords.Select(keyword => parts.TryGetValue(keyword, out var value) ? value : null));
+    }
+
+    private static bool IsPrivateMemory(DbConnectionStringBuilder parts)
+    {
+        var inMemory = Has("Mode", "Memory") || SqliteFileKeywords.Any(keyword => Has(keyword, ":memory:"));
+
+        return inMemory && !Has("Cache", "Shared");
+
+        bool Has(string keyword, string expected)
+            => parts.TryGetValue(keyword, out var value) && string.Equals(value as string, expected, StringComparison.OrdinalIgnoreCase);
     }
 
     // Con SQL Server il nome va nella stringa di connessione: senza, a connessione chiusa risulta vuoto e da aperta no
