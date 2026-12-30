@@ -198,17 +198,36 @@ public sealed class PermissionPerTenantDatabaseTests : IAsyncLifetime
         Assert.False(await scope.ServiceProvider.GetRequiredService<TenantContext>().Set<UserAssignment>().AnyAsync());
     }
 
-    // La connessione aperta riporta il percorso completo: la chiave non deve cambiare, o la revoca non svuota la cache
+    // La connessione aperta riporta il percorso completo: la chiave non deve cambiare, o l'amministrazione si ferma
     [Fact]
     public async Task An_open_connection_has_the_same_key_as_a_closed_one()
     {
-        var relative = Path.GetRelativePath(Environment.CurrentDirectory, PathOf("a"));
-        await using var custom = Build(services => services.AddDbContext<TenantContext>(options
-            => options.UseSqlite($"DataSource={relative};Pooling=False")), addContext: false);
-        await using var scope = custom.CreateAsyncScope();
+        await using var relative = await RelativeDatabaseAsync();
+        await using var scope = relative.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<TenantContext>().Database.OpenConnectionAsync();
 
         Assert.True((await Admin(scope).GrantToUserAsync("anna", Read)).Success);
+    }
+
+    // Letti a connessione aperta e revocati a connessione chiusa: la revoca deve svuotare la stessa voce di cache
+    [Fact]
+    public async Task A_revoke_clears_what_was_cached_with_an_open_connection()
+    {
+        await using var relative = await RelativeDatabaseAsync();
+
+        await using (var scope = relative.Services.CreateAsyncScope())
+        {
+            Assert.True((await Admin(scope).GrantToUserAsync("anna", Read)).Success);
+        }
+
+        Assert.Equal([Read], await PermissionsOfAnnaAsync("a", relative.Services, open: true));
+
+        await using (var scope = relative.Services.CreateAsyncScope())
+        {
+            Assert.True((await Admin(scope).RemoveFromUserAsync("anna", Read)).Success);
+        }
+
+        Assert.Empty(await PermissionsOfAnnaAsync("a", relative.Services, open: true));
     }
 
     // La factory dell'applicazione sceglie il database: un contesto creato senza di lei userebbe quello sbagliato
@@ -273,6 +292,29 @@ public sealed class PermissionPerTenantDatabaseTests : IAsyncLifetime
         return services.BuildServiceProvider(validateScopes: true);
     }
 
+    // Un nome di file senza cartella: SQLite lo risolve in quella dell'eseguibile, su ogni sistema
+    private async Task<RelativeDatabase> RelativeDatabaseAsync()
+    {
+        var name = $"relative-{Guid.NewGuid():N}.db";
+        var services = Build(services => services.AddDbContext<TenantContext>(options
+            => options.UseSqlite($"DataSource={name};Pooling=False")), addContext: false);
+
+        await using var scope = services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<TenantContext>().Database.EnsureCreatedAsync();
+        Assert.True((await Admin(scope).CreatePermissionAsync(Read)).Success);
+
+        return new RelativeDatabase(services, Path.Combine(AppContext.BaseDirectory, name));
+    }
+
+    private sealed record RelativeDatabase(ServiceProvider Services, string File) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
+        {
+            await Services.DisposeAsync();
+            System.IO.File.Delete(File);
+        }
+    }
+
     private string PathOf(string name) => Path.Combine(folder, $"{name}.db");
 
     private AsyncServiceScope Request(string database)
@@ -285,10 +327,16 @@ public sealed class PermissionPerTenantDatabaseTests : IAsyncLifetime
 
     private static IPermissionAdminService Admin(AsyncServiceScope scope) => scope.ServiceProvider.GetRequiredService<IPermissionAdminService>();
 
-    private async Task<string[]> PermissionsOfAnnaAsync(string database, ServiceProvider? from = null)
+    private async Task<string[]> PermissionsOfAnnaAsync(string database, ServiceProvider? from = null, bool open = false)
     {
         await using var scope = (from ?? provider).CreateAsyncScope();
         scope.ServiceProvider.GetRequiredService<SelectedDatabase>().Name = database;
+
+        if (open)
+        {
+            await scope.ServiceProvider.GetRequiredService<TenantContext>().Database.OpenConnectionAsync();
+        }
+
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "anna"), new Claim(ClaimTypes.Role, "sales")], "test"));
 
         return [.. await scope.ServiceProvider.GetRequiredService<IPermissionService>().GetPermissionsAsync(user)];
