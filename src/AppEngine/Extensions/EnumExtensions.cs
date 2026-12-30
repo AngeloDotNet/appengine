@@ -52,15 +52,15 @@ public static class EnumExtensions
             ArgumentNullException.ThrowIfNull(@enum);
 
             var values = Enum.GetValues(@enum.GetType()).Cast<T>().ToArray();
-            var value = Convert.ToInt64(@enum, CultureInfo.InvariantCulture);
+            var value = ToBits(@enum);
             var bits = value;
             var results = new List<T>();
 
             for (var i = values.Length - 1; i >= 0; i--)
             {
-                var mask = Convert.ToInt64(values[i], CultureInfo.InvariantCulture);
+                var mask = ToBits(values[i]);
 
-                if (i == 0 && mask == 0L)
+                if (i == 0 && mask == 0UL)
                 {
                     break;
                 }
@@ -68,22 +68,22 @@ public static class EnumExtensions
                 if ((bits & mask) == mask)
                 {
                     results.Add(values[i]);
-                    bits -= mask;
+                    bits &= ~mask;
                 }
             }
 
-            if (bits != 0L)
+            if (bits != 0UL)
             {
                 return [];
             }
 
-            if (value != 0L)
+            if (value != 0UL)
             {
                 results.Reverse();
                 return results;
             }
 
-            return values.Length > 0 && Convert.ToInt64(values[0], CultureInfo.InvariantCulture) == 0L ? [values[0]] : [];
+            return values.Length > 0 && ToBits(values[0]) == 0UL ? [values[0]] : [];
         }
     }
 
@@ -120,6 +120,11 @@ public static class EnumExtensions
             return descriptions;
         }
     }
+
+    // I bit del valore: un ulong con il bit alto non sta in un long, un valore con segno negativo non si converte in ulong
+    private static ulong ToBits(Enum value) => value.GetTypeCode() is TypeCode.UInt64
+        ? Convert.ToUInt64(value, CultureInfo.InvariantCulture)
+        : unchecked((ulong)Convert.ToInt64(value, CultureInfo.InvariantCulture));
 
     private static string? GetFieldInfoDescription(FieldInfo fieldInfo, string? defaultValue)
     {

@@ -76,6 +76,32 @@ public class EnumExtensionsTests
     public void GetFlags_UndefinedBits_ReturnsEmpty() =>
         Assert.Empty((Permission)8 is var value ? value.GetFlags() : []);
 
+    [Flags]
+    public enum Unsigned : ulong
+    {
+        Low = 1,
+        High = 1UL << 63
+    }
+
+    [Flags]
+    public enum Signed
+    {
+        Low = 1,
+        Sign = int.MinValue
+    }
+
+    [Fact]
+    public void GetFlags_UnsignedHighBit_ReturnsTheFlags()
+    {
+        Assert.Equal([Unsigned.High], Unsigned.High.GetFlags());
+        Assert.Equal([Unsigned.Low, Unsigned.High], (Unsigned.Low | Unsigned.High).GetFlags());
+        Assert.Equal("High", Unsigned.High.GetDescription());
+    }
+
+    [Fact]
+    public void GetFlags_NegativeMember_ReturnsTheFlags() =>
+        Assert.Equal([Signed.Low, Signed.Sign], (Signed.Low | Signed.Sign).GetFlags());
+
     [Fact]
     public void GetDescriptions_Generic_ReturnsAllMembers()
     {

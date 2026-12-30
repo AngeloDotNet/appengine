@@ -141,6 +141,8 @@ List<ApiPoliciesSettings> policies =
 builder.Services.AddVersioningApi(["v1", "v2"], builder.Configuration, new OpenApiOptionSettings(), policies);
 ```
 
+`EffectiveDate` e `Link` sono facoltativi: se non sono impostati, il documento non riporta data né collegamento.
+
 La versione si legge dal segmento del percorso (`/api/v1/...`).
 
 ### Scalar e Swagger UI

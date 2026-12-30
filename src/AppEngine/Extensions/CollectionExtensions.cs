@@ -11,18 +11,34 @@ public static class CollectionExtensions
         /// Executes an action for every element of the sequence.
         /// </summary>
         /// <param name="action">The action to execute for each element.</param>
-        /// <returns>The original sequence, to allow chaining.</returns>
+        /// <returns>The elements the action ran on, to allow chaining: the original collection, or a list when the sequence is deferred.</returns>
+        /// <remarks>A deferred sequence is kept in memory entirely: use a plain <c>foreach</c> for very long or endless sequences.</remarks>
         public IEnumerable<TSource> ForEach(Action<TSource> action)
         {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(action);
 
+            if (IsMaterialized(source))
+            {
+                foreach (var item in source)
+                {
+                    action(item);
+                }
+
+                return source;
+            }
+
+            // Una sequenza differita si rieseguirebbe alla lettura successiva, perdendo le modifiche:
+            // si restituiscono gli elementi già visti, raccolti uno alla volta
+            var items = new List<TSource>();
+
             foreach (var item in source)
             {
                 action(item);
+                items.Add(item);
             }
 
-            return source;
+            return items;
         }
 
         /// <summary>
@@ -30,19 +46,23 @@ public static class CollectionExtensions
         /// </summary>
         /// <param name="action">The asynchronous action to execute for each element.</param>
         /// <param name="cancellationToken">Token used to cancel the iteration.</param>
-        /// <returns>The original sequence, to allow chaining.</returns>
+        /// <returns>The elements the action ran on, to allow chaining: the original collection, or a list when the sequence is deferred.</returns>
+        /// <remarks>A deferred sequence is kept in memory entirely: use a plain <c>foreach</c> for very long or endless sequences.</remarks>
         public async Task<IEnumerable<TSource>> ForEachAsync(Func<TSource, Task> action, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(action);
 
+            var items = IsMaterialized(source) ? null : new List<TSource>();
+
             foreach (var item in source)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 await action.Invoke(item);
+                items?.Add(item);
             }
 
-            return source;
+            return items ?? source;
         }
 
         /// <summary>
@@ -199,4 +219,6 @@ public static class CollectionExtensions
     /// <returns>The filtered query when <paramref name="condition"/> is <see langword="true"/>; otherwise the original query.</returns>
     public static IQueryable<TSource> WhereIf<TSource>(this IQueryable<TSource> source, bool condition, Expression<Func<TSource, bool>> predicate)
         => condition ? source.Where(predicate) : source;
+
+    private static bool IsMaterialized<TSource>(IEnumerable<TSource> source) => source is ICollection<TSource> or IReadOnlyCollection<TSource>;
 }

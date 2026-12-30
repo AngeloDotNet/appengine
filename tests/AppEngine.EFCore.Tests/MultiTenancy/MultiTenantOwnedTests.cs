@@ -72,6 +72,49 @@ public sealed class MultiTenantOwnedTests : IDisposable
         Assert.Equal(2, saved.Lines.Count);
     }
 
+    [Fact]
+    public async Task ManyOwners_EveryOwnedChangeIsSaved()
+    {
+        using (var db = CreateContext(tenantA))
+        {
+            db.AddRange(Enumerable.Range(0, 3).Select(i => new Order { Address = new Address { City = $"city-{i}", Geo = new Geo { Zone = "old" } } }));
+            await db.SaveChangesAsync();
+        }
+
+        using (var db = CreateContext(tenantA))
+        {
+            foreach (var order in await db.Orders.ToListAsync())
+            {
+                // Il dato annidato risale due livelli prima di arrivare al proprietario
+                order.Address!.Geo ??= new Geo();
+                order.Address.Geo.Zone = $"zone-of-{order.Id}";
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        using var check = CreateContext(tenantA);
+        Assert.All(await check.Orders.ToListAsync(), order => Assert.Equal($"zone-of-{order.Id}", order.Address!.Geo!.Zone));
+    }
+
+    // Un ordine lecito nello stesso salvataggio non copre quello con la chiave di un altro tenant
+    [Fact]
+    public async Task OwnedData_OfAnotherTenantAmongOwnOrders_RejectsTheWholeSave()
+    {
+        using (var db = CreateContext(tenantB))
+        {
+            db.Add(new Order { Address = new Address { City = "of-b" } });
+            var forged = new Order { Id = id, TenantId = tenantB, Address = new Address { City = "of-a" } };
+            db.Attach(forged);
+            forged.Address.City = "changed";
+
+            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => db.SaveChangesAsync());
+        }
+
+        using var check = CreateContext(tenantA);
+        Assert.Equal("of-a", (await check.Orders.SingleAsync()).Address!.City);
+    }
+
     private OrderContext CreateContext(Guid tenant)
     {
         var options = new DbContextOptionsBuilder<OrderContext>().UseSqlite(connection)
@@ -101,6 +144,13 @@ public sealed class MultiTenantOwnedTests : IDisposable
     private sealed class Address
     {
         public string City { get; set; } = "";
+
+        public Geo? Geo { get; set; }
+    }
+
+    private sealed class Geo
+    {
+        public string Zone { get; set; } = "";
     }
 
     private sealed class Line
@@ -121,7 +171,7 @@ public sealed class MultiTenantOwnedTests : IDisposable
         {
             modelBuilder.Entity<Order>(order =>
             {
-                order.OwnsOne(o => o.Address);
+                order.OwnsOne(o => o.Address, address => address.OwnsOne(a => a.Geo));
                 order.OwnsMany(o => o.Lines, lines => lines.HasKey(line => line.Id));
             });
             modelBuilder.ApplyTenantQueryFilter<Guid>(this);
