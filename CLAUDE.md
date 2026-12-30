@@ -5,7 +5,7 @@ I moduli sono in `.claude/rules/` e Claude Code li carica da solo. Sempre carica
 
 Con la sincronizzazione attiva per il progetto (`"sincronizzazione": true` nella sua voce di `~/.claude/kit-progetti.json`, spenta per default) le regole si allineano da sole all'avvio della sessione; le domande in sospeso si risolvono una alla volta con `/kit:regole` (caso C).
 
-- **Versione delle regole copiate:** `core.md` v4.11 del 2026-12-29
+- **Versione delle regole copiate:** `core.md` v4.11 del 2026-12-30
 - **Moduli rimossi o non attivati (fuori ambito):** frontend, frontend-angular, frontend-sicurezza-test, blazor, mobile (libreria .NET senza frontend né client mobile); docker, backend-email, feature-workflow (in `.claude/rules-optional/`)
 - **Moduli opzionali attivati:** `backend-infra.md` (2026-12-27), per la cache del pacchetto `TinyAppEngine.Caching`; le parti su RabbitMQ, outbox ed eventi non sono in uso.
 
