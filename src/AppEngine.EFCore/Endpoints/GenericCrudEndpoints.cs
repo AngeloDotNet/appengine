@@ -42,7 +42,7 @@ public static class GenericCrudEndpoints
     /// <c>PUT</c> and <c>DELETE</c> answer <c>412</c> when <c>If-Match</c> does not match it, and <c>409</c> when the entity changes while it is being saved.
     /// Without <c>If-Match</c> the version read by the client is not checked.
     /// A duplicate key or unique index value is answered with <c>409</c> and the key <c>ERROR_{ENTITY}_ALREADY_EXISTS</c>;
-    /// it is recognized on PostgreSQL, SQL Server and SQLite. Other database errors are not handled.
+    /// it is recognized on PostgreSQL, SQL Server and SQLite. Other database errors are not handled. When the provider batches commands, a duplicate of another entity saved together gets the same answer.
     /// A string key that is empty, <c>.</c>, <c>..</c> or contains <c>/</c> is rejected by <c>POST /</c> with <c>422</c>, because <c>/{id}</c> could not address it.
     /// Only the tokens declared on the entity itself count: those of owned or complex types produce no <c>ETag</c>.
     /// The entity must have a single primary key of type <typeparamref name="TKey"/>. To check this, <typeparamref name="TDbContext"/> is resolved
@@ -303,7 +303,8 @@ public static class GenericCrudEndpoints
         {
             return ConcurrencyConflict();
         }
-        // Il duplicato di un'altra entità (audit, outbox) resta un errore; senza voci indicate dal provider vale il 409
+        // Entries dice quali entità erano nel comando fallito, o in tutto il batch (PostgreSQL, SQL Server): il duplicato di un'altra
+        // entità resta un errore solo se salvata a parte. Senza voci indicate dal provider vale il 409
         catch (DbUpdateException exception) when (alreadyExistsKey is not null && exception.IsUniqueViolation()
             && (exception.Entries.Count == 0 || exception.Entries.Any(entry => entry.Entity is TEntity)))
         {

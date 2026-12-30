@@ -22,9 +22,10 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 ### Duplicati del CRUD generico
 
 **Perché:** una chiave o un valore unico già presente faceva rispondere 500.
-**Cosa:** `POST` e `PUT` rispondono `409` con `ERROR_<ENTITÀ>_ALREADY_EXISTS`, senza dettagli del database; i duplicati di altre entità e quelli in `DELETE` restano errori; il duplicato si riconosce su PostgreSQL, SQL Server e SQLite, senza pacchetti nuovi.
+**Cosa:** `POST` e `PUT` rispondono `409` con `ERROR_<ENTITÀ>_ALREADY_EXISTS`, senza dettagli del database; i duplicati in `DELETE` restano errori, come quelli di altre entità salvate con un comando separato; il duplicato si riconosce su PostgreSQL, SQL Server e SQLite, senza pacchetti nuovi.
 **Dove:** `src/AppEngine.EFCore`.
 **Verifica:** test di integrazione su SQLite e con gli errori di PostgreSQL e SQL Server simulati, visti fallire prima della correzione; nessuna prova su un server PostgreSQL o SQL Server vero.
+**Note:** quando EF raggruppa i comandi in un batch (PostgreSQL, SQL Server), il duplicato di un’altra entità salvata insieme, per esempio una riga di audit, riceve comunque il `409` dell’entità.
 
 ### Sei difetti corretti senza rotture
 
