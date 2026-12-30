@@ -4,6 +4,14 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-30
 
+### Deroga sul 422 non più necessaria
+
+**Perché:** le regole aggiornate prevedono già il `422` per la validazione con i tipi di AppEngine o con `TinyAppEngine.Validations`.
+
+**Cosa:** tolta da `CLAUDE.md` la voce «Errori di validazione con stato 422»; il comportamento non cambia.
+
+---
+
 ### Regole del progetto allineate al template
 
 **Perché:** il template del kit ha regole più recenti sulla libreria di gestione degli errori.
