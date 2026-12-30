@@ -37,6 +37,63 @@ public class CollectionExtensionsTests
         Assert.Same(source, returned);
     }
 
+    private sealed class Box
+    {
+        public int Value { get; set; }
+    }
+
+    [Fact]
+    public void ForEach_DeferredSequence_KeepsTheChanges()
+    {
+        var boxes = new[] { 1 }.Select(_ => new Box()).ForEach(b => b.Value = 1).ToList();
+
+        Assert.Equal(1, Assert.Single(boxes).Value);
+    }
+
+    [Fact]
+    public async Task ForEachAsync_DeferredSequence_KeepsTheChanges()
+    {
+        var result = await Enumerable.Range(0, 2).Select(_ => new Box()).ForEachAsync(b =>
+        {
+            b.Value = 1;
+            return Task.CompletedTask;
+        });
+
+        Assert.Equal([1, 1], result.Select(b => b.Value));
+    }
+
+    [Fact]
+    public async Task ForEachAsync_EndlessSequence_StopsOnCancellation()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var read = 0;
+
+        // Il limite evita che il test resti appeso se la sequenza venisse letta tutta in anticipo
+        IEnumerable<int> Poll()
+        {
+            while (read < 1000)
+            {
+                yield return ++read;
+            }
+        }
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => Poll().ForEachAsync(_ =>
+        {
+            cancellation.Cancel();
+            return Task.CompletedTask;
+        }, cancellation.Token));
+
+        Assert.Equal(2, read);
+    }
+
+    [Fact]
+    public void ForEach_QueueIsReturnedAsIs()
+    {
+        var source = new Queue<int>([1, 2]);
+
+        Assert.Same(source, source.ForEach(_ => { }));
+    }
+
     [Fact]
     public async Task ForEachAsync_RunsSequentially()
     {
@@ -131,21 +188,12 @@ public class CollectionExtensionsTests
     }
 
     [Fact]
-    public async Task ToListAsync_MaterializesAsyncSequence()
+    public async Task ToListAsync_IsNotAmbiguous_WithEngineNamespaceImported()
     {
-        var result = await AppCollection.ToListAsync(AsyncRange(3));
+        // Con un doppione nell'engine la chiamata non compila (CS0121)
+        var result = await AsyncRange(3).ToListAsync();
 
         Assert.Equal([0, 1, 2], result);
-    }
-
-    [Fact]
-    public async Task ToListAsync_CancelledToken_Throws()
-    {
-        using var cts = new CancellationTokenSource();
-        await cts.CancelAsync();
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
-            await AppCollection.ToListAsync(AsyncRange(3), cts.Token));
     }
 
     [Fact]

@@ -48,6 +48,15 @@ public class DateExtensionsTests
     }
 
     [Fact]
+    public void DateTimeOffset_NoZone_DateAndTimeUseTheSameClock()
+    {
+        var value = new DateTimeOffset(2026, 1, 1, 0, 30, 0, TimeSpan.FromHours(1));
+
+        Assert.Equal(new DateOnly(2026, 1, 1), value.ToDateOnly());
+        Assert.Equal(new TimeOnly(0, 30), value.ToTimeOnly());
+    }
+
+    [Fact]
     public void DateTimeOffset_ToTimeOnly_NoZone_UsesLocalClockOfTheOffsetValue()
     {
         var value = new DateTimeOffset(2025, 3, 4, 10, 15, 0, TimeSpan.FromHours(2));

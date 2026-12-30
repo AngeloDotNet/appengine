@@ -41,6 +41,9 @@ public static class GenericCrudEndpoints
     /// When the model declares a concurrency token, <c>GET /{id}</c>, <c>POST /</c> and <c>PUT /{id}</c> return a strong <c>ETag</c>.
     /// <c>PUT</c> and <c>DELETE</c> answer <c>412</c> when <c>If-Match</c> does not match it, and <c>409</c> when the entity changes while it is being saved.
     /// Without <c>If-Match</c> the version read by the client is not checked.
+    /// A duplicate key or unique index value is answered with <c>409</c> and the key <c>ERROR_{ENTITY}_ALREADY_EXISTS</c>;
+    /// it is recognized on PostgreSQL, SQL Server and SQLite. Other database errors are not handled. When the provider batches commands, a duplicate of another entity saved together gets the same answer.
+    /// A key whose text is empty, <c>.</c>, <c>..</c> or contains <c>/</c> is rejected by <c>POST /</c> with <c>422</c>, because <c>/{id}</c> could not address it.
     /// Only the tokens declared on the entity itself count: those of owned or complex types produce no <c>ETag</c>.
     /// The entity must have a single primary key of type <typeparamref name="TKey"/>. To check this, <typeparamref name="TDbContext"/> is resolved
     /// from a new scope while the routes are mapped.
@@ -53,6 +56,7 @@ public static class GenericCrudEndpoints
         EnsureSingleKey<TEntity, TKey, TDbContext>(app.ServiceProvider);
 
         var entityName = typeof(TEntity).Name;
+        var alreadyExistsKey = $"ERROR_{JsonNamingPolicy.SnakeCaseUpper.ConvertName(entityName)}_ALREADY_EXISTS";
         var group = app.MapGroup(routePrefix).WithTags(tags);
 
         // Get page
@@ -117,7 +121,20 @@ public static class GenericCrudEndpoints
         {
             var entity = toEntityFromCreate(dto);
             db.Set<TEntity>().Add(entity);
-            if (await SaveAsync(db, ct) is { } failure)
+
+            // Dopo Add la chiave comprende quella di un value generator; il valore predefinito la lascia generare al database.
+            // Una chiave così non si potrebbe più leggere, modificare né cancellare: la rotta /{id} non decodifica %2F,
+            // una chiave vuota coincide con la raccolta e "." e ".." vengono risolti come segmenti del percorso
+            var key = idSelector(entity);
+
+            if (!EqualityComparer<TKey>.Default.Equals(key, default) && FormatKey(key) is var text
+                && (text is "" or "." or ".." || text.Contains('/')))
+            {
+                return Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: "ERROR_KEY_NOT_ALLOWED",
+                    detail: "The key must not be empty, '.' or '..' and must not contain '/'.");
+            }
+
+            if (await SaveAsync<TEntity>(db, alreadyExistsKey, ct) is { } failure)
             {
                 return failure;
             }
@@ -126,7 +143,7 @@ public static class GenericCrudEndpoints
             var collectionPath = http.Request.PathBase.Add(http.Request.Path).ToUriComponent().TrimEnd('/');
 
             // La chiave va codificata: spazi, '#', '?' o caratteri non ASCII renderebbero errato l'header
-            var id = Uri.EscapeDataString(Convert.ToString(idSelector(entity), CultureInfo.InvariantCulture)!);
+            var id = Uri.EscapeDataString(FormatKey(idSelector(entity)));
 
             SetETag(http.Response, await GetStoredETagAsync(db, entity, ct));
 
@@ -136,6 +153,7 @@ public static class GenericCrudEndpoints
         .WithValidation<TCreateDto>()
         .Produces<TReadDto>(StatusCodes.Status201Created)
         .ProducesProblem(StatusCodes.Status403Forbidden)
+        .ProducesProblem(StatusCodes.Status409Conflict)
         .WithName($"{validationGroupName}_Create")
         .WithDescription($"Creates a new {entityName} entity.")
         .WithSummary($"Creates a new {entityName} entity.");
@@ -158,7 +176,7 @@ public static class GenericCrudEndpoints
             applyUpdate(entity, dto);
             db.Set<TEntity>().Update(entity);
 
-            if (await SaveAsync(db, ct) is { } failure)
+            if (await SaveAsync<TEntity>(db, alreadyExistsKey, ct) is { } failure)
             {
                 return failure;
             }
@@ -195,7 +213,7 @@ public static class GenericCrudEndpoints
 
             db.Set<TEntity>().Remove(entity);
 
-            return await SaveAsync(db, ct) ?? Results.NoContent();
+            return await SaveAsync<TEntity>(db, alreadyExistsKey: null, ct) ?? Results.NoContent();
         };
         group.MapDelete("/{id}", handler4)
         .Produces(StatusCodes.Status204NoContent)
@@ -209,6 +227,13 @@ public static class GenericCrudEndpoints
 
         return group;
     }
+
+    // Il testo della chiave nel percorso. Per date e orari il formato invariante contiene "/" o perde secondi e frazioni
+    private static string FormatKey<TKey>(TKey key) => key switch
+    {
+        DateTime or DateTimeOffset or DateOnly or TimeOnly => ((IFormattable)key).ToString("O", CultureInfo.InvariantCulture),
+        _ => Convert.ToString(key, CultureInfo.InvariantCulture) ?? string.Empty
+    };
 
     // L'ETag è l'impronta dei token di concorrenza del modello; senza token non c'è
     private static string? GetETag(DbContext db, object entity)
@@ -275,8 +300,8 @@ public static class GenericCrudEndpoints
             || (current is not null && tag.Compare(current, useStrongComparison: true)));
     }
 
-    // null se il salvataggio riesce, altrimenti la risposta da restituire
-    private static async Task<IResult?> SaveAsync(DbContext db, CancellationToken cancellationToken)
+    // null se il salvataggio riesce, altrimenti la risposta da restituire. Senza alreadyExistsKey i duplicati non si traducono
+    private static async Task<IResult?> SaveAsync<TEntity>(DbContext db, string? alreadyExistsKey, CancellationToken cancellationToken)
     {
         try
         {
@@ -287,6 +312,13 @@ public static class GenericCrudEndpoints
         catch (DbUpdateConcurrencyException)
         {
             return ConcurrencyConflict();
+        }
+        // Entries dice quali entità erano nel comando fallito, o in tutto il batch (PostgreSQL, SQL Server): il duplicato di un'altra
+        // entità resta un errore solo se salvata a parte. Senza voci indicate dal provider vale il 409
+        catch (DbUpdateException exception) when (alreadyExistsKey is not null && exception.IsUniqueViolation()
+            && (exception.Entries.Count == 0 || exception.Entries.Any(entry => entry.Entity is TEntity)))
+        {
+            return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: alreadyExistsKey);
         }
         catch (TenantViolationException)
         {

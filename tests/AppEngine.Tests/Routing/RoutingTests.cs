@@ -17,6 +17,41 @@ public class RoutingTests
         public static void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapGet("/abstract", () => "abstract");
     }
 
+    public sealed class ExplicitEndpoints : IEndpointRouteHandlerBuilder
+    {
+        static void IEndpointRouteHandlerBuilder.MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapGet("/explicit", () => "explicit");
+    }
+
+    [Fact]
+    public async Task MapEndpoints_ExplicitImplementation_IsMapped()
+    {
+        using var host = await StartAsync(e => e.MapEndpoints(typeof(RoutingTests).Assembly, t => t == typeof(ExplicitEndpoints)));
+
+        Assert.Equal(HttpStatusCode.OK, (await host.GetTestClient().GetAsync("/explicit")).StatusCode);
+    }
+
+    public class BaseEndpoints : IEndpointRouteHandlerBuilder
+    {
+        public static void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapGet("/base", () => "base");
+    }
+
+    public sealed class HidingEndpoints : BaseEndpoints
+    {
+        public static new void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapGet("/hiding", () => "hiding");
+    }
+
+    [Fact]
+    public async Task MapEndpoints_MethodDeclaredWithNew_KeepsBothRoutes()
+    {
+        using var host = await StartAsync(e => e.MapEndpoints(typeof(RoutingTests).Assembly,
+            t => t == typeof(BaseEndpoints) || t == typeof(HidingEndpoints)));
+
+        var client = host.GetTestClient();
+
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/base")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/hiding")).StatusCode);
+    }
+
     private static async Task<IHost> StartAsync(Action<IEndpointRouteBuilder> map, bool openApi = false) => await new HostBuilder()
             .ConfigureWebHost(web => web
                 .UseTestServer()

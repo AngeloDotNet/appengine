@@ -25,6 +25,10 @@
   </ItemGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="AppEngine.EFCore.Locking.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
         <None Include="icon.png">
             <Pack>True</Pack>
             <PackagePath></PackagePath>

@@ -15,6 +15,7 @@ Componenti per l'accesso ai dati con Entity Framework Core nelle Web API ASP.NET
 - Endpoint CRUD generici per minimal API, direttamente sul `DbContext`, con elenco paginato e validazione FluentValidation.
 - Filtri `IQueryable`: `WhereActive()` esclude i record cancellati logicamente, `ForTenant(tenantId)` tiene quelli di un tenant (`ITenantEntity<TTenantId>`).
 - Multi-tenancy facoltativa: filtro globale per tenant e tenant assegnato al salvataggio.
+- `FindForUpdateAsync<TEntity>(chiave)` per bloccare una riga in lettura (SQL Server e PostgreSQL).
 - `ApplyMigrations<TDbContext>()` per applicare le migrazioni all'avvio.
 
 ## Installazione
@@ -133,6 +134,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
 - **Da controllare nell'applicazione:** `IgnoreQueryFilters` (anche per leggere solo i record cancellati, va indicato il nome del filtro), SQL scritto a mano e tabelle senza `ITenantEntity` non sono isolati; `ExecuteUpdate` ed `ExecuteDelete` rispettano il filtro ma non passano dall'interceptor; `Find` restituisce un'entità già caricata nel contesto senza rifare la query. Il claim deve venire da un token verificato dal server.
 - **Contesto:** il tenant arriva dal costruttore, quindi `AddDbContextPool` non è adatto.
 
+### Concorrenza
+
+- **Ottimistica:** con un token di concorrenza nel modello gli endpoint CRUD usano `ETag` e `If-Match` (`412`, `409`).
+- **Pessimistica:** `FindForUpdateAsync` blocca la riga letta, su SQL Server e PostgreSQL.
+
+Esempi, comportamento e limiti: [Concorrenza ottimistica e pessimistica](https://github.com/AngeloDotNet/appengine/blob/main/docs/concorrenza.md).
+
 ### Migrazioni e utente corrente
 
 ```csharp
@@ -161,8 +169,8 @@ Per l'auditing l'utente viene letto dalla richiesta HTTP (`CurrentUserService`);
 - **Utente corrente:** `AddInterceptors` registra ciò che serve a leggere l’utente dalla richiesta HTTP; un `ICurrentUserService` già registrato dall’applicazione resta quello in uso.
 - **Risposta alla creazione:** `Location` segue il percorso della richiesta, quindi comprende `PathBase` e i gruppi di route che contengono il CRUD; la chiave è codificata.
 - **Chiave:** serve una chiave singola del tipo `TKey`; le chiavi composte non sono supportate. Altrimenti `MapCrudEndpoints` ferma l’avvio con un errore. Per questo controllo il `DbContext` viene risolto mentre si mappano le rotte, quindi deve potersi creare fuori da una richiesta HTTP.
-- **Concorrenza:** se il modello dichiara un token (`IsRowVersion()` o `IsConcurrencyToken()`), `GET /{id}`, `POST` e `PUT` restituiscono `ETag`. `PUT` e `DELETE` rispondono `412` se `If-Match` non corrisponde e `409` se il record cambia mentre viene salvato. Senza `If-Match` la versione letta dal client non viene controllata. Un token non generato dal database va cambiato dall’applicazione a ogni modifica, altrimenti `ETag` non cambia; senza token un `If-Match` diverso da `*` riceve `412`. Contano solo i token dichiarati sull’entità: quelli di tipi owned o complex non producono `ETag`.
-- **Conflitti fuori dal CRUD:** `AddConcurrencyExceptionHandler()` trasforma `DbUpdateConcurrencyException` in `409`. Va chiamato prima di registrare un gestore generico, come quello di `TinyAppEngine.Errors`, e serve `UseExceptionHandler()`.
+- **Chiavi non indirizzabili:** `POST` rifiuta con `422` (`ERROR_KEY_NOT_ALLOWED`) una chiave il cui testo è vuoto, `.`, `..` o contiene `/`, perché `/{id}` non potrebbe raggiungerla: vale per le stringhe, per i tipi fortemente tipizzati (il testo è quello di `ToString()`) e per le chiavi assegnate da un value generator. Nel `Location` date e orari sono in formato ISO 8601. I record salvati in altro modo con una chiave simile non sono raggiungibili dal CRUD.
+- **Duplicati:** una chiave o un valore di un indice unico già presente riceve `409` con titolo `ERROR_<ENTITÀ>_ALREADY_EXISTS` (per `OrderLine`: `ERROR_ORDER_LINE_ALREADY_EXISTS`) in `POST` e `PUT`; il duplicato di un’altra entità salvata insieme, per esempio una riga di audit, resta un errore solo se EF la salva con un comando separato: PostgreSQL e SQL Server raggruppano più comandi in un batch e non dicono quale è fallito, quindi anche quel duplicato riceve `409` con il titolo dell’entità. Il riconoscimento vale per PostgreSQL, SQL Server e SQLite; con altri database, e per gli altri errori di salvataggio, l’eccezione resta da gestire nell’applicazione.
 - **Dati collegati:** la cancellazione logica di un padre conserva i tipi owned, i figli delle relazioni obbligatorie (anche molti a molti) e le chiavi esterne di quelle opzionali; i figli `ISoftDelete` caricati nel `DbContext` sono cancellati logicamente, quelli non caricati restano invariati. Un figlio non `ISoftDelete` rimosso o scollegato nello stesso salvataggio del padre resta com'era: va salvato prima, con una chiamata a parte. `ExecuteUpdate` ed `ExecuteDelete` non passano dagli interceptor.
 - **Paginazione:** l'elenco CRUD è `GET /?pageNumber=1&pageSize=20`, ordinato per chiave, e risponde con `PaginatedList<T>`: `pageNumber` parte da 1, `pageIndex` nel risultato da 0. Il `pageSize` massimo è 100 (configurabile con `AddPaging`); valori fuori limite ricevono `400`.
 - **Errori di validazione:** gli endpoint CRUD validano con il filtro di `TinyAppEngine.Validations`: risposta `422` in formato ProblemDetails, titolo `ERROR_VALIDATION` ed `errors` raggruppati per campo. `ConfigureValidation` cambia formato e titolo.

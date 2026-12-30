@@ -29,12 +29,16 @@ public static class IEndpointRouteBuilderExtensions
                 => t.IsClass && !t.IsAbstract && !t.IsGenericType && endpointRouteHandlerBuilderInterfaceType.IsAssignableFrom(t)
                     && (predicate?.Invoke(t) ?? true));
 
+            // Il metodo pubblico del tipo ha la precedenza, anche se dichiarato con new. Un'implementazione esplicita
+            // non ne ha uno: in quel caso la chiamata passa dall'interfaccia
+            var mapMethod = typeof(IEndpointRouteBuilderExtensions).GetMethod(nameof(Map), BindingFlags.NonPublic | BindingFlags.Static)!;
+
             foreach (var endpointRouteHandlerBuilderType in endpointRouteHandlerBuilderTypes)
             {
-                var mapEndpointsMethod = endpointRouteHandlerBuilderType.GetMethod(nameof(IEndpointRouteHandlerBuilder.MapEndpoints),
-                    BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)!;
+                var publicMethod = endpointRouteHandlerBuilderType.GetMethod(nameof(IEndpointRouteHandlerBuilder.MapEndpoints),
+                    BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy, [typeof(IEndpointRouteBuilder)]);
 
-                mapEndpointsMethod.Invoke(null, [endpoints]);
+                (publicMethod ?? mapMethod.MakeGenericMethod(endpointRouteHandlerBuilderType)).Invoke(null, [endpoints]);
             }
         }
 
@@ -50,4 +54,6 @@ public static class IEndpointRouteBuilderExtensions
         /// </summary>
         public void MapEndpoints<T>() where T : IEndpointRouteHandlerBuilder => T.MapEndpoints(endpoints);
     }
+
+    private static void Map<T>(IEndpointRouteBuilder endpoints) where T : IEndpointRouteHandlerBuilder => T.MapEndpoints(endpoints);
 }

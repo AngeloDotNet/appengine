@@ -38,7 +38,47 @@ public sealed class DocumentInfoDocumentTransformerTests
         Assert.Equal("https://docs.example.com", root.GetProperty("externalDocs").GetProperty("url").GetString());
     }
 
-    private static async Task<JsonElement> GetDocumentAsync(Action<ApiDocsSettings>? configure)
+    [Fact]
+    public async Task Document_SunsetPolicyWithOnlyTheVersion_ShowsNoDateAndNoLink()
+    {
+        var description = await GetSunsetDescriptionAsync(new ApiPoliciesSettings { MajorVersion = 1 });
+
+        Assert.DoesNotContain("sunset", description, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("example.com", description);
+    }
+
+    [Fact]
+    public async Task Document_SunsetPolicyWithDateAndLink_ShowsBoth()
+    {
+        var date = new DateTimeOffset(2030, 5, 1, 0, 0, 0, TimeSpan.Zero);
+
+        var description = await GetSunsetDescriptionAsync(new ApiPoliciesSettings
+        {
+            MajorVersion = 1,
+            EffectiveDate = date,
+            Link = "https://docs.example.com/sunset"
+        });
+
+        Assert.Contains(date.Date.ToShortDateString(), description);
+        Assert.Contains("https://docs.example.com/sunset", description);
+    }
+
+    // La policy si legge da quanto registra AddVersioningApi, come in un'applicazione vera
+    private static async Task<string> GetSunsetDescriptionAsync(ApiPoliciesSettings policy)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddVersioningApi(["v1"], new ConfigurationBuilder().Build(), new OpenApiOptionSettings(), [policy], null);
+
+        await using var provider = services.BuildServiceProvider();
+        provider.GetRequiredService<IPolicyManager<SunsetPolicy>>().TryGetPolicy(new ApiVersion(1, 0), out var sunset);
+
+        var root = await GetDocumentAsync(configure: null, sunset);
+
+        return root.GetProperty("info").TryGetProperty("description", out var description) ? description.GetString()! : "";
+    }
+
+    private static async Task<JsonElement> GetDocumentAsync(Action<ApiDocsSettings>? configure, SunsetPolicy? sunset = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
@@ -50,7 +90,7 @@ public sealed class DocumentInfoDocumentTransformerTests
 
         // Un solo documento "v1", descritto da un provider fisso: il transformer legge solo le descrizioni delle versioni.
         builder.Services.AddSingleton<IApiVersionDescriptionProvider>(
-            new FixedApiVersionDescriptionProvider(new ApiVersionDescription(new ApiVersion(1, 0), "v1", false, null!, null!)));
+            new FixedApiVersionDescriptionProvider(new ApiVersionDescription(new ApiVersion(1, 0), "v1", false, sunset, null!)));
         builder.Services.AddOpenApi("v1", options => options.AddDocumentTransformer<DocumentInfoDocumentTransformer>());
 
         await using var app = builder.Build();

@@ -135,6 +135,18 @@ public class JsonConvertersTests
         Assert.Equal(DateTimeKind.Utc, value.Kind);
     }
 
+    // Su un server in UTC passerebbe anche leggendo l'ora locale: il difetto si vede con un fuso diverso
+    [Theory]
+    [InlineData("\"2025-03-04T10:00:00\"", 10)]
+    [InlineData("\"2025-03-04\"", 0)]
+    public void UtcDateTime_Read_WithoutOffset_IsUtc(string json, int hour)
+    {
+        var value = JsonSerializer.Deserialize<DateTime>(json, Options(new UtcDateTimeConverter()));
+
+        Assert.Equal(new DateTime(2025, 3, 4, hour, 0, 0, DateTimeKind.Utc), value);
+        Assert.Equal(DateTimeKind.Utc, value.Kind);
+    }
+
     [Fact]
     public void UtcDateTime_Write_CustomFormat()
     {

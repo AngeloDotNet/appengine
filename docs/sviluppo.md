@@ -11,6 +11,7 @@ src/
 ├── AppEngine.Auth.Identity/   # TinyAppEngine.Auth.Identity
 ├── AppEngine.Auth.Keycloak/   # TinyAppEngine.Auth.Keycloak
 ├── AppEngine.Permissions/     # TinyAppEngine.Permissions
+├── AppEngine.Licensing/       # TinyAppEngine.Licensing (opzionale)
 ├── AppEngine.Caching/         # TinyAppEngine.Caching (opzionale)
 ├── AppEngine.Caching.Redis/   # TinyAppEngine.Caching.Redis (opzionale)
 ├── AppEngine.EFCore/          # TinyAppEngine.EFCore
@@ -41,6 +42,8 @@ Gli avvisi di compilazione sono errori (`Directory.Build.props`), tranne le vuln
 dotnet build AppEngine.slnx -c Release
 dotnet test AppEngine.slnx
 ```
+
+Alcuni test usano un server vero e risultano saltati se la variabile manca: `TestRedis__Host` e `TestRedis__Password` per Redis, `TestSqlServer__ConnectionString` e `TestPostgreSql__ConnectionString` (senza nome del database: ogni test ne crea uno e lo rimuove) per il blocco di riga.
 
 Il branch di integrazione è `develop`; `main` contiene il codice rilasciato. La versione dei pacchetti è calcolata da Nerdbank.GitVersioning. Le modifiche sono registrate nel [CHANGELOG](../CHANGELOG.md). Per proporre modifiche vedi [CONTRIBUTING](../CONTRIBUTING.md).
 

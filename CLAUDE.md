@@ -5,7 +5,7 @@ I moduli sono in `.claude/rules/` e Claude Code li carica da solo. Sempre carica
 
 Con la sincronizzazione attiva per il progetto (`"sincronizzazione": true` nella sua voce di `~/.claude/kit-progetti.json`, spenta per default) le regole si allineano da sole all'avvio della sessione; le domande in sospeso si risolvono una alla volta con `/kit:regole` (caso C).
 
-- **Versione delle regole copiate:** `core.md` v4.11 del 2026-12-28
+- **Versione delle regole copiate:** `core.md` v4.11 del 2026-12-29
 - **Moduli rimossi o non attivati (fuori ambito):** frontend, frontend-angular, frontend-sicurezza-test, blazor, mobile (libreria .NET senza frontend né client mobile); docker, backend-email, feature-workflow (in `.claude/rules-optional/`)
 - **Moduli opzionali attivati:** `backend-infra.md` (2026-12-27), per la cache del pacchetto `TinyAppEngine.Caching`; le parti su RabbitMQ, outbox ed eventi non sono in uso.
 
@@ -15,7 +15,7 @@ Con la sincronizzazione attiva per il progetto (`"sincronizzazione": true` nella
 ## Generale
 - Definire il plan e registrarlo come issue padre su GitHub, con i passi come sub-issue (`workflow.md` §6, punto 15)
 - Il plan va seguito step by step: ogni step richiede un OK esplicito prima di procedere
-- Git secondo `core.md` §5c e `git-flusso.md`: branch di lavoro e commit locali senza conferma; `push`, PR, tag e rilasci solo con il via dell'utente (anche tramite le skill `/kit:pr` e `/kit:consegna`), mai push diretto su `main` o `develop`; il merge delle PR resta all'utente, salvo la sincronizzazione `main` → `develop`; i branch di lavoro si cancellano solo dopo aver verificato che la PR è mergiata
+- Git secondo `core.md` §5c e `git-flusso.md`: branch di lavoro e commit locali senza conferma; `push`, PR, tag e rilasci solo con il via dell'utente (anche tramite le skill `/kit:pull-request` e `/kit:consegna`), mai push diretto su `main` o `develop`; il merge delle PR resta all'utente, salvo la sincronizzazione `main` → `develop`; i branch di lavoro si cancellano solo dopo aver verificato che la PR è mergiata
 - Unit test e integration test
 - Pattern Async/Await e Dependency Injection (la Unit of Work è opzionale, vedi "Scelte di progetto (engine v2)")
 - Aggiungere commenti in inglese ai metodi pubblici, se presenti nel codice in italiano o totalmente assenti, aggiungere i commenti in inglese corrispondenti.
@@ -59,6 +59,7 @@ Con la sincronizzazione attiva per il progetto (`"sincronizzazione": true` nella
 - **Classi di configurazione (deroga a `backend.md` §3):** le classi `*Settings` (in `Options/`) restano `class` mutabili, e non `record` come le Options. Motivo: sono già in uso e vengono associati da `IConfiguration` con `Bind` e `Configure<T>`; il passaggio a `record` cambierebbe il binding senza un vantaggio concreto. Decisione dell'utente (2026-11-06). Il resto delle Options resta soggetto alla regola.
 - **DTO nei test (deroga a `backend.md` §2, «Cartelle `Requests/` e `Responses/`»):** i tipi di supporto dei test (es. `PersonDto`, `TagReadDto`) restano annidati e `sealed` nei file di test, senza cartelle `Requests/` e `Responses/`: sono usati da un solo test e spostarli li renderebbe visibili a tutto il progetto di test. Decisione dell'utente (2026-11-06).
 - **Test su Redis vero saltati senza server (deroga a `qualita.md` §4, «Scorciatoie vietate»):** i test marcati `RealRedisFact` risultano saltati, con il motivo, quando la variabile `TestRedis__Host` manca. Motivo: Redis non c'è su tutti i PC né nella CI, e il fallimento bloccherebbe build e pubblicazione. Si eseguono con `TestRedis__Host` e `TestRedis__Password` (facoltative `TestRedis__Port` e `TestRedis__UseTls`). Decisione dell'utente (2026-12-27).
+- **Test su SQL Server e PostgreSQL veri saltati senza server (deroga a `qualita.md` §4, «Scorciatoie vietate»):** come per Redis, i test `SqlServerFact` e `PostgreSqlFact` risultano saltati quando mancano `TestSqlServer__ConnectionString` o `TestPostgreSql__ConnectionString`. Decisione dell'utente (2026-12-29).
 - **Interceptor EF Core (criterio di `backend.md` §2, «Service e interfacce»):** gli interceptor (`SaveChangesInterceptor`) sono estensioni di EF Core, non service: restano classi concrete senza interfaccia. Decisione dell'utente (2026-11-06).
 - **Classi estensibili non `sealed` (deroga a `backend.md` §3):** `Repository<TEntity, TKey, TDbContext>` e `JwtBearerService` restano aperte all'estensione (membri `virtual` e `protected`); tutte le altre classi pubbliche sono `sealed`. Decisione dell'utente (2026-12-27).
 <!-- Integrazione GitHub: riga fissa letta dal hook guard-commands (git-flusso.md, «Integrazione GitHub: operazioni consentite e GitHub CLI»). GitHub CLI installata e autenticata; registrata il 2026-11-26. -->
