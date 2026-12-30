@@ -1,6 +1,8 @@
 global using System.Diagnostics.CodeAnalysis;
 global using System.Reflection;
 global using System.Security.Claims;
+global using System.Security.Cryptography;
+global using System.Text;
 global using AppEngine.Caching;
 global using AppEngine.Permissions;
 global using AppEngine.Permissions.Authorization;

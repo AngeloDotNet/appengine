@@ -4,6 +4,7 @@ internal sealed class PermissionService<TDbContext>(
     TDbContext context,
     IFusionCacheProvider caches,
     IPermissionTenantReader tenantReader,
+    IPermissionDatabaseKey databaseKey,
     IOptions<PermissionOptions> options) : IPermissionService
     where TDbContext : DbContext
 {
@@ -104,13 +105,18 @@ internal sealed class PermissionService<TDbContext>(
         string key,
         Func<CancellationToken, Task<CachedAssignment[]>> read,
         CancellationToken cancellationToken)
-        => cache.GetOrSetAsync<CachedAssignment[]>(
-            key,
+    {
+        // Chiavi e tag portano il database: la risposta di un tenant non vale per un altro
+        var prefix = PermissionCacheScope.Prefix(databaseKey, context);
+        var scopedKey = prefix + key;
+
+        return cache.GetOrSetAsync<CachedAssignment[]>(
+            scopedKey,
             async (factory, token) =>
             {
                 var assignments = await read(token);
                 // I permessi letti diventano tag: eliminandone uno si scartano tutte le voci che lo contengono
-                factory.Tags = [key, .. assignments.Select(assignment => PermissionRules.PermissionTag(assignment.PermissionCode)).Distinct()];
+                factory.Tags = [scopedKey, .. assignments.Select(assignment => prefix + PermissionRules.PermissionTag(assignment.PermissionCode)).Distinct()];
                 return assignments;
             },
             // La lettura usa il DbContext della richiesta: non può girare in background, né dopo un tempo limite
@@ -121,6 +127,7 @@ internal sealed class PermissionService<TDbContext>(
                 entry.EagerRefreshThreshold = null;
             },
             // Una revoca toglie il tag, non solo la chiave: così scarta anche il risultato di una lettura iniziata prima
-            tags: [key],
+            tags: [scopedKey],
             token: cancellationToken);
+    }
 }
