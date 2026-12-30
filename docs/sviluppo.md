@@ -53,4 +53,4 @@ Il branch di integrazione è `develop`; `main` contiene il codice rilasciato. La
 - **.NET:** SDK 10.0.400 o successivo, come in `global.json`; nessuna versione preview. I pacchetti puntano a `net10.0` e ASP.NET Core 10.
 - **Dipendenze:** versioni fissate in `Directory.Packages.props`.
 - **Pacchetti AppEngine:** `TinyAppEngine` porta con sé gli undici pacchetti non opzionali. `TinyAppEngine.EFCore` porta `TinyAppEngine.Validations`; `TinyAppEngine.Tools` porta `TinyAppEngine.Auth` e `TinyAppEngine.OpenApi`.
-- **Nomi:** con `TinyAppEngine`, `TinyAppEngine.EFCore` o `TinyAppEngine.Licensing` installati, nel codice scritto in un namespace `AppEngine.*` il nome `Results` indica il namespace `AppEngine.Results`; per `Results` di ASP.NET Core si usa il nome completo `Microsoft.AspNetCore.Http.Results` (o `TypedResults`).
+- **Nomi:** con `TinyAppEngine.Results.Abstractions` installato, anche solo come dipendenza di un altro pacchetto AppEngine, nel codice scritto in un namespace `AppEngine.*` il nome `Results` indica il namespace `AppEngine.Results`; per `Results` di ASP.NET Core si usa il nome completo `Microsoft.AspNetCore.Http.Results` (o `TypedResults`).
