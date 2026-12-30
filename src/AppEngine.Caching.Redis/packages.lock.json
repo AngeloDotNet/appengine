@@ -29,11 +29,11 @@
       },
       "ZiggyCreatures.FusionCache.Serialization.SystemTextJson": {
         "type": "Direct",
-        "requested": "[2.10.0, )",
-        "resolved": "2.10.0",
-        "contentHash": "2eKC1dCizQYYTS376skKi6eJ2VTSy7fZRRI8kPSnYKQ/sVQswXmAeXbD419gp7BI54tMlm3gcYGibEkI/cb2vw==",
+        "requested": "[2.11.0, )",
+        "resolved": "2.11.0",
+        "contentHash": "Ch4GSDKtekA7HHfTeZUkqhsuRAR7ANjJxu0RLNQiMMlCRTKYxshl5JCSwHNENLfgKFZIGuETknOfQQL0rokiFw==",
         "dependencies": {
-          "ZiggyCreatures.FusionCache": "2.10.0"
+          "ZiggyCreatures.FusionCache": "2.11.0"
         }
       },
       "RESPite": {
@@ -64,8 +64,8 @@
       "ZiggyCreatures.FusionCache": {
         "type": "CentralTransitive",
         "requested": "[2.10.0, )",
-        "resolved": "2.10.0",
-        "contentHash": "XOfQsMwv1ftga+m9PoF1tJ7/rzjaFWL1jV0t0iX30LGF+y2jhg7j4FA1Hz211x7CXC0KZpU6RfajxVjUYxqFbg=="
+        "resolved": "2.11.0",
+        "contentHash": "bfB+BXtT1UM+9Nain9qjO5eFck3FhmVzRaqvL1m1l8jnkV70eDsseGQvBqNstIn1udec3KDVhanDHgLu7hasAg=="
       }
     }
   }
