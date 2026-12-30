@@ -9,7 +9,7 @@ Tipi per il risultato di un'operazione, senza dipendenze: si usano anche nei liv
 L'impostazione riprende [OperationResults](https://github.com/marcominerva/OperationResults) di Marco Minerva.
 
 > [!NOTE]
-> La conversione in risposte HTTP sarà in `TinyAppEngine.Results` 2.0. La versione 1.x di quel pacchetto usa ancora i tipi di `OperationResultTools`.
+> La conversione in risposte HTTP è in [`TinyAppEngine.Results`](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Results/README.md) 2.0.
 
 ## Funzionalità
 

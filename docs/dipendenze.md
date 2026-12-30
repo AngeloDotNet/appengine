@@ -21,7 +21,6 @@ I nomi in «Usato da» sono senza il prefisso `TinyAppEngine.`; oltre a questi i
 | [`Microsoft.EntityFrameworkCore`](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore) | Microsoft | MIT | EFCore, EFCore.Repositories, EFCore.UnitOfWork, Licensing, Permissions |
 | [`Microsoft.EntityFrameworkCore.Relational`](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Relational) | Microsoft | MIT | EFCore, EFCore.UnitOfWork, Licensing, Permissions |
 | [`Microsoft.Extensions.Caching.StackExchangeRedis`](https://www.nuget.org/packages/Microsoft.Extensions.Caching.StackExchangeRedis) | Microsoft | MIT | Caching.Redis |
-| [`OperationResultTools`](https://www.nuget.org/packages/OperationResultTools) | Marco Minerva | MIT | EFCore, EFCore.Repositories, Licensing |
 | [`Scalar.AspNetCore`](https://www.nuget.org/packages/Scalar.AspNetCore) | Scalar | MIT | OpenApi |
 | [`Serilog.AspNetCore`](https://www.nuget.org/packages/Serilog.AspNetCore) | Microsoft, Serilog Contributors | Apache-2.0 | Logging.Serilog |
 | [`Swashbuckle.AspNetCore.SwaggerUI`](https://www.nuget.org/packages/Swashbuckle.AspNetCore.SwaggerUI) | domaindrivendev | MIT | OpenApi |

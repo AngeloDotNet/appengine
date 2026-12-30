@@ -2,7 +2,7 @@
 
 [← README principale](../README.md)
 
-`TinyAppEngine` offre le proprie estensioni e la registrazione degli endpoint, e porta con sé i dieci pacchetti non opzionali: vedi le [tabelle dei pacchetti](../README.md#pacchetti).
+`TinyAppEngine` offre le proprie estensioni e la registrazione degli endpoint, e porta con sé gli undici pacchetti non opzionali: vedi le [tabelle dei pacchetti](../README.md#pacchetti).
 
 ## Endpoint minimal API
 

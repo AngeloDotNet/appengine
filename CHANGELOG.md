@@ -4,6 +4,23 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-30
 
+### TinyAppEngine 6.0: addio a OperationResultTools
+
+**Perché:** chiudere la sostituzione della libreria di Marco Minerva (#339, #345).
+
+**Cosa:**
+
+- **Rottura:** il metapacchetto `TinyAppEngine` 6.0 porta i nuovi tipi di risultato; le modifiche sono nella [guida di migrazione](docs/migrazione-v2.md#da-tinyappengine-5x-a-60);
+- tolti `OperationResultTools` da `Directory.Packages.props` e da Dependabot;
+- un test di architettura ne impedisce il ritorno, anche come dipendenza transitiva;
+- allineati README, guide, banner e `CLAUDE.md`.
+
+**Dove:** `Directory.Packages.props`, `src/AppEngine/`, `docs/`, `README.md`, `tests/AppEngine.ArchitectureTests/`.
+
+**Verifica:** build senza warning, `dotnet test` e `dotnet format` puliti, nessun pacchetto vulnerabile.
+
+---
+
 ### Licensing 2.0
 
 **Perché:** togliere la libreria di Marco Minerva dall'ultimo pacchetto che la usava (#339, #344).
