@@ -146,6 +146,15 @@ public sealed class ActionResultExtensionsTests
         Assert.Empty(body + genericBody);
     }
 
+    [Fact]
+    public async Task Success_WithoutContentOfAValueType_HasNoBody()
+    {
+        var (converted, convertedBody) = await GetAsync(context => ((Result<int>)Result.Ok()).ToActionResult(context));
+
+        Assert.Equal(HttpStatusCode.NoContent, converted.StatusCode);
+        Assert.Empty(convertedBody);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

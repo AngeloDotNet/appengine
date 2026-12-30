@@ -260,6 +260,20 @@ public class ApiResultExtensionsTests
     }
 
     [Fact]
+    public async Task Success_WithoutContentOfAValueType_HasNoBody()
+    {
+        var (converted, convertedBody) = await GetAsync(context => ((Result<int>)Result.Ok()).ToApiResponse(context));
+        var (mapped, mappedBody) = await GetAsync(context => Result<string?>.Ok(null).Map(value => value!.Length).ToApiResponse(context));
+        var (zero, zeroBody) = await GetAsync(context => Result<int>.Ok(0).ToApiResponse(context));
+
+        Assert.Equal(HttpStatusCode.NoContent, converted);
+        Assert.Equal(HttpStatusCode.NoContent, mapped);
+        Assert.Empty(convertedBody + mappedBody);
+        Assert.Equal(HttpStatusCode.OK, zero);
+        Assert.Equal("0", zeroBody);
+    }
+
+    [Fact]
     public async Task CustomMapping_IsUsed()
     {
         var (code, _) = await GetAsync(context => Result.Fail(FailureReason.NotFound).ToApiResponse(context),

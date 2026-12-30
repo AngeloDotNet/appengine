@@ -4,6 +4,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-30
 
+### Successo senza contenuto e tipi valore
+
+**Perché:** con un tipo valore un successo senza contenuto rispondeva 200 con `0` o `false` invece di 204.
+
+**Cosa:** dopo `Map` o la conversione di `Result.Ok()` in `Result<T>`, `TryGetContent` restituisce `false` e la risposta è 204; `Content` si legge ancora come il valore predefinito del tipo.
+
+**Dove:** `src/AppEngine.Results.Abstractions/`, `src/AppEngine.Results/` e i relativi test.
+
+**Verifica:** test prima rossi e poi verdi; build senza warning, `dotnet test` e `dotnet format` puliti.
+
+---
+
 ### TinyAppEngine 6.0: addio a OperationResultTools
 
 **Perché:** chiudere la sostituzione della libreria di Marco Minerva (#339, #345).

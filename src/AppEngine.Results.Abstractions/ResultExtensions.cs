@@ -19,7 +19,7 @@ public static class ResultExtensions
 
             return result.TryGetContent(out var content)
                 ? new(selector(content), null)
-                : new(default, result.Failure);
+                : Result<TDestination>.Empty(result.Failure);
         }
     }
 

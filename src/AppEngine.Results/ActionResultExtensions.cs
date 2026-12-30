@@ -63,7 +63,10 @@ public static class ActionResultExtensions
                 return Failure(httpContext, result);
             }
 
-            return result.Content switch
+            // TryGetContent e non Content: per un tipo valore senza contenuto Content vale 0 o false
+            object? body = result.TryGetContent(out var value) ? value : null;
+
+            return body switch
             {
                 ByteArrayFileContent file => new FileContentResult(file.Content, file.ContentType) { FileDownloadName = file.DownloadFileName },
                 StreamFileContent file => new FileStreamResult(file.Content, file.ContentType) { FileDownloadName = file.DownloadFileName },

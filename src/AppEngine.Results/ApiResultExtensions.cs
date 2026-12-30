@@ -60,7 +60,10 @@ public static partial class ApiResultExtensions
                 return Failure(httpContext, result);
             }
 
-            return result.Content switch
+            // TryGetContent e non Content: per un tipo valore senza contenuto Content vale 0 o false
+            object? body = result.TryGetContent(out var value) ? value : null;
+
+            return body switch
             {
                 ByteArrayFileContent file => TypedResults.File(file.Content, file.ContentType, file.DownloadFileName),
                 StreamFileContent file => TypedResults.Stream(file.Content, file.ContentType, file.DownloadFileName),

@@ -8,6 +8,9 @@ namespace AppEngine.Results;
 /// <typeparam name="T">The type of the content.</typeparam>
 public sealed class Result<T> : IGenericResult<T>
 {
+    // Per un tipo valore il contenuto mancante vale default (0, false): da solo non si distingue da un contenuto vero
+    private bool IsEmpty { get; init; }
+
     internal Result(T? content, Failure? failure)
     {
         Content = content;
@@ -81,7 +84,7 @@ public sealed class Result<T> : IGenericResult<T>
     {
         content = Content;
 
-        return Success && content is not null;
+        return Success && !IsEmpty && content is not null;
     }
 
     /// <summary>
@@ -98,8 +101,10 @@ public sealed class Result<T> : IGenericResult<T>
     {
         ArgumentNullException.ThrowIfNull(result);
 
-        return new(default, result.Failure);
+        return Empty(result.Failure);
     }
+
+    internal static Result<T> Empty(Failure? failure) => new(default, failure) { IsEmpty = true };
 
     private static Result<T> Failed(Failure failure) => new(default, failure);
 }

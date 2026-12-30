@@ -32,7 +32,7 @@ public interface IGenericResult
 /// <typeparam name="T">The type of the content.</typeparam>
 public interface IGenericResult<T> : IGenericResult
 {
-    /// <summary>The content of a successful operation.</summary>
+    /// <summary>The content of a successful operation. Without a content, a value type reads as its default: use <see cref="TryGetContent"/> to tell them apart.</summary>
     T? Content { get; }
 
     /// <summary>

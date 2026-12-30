@@ -105,6 +105,21 @@ public class ResultTests
     }
 
     [Fact]
+    public void A_success_without_content_has_nothing_to_get_of_a_value_type()
+    {
+        Result<int> converted = Result.Ok();
+        var mapped = Result<string?>.Ok(null).Map(value => value!.Length);
+        var chained = mapped.Map(value => value + 1);
+
+        Assert.All([converted, mapped, chained], result =>
+        {
+            Assert.True(result.Success);
+            Assert.False(result.TryGetContent(out _));
+        });
+        Assert.True(Result<int>.Ok(0).TryGetContent(out _));
+    }
+
+    [Fact]
     public void Map_converts_the_content_or_keeps_the_failure()
     {
         var mapped = Result<string>.Ok("abc").Map(value => value.Length);

@@ -18,6 +18,7 @@ L'impostazione riprende [OperationResults](https://github.com/marcominerva/Opera
 - `ValidationError`: errore di un campo.
 - `PaginatedList<T>`: pagina di elementi, con `PageNumber` da 1.
 - `Map` e `MapPaginated`: conversione del contenuto, mantenendo l'esito.
+- Un successo senza contenuto resta tale anche verso un tipo valore: `Content` vale `0` o `false`, ma `TryGetContent` restituisce `false` e la risposta HTTP è 204.
 - `ByteArrayFileContent` e `StreamFileContent`: file restituiti da un'operazione.
 
 ## Installazione
