@@ -74,7 +74,7 @@ public static partial class ApiResultExtensions
 
     private static StatusCodeHttpResult Empty(int? statusCode) => TypedResults.StatusCode(statusCode ?? StatusCodes.Status204NoContent);
 
-    private static ProblemHttpResult Failure(HttpContext httpContext, IGenericResult result)
+    internal static ProblemHttpResult Failure(HttpContext httpContext, IGenericResult result)
     {
         if (result.Exception is { } exception && httpContext.RequestServices.GetService<ILoggerFactory>() is { } loggerFactory)
         {
