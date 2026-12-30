@@ -106,7 +106,7 @@ public class RepositoryTests : IDisposable
         var page = await Repo(context).GetPagedAsync(pageNumber, pageSize);
 
         Assert.Equal(items, page.Items!.Count());
-        Assert.Equal(pageNumber - 1, page.PageIndex);
+        Assert.Equal(pageNumber, page.PageNumber);
         Assert.Equal(25, page.TotalCount);
         Assert.Equal(hasNext, page.HasNextPage);
     }
