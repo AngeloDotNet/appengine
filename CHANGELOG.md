@@ -4,6 +4,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-30
 
+### Results per i controller MVC
+
+**Perché:** usare i risultati anche nei controller, rispettando le impostazioni di MVC (#339, #342).
+
+**Cosa:** `ToActionResult` converte `Result` e `Result<T>` con gli stessi stati e chiavi delle minimal API. Con `ErrorResponseFormat.List` gli errori di validazione escono sempre in JSON.
+
+**Dove:** `src/AppEngine.Results/`, `tests/AppEngine.Results.Tests/`.
+
+**Verifica:** build senza warning, `dotnet test` e `dotnet format` puliti.
+
+---
+
 ### Results 2.0 e Permissions 2.0
 
 **Perché:** togliere la libreria di Marco Minerva dalla conversione in risposte HTTP (#339, #341).

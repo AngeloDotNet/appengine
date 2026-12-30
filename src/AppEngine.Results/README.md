@@ -4,12 +4,13 @@
 
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
 
-Converte i risultati di [TinyAppEngine.Results.Abstractions](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Results.Abstractions/README.md) in risposte delle minimal API. Fa parte di [AppEngine](https://github.com/AngeloDotNet/appengine).
+Converte i risultati di [TinyAppEngine.Results.Abstractions](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Results.Abstractions/README.md) in risposte HTTP, per le minimal API e per i controller MVC. Fa parte di [AppEngine](https://github.com/AngeloDotNet/appengine).
 
 ## Funzionalità
 
 - `AddApiResults()`: registra la mappatura tra motivo del fallimento e stato HTTP.
 - `ToApiResponse(httpContext)`: converte `Result` e `Result<T>` in risposte HTTP; i fallimenti sono ProblemDetails.
+- `ToActionResult(httpContext)`: la stessa conversione per i controller MVC, con le impostazioni di MVC.
 - In caso di successo: 200 con il contenuto, 204 senza, 201 con l'indirizzo se si passa il nome di una route; i contenuti file escono come file.
 - Il titolo è una chiave di traduzione: quella passata dall'applicazione, oppure quella predefinita di `ErrorKeys`.
 - I messaggi delle eccezioni non escono mai nella risposta; l'eccezione viene registrata nei log.
@@ -63,6 +64,29 @@ app.MapGet("/duplicate", (HttpContext http) => Result.Fail(FailureReason.Conflic
 
 app.Run();
 ```
+
+## Controller MVC
+
+Nei controller si usa `ToActionResult`, che accetta gli stessi argomenti di `ToApiResponse`:
+
+```csharp
+[ApiController]
+[Route("people")]
+public class PeopleController : ControllerBase
+{
+    [HttpGet("{id}")]
+    public IActionResult Get(int id)
+        => Result.Fail(FailureReason.NotFound, "ERROR_PERSON_NOT_FOUND").ToActionResult(HttpContext);
+}
+```
+
+Stati, chiavi ed errori sono quelli delle minimal API. Le risposte le scrive MVC, quindi:
+
+- valgono le opzioni JSON di `AddControllers().AddJsonOptions(...)`, i formattatori e i filtri sui risultati;
+- un contenuto di tipo `string` esce come testo, come nel resto dei controller;
+- con `ErrorResponseFormat.List` gli errori di validazione escono sempre in JSON, anche se il client chiede XML.
+
+---
 
 ## Sicurezza
 
