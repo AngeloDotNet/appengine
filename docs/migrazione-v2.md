@@ -69,6 +69,7 @@ Questi non sempre producono un errore di compilazione: vanno controllati.
 | Eccezioni | Tipo e messaggio escono solo in Development; le richieste annullate rispondono `499`; un JSON non valido nei convertitori produce `JsonException`. |
 | Cancellazione logica | Vale anche per `SaveChanges`; i record cancellati rispondono `404` negli endpoint CRUD; i dati collegati al record sono conservati. |
 | CRUD | `MapCrudEndpoints` genera un errore all’avvio se l’entità non ha una chiave singola del tipo `TKey` (per esempio una chiave composta); il `DbContext` deve potersi creare fuori da una richiesta HTTP (`EFCore` 4.0). |
+| CRUD | La `POST` risponde `422` (`ERROR_KEY_NOT_ALLOWED`) se il testo della chiave è vuoto, è `.` o `..` oppure contiene `/`, anche quando la genera un value generator: la risorsa non sarebbe raggiungibile da `/{id}` (`EFCore` 4.0). |
 | Utente corrente | `AddInterceptors` non sostituisce più un `ICurrentUserService` già registrato: i campi di audit usano quello dell’applicazione (`EFCore` 4.0). |
 | Unit of work | `IUnitOfWork` ha il nuovo membro `ExecuteInTransactionAsync`: chi implementa l’interfaccia a mano deve aggiungerlo (`EFCore.UnitOfWork` 4.0). |
 | Concorrenza | Con un token di concorrenza nel modello il CRUD onora `If-Match` (`412`) e un salvataggio sovrapposto risponde `409` anziché `500`; senza token un `If-Match` diverso da `*` riceve `412` (`EFCore` 4.0). |
