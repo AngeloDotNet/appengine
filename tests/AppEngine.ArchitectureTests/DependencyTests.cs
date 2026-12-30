@@ -79,6 +79,20 @@ public sealed class DependencyTests
         Assert.Empty(intruders);
     }
 
+    // Vale anche per le dipendenze transitive, che compaiono solo nei lock file
+    [Fact]
+    public void OperationResults_is_not_used_anymore()
+    {
+        var root = RepositoryRoot();
+        var files = new[] { "src", "tests" }
+            .SelectMany(folder => Directory.EnumerateDirectories(Path.Combine(root, folder)))
+            .SelectMany(Directory.EnumerateFiles)
+            .Where(path => path.EndsWith(".csproj", StringComparison.Ordinal) || Path.GetFileName(path) == "packages.lock.json")
+            .Append(Path.Combine(root, "Directory.Packages.props"));
+
+        Assert.DoesNotContain(files, path => File.ReadAllText(path).Contains("OperationResult", StringComparison.OrdinalIgnoreCase));
+    }
+
     private static IEnumerable<string> References(string project, string kind)
         => Projects[project].Descendants(kind)
             .Select(reference => reference.Attribute("Include")!.Value)
