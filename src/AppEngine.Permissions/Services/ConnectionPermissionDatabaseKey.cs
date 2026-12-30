@@ -4,6 +4,8 @@ namespace AppEngine.Permissions.Services;
 
 internal sealed class ConnectionPermissionDatabaseKey : IPermissionDatabaseKey
 {
+    private static readonly string[] SqliteFileKeywords = ["Data Source", "DataSource", "Filename"];
+
     // Server e database della connessione: non contengono la password
     public string GetKey(DbContext context) => $"{DataSource(context)}\n{DatabaseName(context)}";
 
@@ -19,10 +21,8 @@ internal sealed class ConnectionPermissionDatabaseKey : IPermissionDatabaseKey
 
         var parts = new DbConnectionStringBuilder { ConnectionString = connection.ConnectionString };
 
-        return (parts.TryGetValue("Data Source", out var value) || parts.TryGetValue("DataSource", out value)
-            || parts.TryGetValue("Filename", out value)) && value is string configured
-            ? configured
-            : connection.DataSource;
+        // Con più sinonimi nella stessa stringa SQLite usa l'ultimo: entrano tutti, così due file non hanno la stessa chiave
+        return string.Join('\n', SqliteFileKeywords.Select(keyword => parts.TryGetValue(keyword, out var value) ? value : null));
     }
 
     // Con SQL Server il nome va nella stringa di connessione: senza, a connessione chiusa risulta vuoto e da aperta no
