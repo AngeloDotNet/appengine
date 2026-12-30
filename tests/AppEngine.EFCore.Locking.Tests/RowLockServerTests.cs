@@ -3,8 +3,8 @@ using AppEngine.EFCore.Locking;
 namespace AppEngine.EFCore.Locking.Tests;
 
 /// <summary>
-/// Test del blocco di riga su un server vero, su un database creato e rimosso da ogni test.
-/// Ogni classe derivata indica il motore.
+/// Row lock tests on a real server, on a database that each test creates and drops.
+/// Each derived class chooses the engine.
 /// </summary>
 public abstract class RowLockServerTests(string variable) : IAsyncLifetime
 {

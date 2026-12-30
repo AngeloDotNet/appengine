@@ -3,7 +3,7 @@ using Npgsql;
 namespace AppEngine.EFCore.Locking.Tests;
 
 /// <summary>
-/// Test del blocco di riga su PostgreSql.
+/// Row lock tests on PostgreSQL.
 /// </summary>
 public sealed class RowLockPostgreSqlTests() : RowLockServerTests(PostgreSqlFactAttribute.Variable)
 {

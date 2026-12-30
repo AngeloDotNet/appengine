@@ -3,7 +3,7 @@ using Microsoft.Data.SqlClient;
 namespace AppEngine.EFCore.Locking.Tests;
 
 /// <summary>
-/// Test del blocco di riga su SqlServer.
+/// Row lock tests on SQL Server.
 /// </summary>
 public sealed class RowLockSqlServerTests() : RowLockServerTests(SqlServerFactAttribute.Variable)
 {
