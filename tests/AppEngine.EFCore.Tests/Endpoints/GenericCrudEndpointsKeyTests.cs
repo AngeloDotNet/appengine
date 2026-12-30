@@ -36,6 +36,21 @@ public class GenericCrudEndpointsKeyTests
         protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.Entity<AuditRow>().HasNoKey();
     }
 
+    private sealed class GeneratedKeyContext(DbContextOptions<GeneratedKeyContext> options) : DbContext(options)
+    {
+        public DbSet<Country> Countries => Set<Country>();
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+            modelBuilder.Entity<Country>().Property(x => x.Id).HasValueGenerator<CountryKeyGenerator>().ValueGeneratedOnAdd().HasSentinel("");
+    }
+
+    private sealed class CountryKeyGenerator : Microsoft.EntityFrameworkCore.ValueGeneration.ValueGenerator<string>
+    {
+        public override bool GeneratesTemporaryValues => false;
+
+        public override string Next(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry entry) => "generated";
+    }
+
     private sealed class AsyncOnlyDependency : IAsyncDisposable
     {
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
@@ -147,6 +162,66 @@ public class GenericCrudEndpointsKeyTests
         Assert.Equal($"/items/{encodedKey}", response.Headers.Location!.OriginalString);
         var created = await client.GetFromJsonAsync<Country>(response.Headers.Location);
         Assert.Equal(key, created!.Id);
+    }
+
+    // Una chiave con "/", vuota o fatta di soli punti non si potrebbe poi leggere, modificare né cancellare: non va creata
+    [Theory]
+    [InlineData("a/b")]
+    [InlineData("/")]
+    [InlineData("../x")]
+    [InlineData("")]
+    [InlineData(".")]
+    [InlineData("..")]
+    public async Task Create_UnaddressableStringKey_Returns422AndSavesNothing(string key)
+    {
+        await using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddDbContext<CountryContext>(options => options.UseSqlite(connection));
+        builder.Services.AddScoped<IValidator<Country>>(_ => new InlineValidator<Country>());
+        await using var app = builder.Build();
+        MapCrud<Country, string, CountryContext>(app, e => e.Id);
+
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<CountryContext>();
+        await db.Database.EnsureCreatedAsync();
+
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+
+        var response = await client.PostAsJsonAsync("/items", new Country { Id = key });
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Contains("ERROR_KEY_NOT_ALLOWED", await response.Content.ReadAsStringAsync());
+        Assert.Empty(await db.Countries.ToListAsync());
+    }
+
+    // La chiave vuota non va rifiutata quando è EF a generarla
+    [Fact]
+    public async Task Create_EmptyStringKeyGeneratedOnAdd_IsCreated()
+    {
+        await using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddDbContext<GeneratedKeyContext>(options => options.UseSqlite(connection));
+        builder.Services.AddScoped<IValidator<Country>>(_ => new InlineValidator<Country>());
+        await using var app = builder.Build();
+        MapCrud<Country, string, GeneratedKeyContext>(app, e => e.Id);
+
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<GeneratedKeyContext>().Database.EnsureCreatedAsync();
+        }
+
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+
+        var response = await client.PostAsJsonAsync("/items", new Country { Id = "" });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal("/items/generated", response.Headers.Location!.OriginalString);
     }
 
     private static WebApplication BuildCountryApp()

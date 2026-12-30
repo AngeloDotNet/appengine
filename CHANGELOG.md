@@ -4,6 +4,29 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### Sorgenti dei pacchetti nell'esempio di installazione
+
+**Perché:** chi usa il feed BaGet in Visual Studio vuole vedere insieme i pacchetti di tutte le sorgenti.
+**Cosa:** l'esempio di `nuget.config` riporta la sezione `activePackageSource` e indica la voce **All** di Visual Studio.
+**Dove:** `docs/installazione.md`.
+**Note:** per la documentazione di NuGet la sezione vale solo per le versioni 2.x; l'effetto in Visual Studio non è stato provato.
+
+### Chiavi non indirizzabili nel CRUD generico
+
+**Perché:** un record con una chiave come `a/b`, vuota o `..` veniva creato, ma `/{id}` non lo poteva raggiungere.
+**Cosa:** `POST` rifiuta con 422 (`ERROR_KEY_NOT_ALLOWED`) una chiave stringa vuota, `.`, `..` o che contiene `/`.
+**Dove:** `src/AppEngine.EFCore`.
+**Verifica:** test di integrazione, visti fallire prima della correzione.
+**Note:** un client che creava queste chiavi ora riceve 422; i record già salvati restano non raggiungibili dal CRUD.
+
+### Duplicati del CRUD generico
+
+**Perché:** una chiave o un valore unico già presente faceva rispondere 500.
+**Cosa:** `POST` e `PUT` rispondono `409` con `ERROR_<ENTITÀ>_ALREADY_EXISTS`, senza dettagli del database; i duplicati in `DELETE` restano errori, come quelli di altre entità salvate con un comando separato; il duplicato si riconosce su PostgreSQL, SQL Server e SQLite, senza pacchetti nuovi.
+**Dove:** `src/AppEngine.EFCore`.
+**Verifica:** test di integrazione su SQLite e con gli errori di PostgreSQL e SQL Server simulati, visti fallire prima della correzione; nessuna prova su un server PostgreSQL o SQL Server vero.
+**Note:** quando EF raggruppa i comandi in un batch (PostgreSQL, SQL Server), il duplicato di un’altra entità salvata insieme, per esempio una riga di audit, riceve comunque il `409` dell’entità.
+
 ### Sei difetti corretti senza rotture
 
 **Perché:** `ForEach` perdeva le modifiche sulle sequenze differite, `GetFlags` falliva con un enum `ulong` che usa il bit alto, `MapEndpoints` falliva con un'implementazione esplicita, lo schema dei numeri scritti come stringa perdeva il `null`, una politica di sunset senza data pubblicava `01/01/0001` e un link di esempio, e `SaveChanges` in multi-tenancy rallentava in modo quadratico con molti dati owned.
