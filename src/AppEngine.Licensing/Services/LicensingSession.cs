@@ -6,6 +6,8 @@ namespace AppEngine.Licensing.Services;
 internal sealed class LicensingSession<TDbContext>(TDbContext context, IDisposable owner) : IAsyncDisposable, IDisposable
     where TDbContext : DbContext
 {
+    private static readonly string[] SqliteFileKeywords = ["Data Source", "DataSource", "Filename"];
+
     public TDbContext Context => context;
 
     public void Dispose() => owner.Dispose();
@@ -47,9 +49,41 @@ internal sealed class LicensingSession<TDbContext>(TDbContext context, IDisposab
     // Il modello cambia, per esempio, quando l'applicazione sceglie lo schema in base alla richiesta
     private static bool IsSameDatabase(DbContext context, DbContext current)
     {
-        return context.Database.GetDbConnection().DataSource == current.Database.GetDbConnection().DataSource
+        return DataSource(context) == DataSource(current)
             && DatabaseName(context) == DatabaseName(current)
             && ReferenceEquals(context.Model, current.Model);
+    }
+
+    // SQLite da aperto riporta il percorso completo e da chiuso quello scritto: vale sempre quello della stringa di connessione
+    private static string DataSource(DbContext context)
+    {
+        var connection = context.Database.GetDbConnection();
+
+        if (context.Database.ProviderName != "Microsoft.EntityFrameworkCore.Sqlite")
+        {
+            return connection.DataSource;
+        }
+
+        var parts = new DbConnectionStringBuilder { ConnectionString = connection.ConnectionString };
+
+        // Un database in memoria privato è diverso per ogni connessione: vale ciò che riporta la connessione
+        if (IsPrivateMemory(parts))
+        {
+            return connection.DataSource;
+        }
+
+        // Con più sinonimi SQLite usa l'ultimo: si confrontano tutti
+        return string.Join('\n', SqliteFileKeywords.Select(keyword => parts.TryGetValue(keyword, out var value) ? value : null));
+    }
+
+    private static bool IsPrivateMemory(DbConnectionStringBuilder parts)
+    {
+        var inMemory = Has("Mode", "Memory") || SqliteFileKeywords.Any(keyword => Has(keyword, ":memory:"));
+
+        return inMemory && !Has("Cache", "Shared");
+
+        bool Has(string keyword, string expected)
+            => parts.TryGetValue(keyword, out var value) && string.Equals(value as string, expected, StringComparison.OrdinalIgnoreCase);
     }
 
     // Con SQL Server il nome va nella stringa di connessione: senza, a connessione chiusa risulta vuoto e da aperta no

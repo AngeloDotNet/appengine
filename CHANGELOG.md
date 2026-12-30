@@ -4,6 +4,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-30
 
+### Licenze con un percorso SQLite relativo
+
+**Perché:** con un percorso relativo e la connessione della richiesta già aperta, le licenze si fermavano con un errore (issue #333).
+
+**Cosa:** il file del database si legge dalla stringa di connessione, come nei permessi.
+
+**Dove:** `src/AppEngine.Licensing`, `tests/AppEngine.Licensing.Tests`.
+
+**Verifica:** test visto fallire prima della correzione; build e tutti i test verdi.
+
+---
+
 ### Chiave della cache dei permessi con SQLite
 
 **Perché:** con un percorso relativo la chiave cambiava tra connessione aperta e chiusa: l'amministrazione si fermava con un errore e una revoca poteva non svuotare la cache.
