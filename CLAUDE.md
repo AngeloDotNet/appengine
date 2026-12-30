@@ -5,7 +5,7 @@ I moduli sono in `.claude/rules/` e Claude Code li carica da solo. Sempre carica
 
 Con la sincronizzazione attiva per il progetto (`"sincronizzazione": true` nella sua voce di `~/.claude/kit-progetti.json`, spenta per default) le regole si allineano da sole all'avvio della sessione; le domande in sospeso si risolvono una alla volta con `/kit:regole` (caso C).
 
-- **Versione delle regole copiate:** `core.md` v4.11 del 2026-12-28
+- **Versione delle regole copiate:** `core.md` v4.11 del 2026-12-29
 - **Moduli rimossi o non attivati (fuori ambito):** frontend, frontend-angular, frontend-sicurezza-test, blazor, mobile (libreria .NET senza frontend né client mobile); docker, backend-email, feature-workflow (in `.claude/rules-optional/`)
 - **Moduli opzionali attivati:** `backend-infra.md` (2026-12-27), per la cache del pacchetto `TinyAppEngine.Caching`; le parti su RabbitMQ, outbox ed eventi non sono in uso.
 
@@ -15,7 +15,7 @@ Con la sincronizzazione attiva per il progetto (`"sincronizzazione": true` nella
 ## Generale
 - Definire il plan e registrarlo come issue padre su GitHub, con i passi come sub-issue (`workflow.md` §6, punto 15)
 - Il plan va seguito step by step: ogni step richiede un OK esplicito prima di procedere
-- Git secondo `core.md` §5c e `git-flusso.md`: branch di lavoro e commit locali senza conferma; `push`, PR, tag e rilasci solo con il via dell'utente (anche tramite le skill `/kit:pr` e `/kit:consegna`), mai push diretto su `main` o `develop`; il merge delle PR resta all'utente, salvo la sincronizzazione `main` → `develop`; i branch di lavoro si cancellano solo dopo aver verificato che la PR è mergiata
+- Git secondo `core.md` §5c e `git-flusso.md`: branch di lavoro e commit locali senza conferma; `push`, PR, tag e rilasci solo con il via dell'utente (anche tramite le skill `/kit:pull-request` e `/kit:consegna`), mai push diretto su `main` o `develop`; il merge delle PR resta all'utente, salvo la sincronizzazione `main` → `develop`; i branch di lavoro si cancellano solo dopo aver verificato che la PR è mergiata
 - Unit test e integration test
 - Pattern Async/Await e Dependency Injection (la Unit of Work è opzionale, vedi "Scelte di progetto (engine v2)")
 - Aggiungere commenti in inglese ai metodi pubblici, se presenti nel codice in italiano o totalmente assenti, aggiungere i commenti in inglese corrispondenti.

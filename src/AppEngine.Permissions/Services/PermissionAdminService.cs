@@ -308,12 +308,12 @@ internal sealed class PermissionAdminService<TDbContext>(
 
         if (CreateFromRequest(current) is { } created)
         {
-            return Checked(new Session(created, created, prefix));
+            return Checked(new Session(created, created, prefix), current);
         }
 
         var scope = scopes.CreateAsyncScope();
 
-        return Checked(new Session(scope.ServiceProvider.GetRequiredService<TDbContext>(), scope, prefix));
+        return Checked(new Session(scope.ServiceProvider.GetRequiredService<TDbContext>(), scope, prefix), current);
     }
 
     // Costruito con i servizi della richiesta: vede ciò che l'applicazione vi ha scelto, per esempio il tenant
@@ -338,9 +338,11 @@ internal sealed class PermissionAdminService<TDbContext>(
         return created;
     }
 
-    private Session Checked(Session session)
+    private Session Checked(Session session, DbContext current)
     {
-        if (PermissionCacheScope.Prefix(databaseKey, session.Context) == session.Prefix)
+        // Il modello cambia, per esempio, quando l'applicazione sceglie lo schema in base alla richiesta
+        if (PermissionCacheScope.Prefix(databaseKey, session.Context) == session.Prefix
+            && ReferenceEquals(session.Context.Model, current.Model))
         {
             return session;
         }

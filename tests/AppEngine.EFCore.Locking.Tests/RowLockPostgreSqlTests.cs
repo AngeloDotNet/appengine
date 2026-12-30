@@ -27,5 +27,11 @@ public sealed class RowLockPostgreSqlTests() : RowLockServerTests(PostgreSqlFact
     public Task AlreadyTracked_IsRefreshedFromTheDatabase() => AlreadyTracked_IsRefreshedFromTheDatabaseCore();
 
     [PostgreSqlFact]
+    public Task NoTrackingContext_SavesTheChangeToTheLockedRow() => NoTrackingContext_SavesTheChangeToTheLockedRowCore();
+
+    [PostgreSqlFact]
+    public Task TrackedWithABinaryKey_IsRefreshedFromTheDatabase() => TrackedWithABinaryKey_IsRefreshedFromTheDatabaseCore();
+
+    [PostgreSqlFact]
     public Task TrackedWithPendingChanges_Throws() => TrackedWithPendingChanges_ThrowsCore();
 }

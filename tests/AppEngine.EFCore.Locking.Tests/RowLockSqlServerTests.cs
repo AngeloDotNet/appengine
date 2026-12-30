@@ -27,5 +27,11 @@ public sealed class RowLockSqlServerTests() : RowLockServerTests(SqlServerFactAt
     public Task AlreadyTracked_IsRefreshedFromTheDatabase() => AlreadyTracked_IsRefreshedFromTheDatabaseCore();
 
     [SqlServerFact]
+    public Task NoTrackingContext_SavesTheChangeToTheLockedRow() => NoTrackingContext_SavesTheChangeToTheLockedRowCore();
+
+    [SqlServerFact]
+    public Task TrackedWithABinaryKey_IsRefreshedFromTheDatabase() => TrackedWithABinaryKey_IsRefreshedFromTheDatabaseCore();
+
+    [SqlServerFact]
     public Task TrackedWithPendingChanges_Throws() => TrackedWithPendingChanges_ThrowsCore();
 }

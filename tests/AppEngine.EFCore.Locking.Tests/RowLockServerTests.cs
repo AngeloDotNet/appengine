@@ -32,6 +32,7 @@ public abstract class RowLockServerTests(string variable) : IAsyncLifetime
         await db.Database.EnsureCreatedAsync();
         db.Add(new Stock { Code = new Code("a"), Quantity = 10, TenantId = tenantA, Note = new Note { Text = "first" } });
         db.Add(new Stock { Code = new Code("gone"), Quantity = 1, TenantId = tenantA, IsDeleted = true });
+        db.Add(new Blob { Id = [1, 2], Quantity = 10 });
         await db.SaveChangesAsync();
     }
 
@@ -120,6 +121,40 @@ public abstract class RowLockServerTests(string variable) : IAsyncLifetime
         Assert.Equal(0, stock.Quantity);
     }
 
+    protected async Task NoTrackingContext_SavesTheChangeToTheLockedRowCore()
+    {
+        using (var db = Create(tenantA))
+        {
+            db.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            (await db.FindForUpdateAsync<Stock>(new Code("a")))!.Quantity = 6;
+            await db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+
+        using var check = Create(tenantA);
+        Assert.Equal(6, (await check.Set<Stock>().SingleAsync(s => s.Code == new Code("a"))).Quantity);
+    }
+
+    // Due array con gli stessi byte non sono «uguali» per Equals
+    protected async Task TrackedWithABinaryKey_IsRefreshedFromTheDatabaseCore()
+    {
+        using var db = Create(tenantA);
+        var stale = await db.Set<Blob>().SingleAsync();
+
+        using (var writer = Create(tenantA))
+        {
+            (await writer.Set<Blob>().SingleAsync()).Quantity = 3;
+            await writer.SaveChangesAsync();
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var locked = await db.FindForUpdateAsync<Blob>(new byte[] { 1, 2 });
+
+        Assert.Same(stale, locked);
+        Assert.Equal(3, locked!.Quantity);
+    }
+
     private async Task<IAsyncDisposable> BeginWithoutWaitingAsync(DbContext db)
     {
         var transaction = await db.Database.BeginTransactionAsync();
@@ -155,6 +190,13 @@ public abstract class RowLockServerTests(string variable) : IAsyncLifetime
         public Note? Note { get; set; }
     }
 
+    private sealed class Blob
+    {
+        public byte[] Id { get; set; } = [];
+
+        public int Quantity { get; set; }
+    }
+
     private sealed class Note
     {
         public string Text { get; set; } = "";
@@ -165,7 +207,9 @@ public abstract class RowLockServerTests(string variable) : IAsyncLifetime
         private readonly Guid tenant = tenant;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
-            => modelBuilder.Entity<Stock>(stock =>
+        {
+            modelBuilder.Entity<Blob>().Property(b => b.Id).HasMaxLength(16);
+            modelBuilder.Entity<Stock>(stock =>
             {
                 stock.HasKey(s => s.Code);
                 stock.Property(s => s.Code).HasConversion(c => c.Value, v => new Code(v)).HasMaxLength(50);
@@ -185,5 +229,6 @@ public abstract class RowLockServerTests(string variable) : IAsyncLifetime
                 stock.HasQueryFilter("Tenant", s => s.TenantId == this.tenant);
                 stock.HasQueryFilter("SoftDelete", s => !s.IsDeleted);
             });
+        }
     }
 }
