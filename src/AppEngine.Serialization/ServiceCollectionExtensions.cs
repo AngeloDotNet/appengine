@@ -22,22 +22,26 @@ public static class ServiceCollectionExtensions
                 options.SerializerOptions.Converters.Add(new UtcDateTimeConverter());
 
                 options.SerializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
-
-                options.SerializerOptions.TypeInfoResolver = options.SerializerOptions.TypeInfoResolver?.WithAddedModifier(OmitStructsWithoutValue);
             });
+
+            // Dopo ogni Configure: il modifier avvolge la catena finale, compresi i context aggiunti dall'applicazione
+            services.PostConfigure<Microsoft.AspNetCore.Http.Json.JsonOptions>(options =>
+                options.SerializerOptions.TypeInfoResolver = options.SerializerOptions.TypeInfoResolver?.WithAddedModifier(OmitStructsWithoutValue));
 
             return services;
         }
     }
 
-    // JsonElement e ImmutableArray non assegnati non sono null, ma scriverli lancia un'eccezione: si omettono
+    // JsonElement, ImmutableArray e ArraySegment non assegnati non sono null, ma scriverli lancia un'eccezione: si omettono
     private static void OmitStructsWithoutValue(JsonTypeInfo typeInfo)
     {
         foreach (var property in typeInfo.Properties)
         {
             var type = property.PropertyType;
 
-            if (type != typeof(JsonElement) && !(type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ImmutableArray<>)))
+            var definition = type.IsGenericType ? type.GetGenericTypeDefinition() : null;
+
+            if (type != typeof(JsonElement) && definition != typeof(ImmutableArray<>) && definition != typeof(ArraySegment<>))
             {
                 continue;
             }
