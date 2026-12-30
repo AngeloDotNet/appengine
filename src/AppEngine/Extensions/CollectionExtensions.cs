@@ -12,6 +12,7 @@ public static class CollectionExtensions
         /// </summary>
         /// <param name="action">The action to execute for each element.</param>
         /// <returns>The elements the action ran on, to allow chaining: the original collection, or a list when the sequence is deferred.</returns>
+        /// <remarks>A deferred sequence is kept in memory entirely: use a plain <c>foreach</c> for very long or endless sequences.</remarks>
         public IEnumerable<TSource> ForEach(Action<TSource> action)
         {
             ArgumentNullException.ThrowIfNull(source);
@@ -46,6 +47,7 @@ public static class CollectionExtensions
         /// <param name="action">The asynchronous action to execute for each element.</param>
         /// <param name="cancellationToken">Token used to cancel the iteration.</param>
         /// <returns>The elements the action ran on, to allow chaining: the original collection, or a list when the sequence is deferred.</returns>
+        /// <remarks>A deferred sequence is kept in memory entirely: use a plain <c>foreach</c> for very long or endless sequences.</remarks>
         public async Task<IEnumerable<TSource>> ForEachAsync(Func<TSource, Task> action, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(source);

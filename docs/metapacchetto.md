@@ -53,5 +53,5 @@ var hasItems = names.HasItems();                            // true
 ## Altro sugli endpoint
 
 - `MapEndpoints` accetta un assembly e un filtro sui tipi; `MapEndpointsFromAssemblyContaining<T>()` usa l'assembly di `T`, `MapEndpoints<T>()` registra una sola classe.
-- `ForEach` ed `ForEachAsync` restituiscono gli elementi su cui hanno eseguito l'azione: la collezione di partenza, oppure una lista quando la sequenza è differita.
+- `ForEach` ed `ForEachAsync` restituiscono gli elementi su cui hanno eseguito l'azione: la collezione di partenza, oppure una lista quando la sequenza è differita. In questo secondo caso tutti gli elementi letti restano in memoria: per una sequenza molto lunga o senza fine usare un normale `foreach`.
 - Per il documento OpenAPI: `ProducesDefaultProblem(...)` dichiara gli stati di errore, `WithResponseDescription(stato, testo)` descrive una risposta, `WithLocationHeader()` dichiara l'intestazione `Location`.
