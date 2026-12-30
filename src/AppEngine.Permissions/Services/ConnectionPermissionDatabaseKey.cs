@@ -5,7 +5,25 @@ namespace AppEngine.Permissions.Services;
 internal sealed class ConnectionPermissionDatabaseKey : IPermissionDatabaseKey
 {
     // Server e database della connessione: non contengono la password
-    public string GetKey(DbContext context) => $"{context.Database.GetDbConnection().DataSource}\n{DatabaseName(context)}";
+    public string GetKey(DbContext context) => $"{DataSource(context)}\n{DatabaseName(context)}";
+
+    // SQLite da aperto riporta il percorso completo e da chiuso quello scritto: vale sempre quello della stringa di connessione
+    private static string DataSource(DbContext context)
+    {
+        var connection = context.Database.GetDbConnection();
+
+        if (context.Database.ProviderName != "Microsoft.EntityFrameworkCore.Sqlite")
+        {
+            return connection.DataSource;
+        }
+
+        var parts = new DbConnectionStringBuilder { ConnectionString = connection.ConnectionString };
+
+        return (parts.TryGetValue("Data Source", out var value) || parts.TryGetValue("DataSource", out value)
+            || parts.TryGetValue("Filename", out value)) && value is string configured
+            ? configured
+            : connection.DataSource;
+    }
 
     // Con SQL Server il nome va nella stringa di connessione: senza, a connessione chiusa risulta vuoto e da aperta no
     private static string DatabaseName(DbContext context)
