@@ -42,7 +42,39 @@ public sealed class HttpJsonOptionsTests
         Assert.Equal("""{"id":1}""", json);
     }
 
+    [Fact]
+    public void AddHttpJsonOptions_UnsetArraySegment_IsOmitted()
+    {
+        using var provider = new ServiceCollection().AddHttpJsonOptions().BuildServiceProvider();
+        var options = provider.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
+
+        var json = JsonSerializer.Serialize(new UnsetSegment(1, default), options);
+
+        Assert.Equal("""{"id":1}""", json);
+    }
+
+    // Il modello dei template AOT: il context è inserito in testa alla catena dopo AddHttpJsonOptions
+    [Fact]
+    public void AddHttpJsonOptions_ContextInsertedLater_UnsetStructsAreOmitted()
+    {
+        var services = new ServiceCollection().AddHttpJsonOptions();
+        services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, LaterContext.Default));
+        using var provider = services.BuildServiceProvider();
+        var options = provider.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
+
+        var json = JsonSerializer.Serialize(new Later(1, default), options);
+
+        Assert.Equal("""{"id":1}""", json);
+    }
+
     private sealed record Unset(int Id, JsonElement Extra);
 
     private sealed record UnsetList(int Id, System.Collections.Immutable.ImmutableArray<int> Items);
+
+    private sealed record UnsetSegment(int Id, ArraySegment<int> Items);
 }
+
+internal sealed record Later(int Id, JsonElement Extra);
+
+[System.Text.Json.Serialization.JsonSerializable(typeof(Later))]
+internal sealed partial class LaterContext : System.Text.Json.Serialization.JsonSerializerContext;
