@@ -120,16 +120,17 @@ public static class GenericCrudEndpoints
         Delegate handler2 = async ([FromBody] TCreateDto dto, TDbContext db, HttpContext http, CancellationToken ct) =>
         {
             var entity = toEntityFromCreate(dto);
+            db.Set<TEntity>().Add(entity);
 
             // Una chiave così non si potrebbe più leggere, modificare né cancellare: la rotta /{id} non decodifica %2F,
-            // una chiave vuota coincide con la raccolta e "." e ".." vengono risolti come segmenti del percorso
+            // una chiave vuota coincide con la raccolta e "." e ".." vengono risolti come segmenti del percorso.
+            // Il controllo segue Add, che genera le chiavi configurate per esserlo
             if (idSelector(entity) is string key && (key is "" or "." or ".." || key.Contains('/')))
             {
                 return Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: "ERROR_KEY_NOT_ALLOWED",
                     detail: "The key must not be empty, '.' or '..' and must not contain '/'.");
             }
 
-            db.Set<TEntity>().Add(entity);
             if (await SaveAsync<TEntity>(db, alreadyExistsKey, ct) is { } failure)
             {
                 return failure;
