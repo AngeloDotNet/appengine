@@ -4,6 +4,21 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-30
 
+### EFCore 5.0 ed EFCore.Repositories 3.0
+
+**Perché:** togliere la libreria di Marco Minerva anche dall'accesso ai dati (#339, #343).
+
+**Cosa:**
+
+- **Rottura:** il CRUD generico e `GetPagedAsync` restituiscono il `PaginatedList<T>` di `TinyAppEngine.Results.Abstractions`: `pageIndex` (da zero) diventa `pageNumber` (da 1), anche nel JSON;
+- i due pacchetti non dipendono più da `OperationResultTools`; resta da migrare solo `Licensing`.
+
+**Dove:** `src/AppEngine.EFCore/`, `src/AppEngine.EFCore.Repositories/`, i test del CRUD, dei repository e di architettura.
+
+**Verifica:** build senza warning, `dotnet test` e `dotnet format` puliti, nessun pacchetto vulnerabile.
+
+---
+
 ### Results per i controller MVC
 
 **Perché:** usare i risultati anche nei controller, rispettando le impostazioni di MVC (#339, #342).

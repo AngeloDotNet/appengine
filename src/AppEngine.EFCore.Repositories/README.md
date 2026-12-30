@@ -67,14 +67,14 @@ Il repository non applica autorizzazione, filtri per tenant o controlli di propr
 
 - **Ordinamento:** le pagine sono sempre ordinate. `sortBy` accetta solo i nomi registrati (senza distinzione tra maiuscole e minuscole); la chiave chiude l'ordinamento. Senza nomi registrati si ordina per chiave.
 - **Errori:** `sortBy` sconosciuto produce `ArgumentException`; `pageNumber` o `pageSize` fuori limite `ArgumentOutOfRangeException`. L'applicazione decide come tradurli in risposta HTTP (di norma `400`).
-- **Paginazione:** `pageNumber` parte da 1, `PageIndex` nel risultato da 0.
+- **Paginazione:** `pageNumber` parte da 1, sia nella chiamata sia nel risultato. Fino alla 2.x il risultato aveva `PageIndex`, da zero.
 - **Cancellazione logica:** le letture includono i record cancellati, salvo `ApplySoftDeleteQueryFilter()` nel `DbContext`.
 
 ## Compatibilità
 
 - **Framework:** .NET 10 (`net10.0`).
-- **Dipendenze:** `Microsoft.EntityFrameworkCore` e `OperationResultTools`, con le versioni fissate in `Directory.Packages.props`.
-- **Pacchetti AppEngine:** `TinyAppEngine.EFCore`.
+- **Dipendenze:** `Microsoft.EntityFrameworkCore`, con le versioni fissate in `Directory.Packages.props`.
+- **Pacchetti AppEngine:** `TinyAppEngine.EFCore` e `TinyAppEngine.Results.Abstractions` (tipo `PaginatedList<T>`, namespace `AppEngine.Results`).
 
 ## Licenza
 
