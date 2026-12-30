@@ -4,7 +4,7 @@
 
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
 
-Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso comune, registrazione automatica degli endpoint minimal API, accesso ai dati con Entity Framework Core, infrastruttura per OpenAPI e autenticazione, serializzazione JSON, localizzazione, gestione delle eccezioni, validazione delle richieste, header di sicurezza e rate limiting, permessi, multi-tenancy, cache.
+Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso comune, registrazione automatica degli endpoint minimal API, accesso ai dati con Entity Framework Core, infrastruttura per OpenAPI e autenticazione, serializzazione JSON, localizzazione, gestione delle eccezioni, validazione delle richieste, header di sicurezza e rate limiting, permessi, licenze, multi-tenancy, cache.
 
 [Pacchetti](#pacchetti) · [Installazione](#installazione) · [Documentazione](#documentazione) · [Struttura](#struttura-del-repository) · [Sicurezza](#sicurezza) · [Dipendenze](#dipendenze) · [Licenza](#licenza)
 

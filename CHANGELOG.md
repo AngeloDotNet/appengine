@@ -4,6 +4,28 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-30
 
+### Rilascio 5.0.0
+
+**Aggiunto:**
+
+- nuovo pacchetto `TinyAppEngine.Licensing` 1.0: piani, licenze di aziende e utenti, posti e quote;
+- nuovi pacchetti `Permissions`, `Security` (nel metapacchetto), `Auth.Keycloak` e `Auth.Identity`;
+- un database per tenant in `Permissions` 1.1 e blocco di riga su SQL Server e PostgreSQL in `EFCore` 4.1;
+- multi-tenancy facoltativa, concorrenza ottimistica nel CRUD generico e `ExecuteInTransactionAsync`.
+
+**Modificato:**
+
+- **Rottura:** `TinyAppEngine` 5.0 rimuove `CollectionExtensions.ToListAsync` e `DateTimeOffset.ToDateOnly()` restituisce la data scritta nel valore;
+- **Rottura:** `Serialization` 3.0 legge come UTC le date senza offset e HTTP JSON omette solo i valori `null`;
+- **Rottura:** `Auth` 3.0 richiede `ExpirationTime`, `OpenApi` 3.0 le credenziali di Swagger con l'autenticazione attiva e `Localization` 3.0 accetta solo fusi IANA;
+- i passaggi sono nella [guida di migrazione](docs/migrazione-v2.md).
+
+**Corretto:** CRUD generico (chiavi, duplicati, `Location`), schema OpenAPI e date di sunset, mappatura delle route, flag degli enum, sequenze differite, transazioni fallite, amministrazione dei permessi e percorsi SQLite relativi.
+
+**Sicurezza:** scadenza del token obbligatoria, password di Swagger UI, nome utente nei log, controllo delle funzioni sugli hub e nome del database richiesto con SQL Server.
+
+---
+
 ### Licenze con un percorso SQLite relativo
 
 **Perché:** con un percorso relativo e la connessione della richiesta già aperta, le licenze si fermavano con un errore (issue #333).

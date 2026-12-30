@@ -7,7 +7,7 @@ La v2 divide le librerie in pacchetti più piccoli e introduce rotture volute. I
 | v1 | v2 |
 |---|---|
 | `TinyAppEngine` | `TinyAppEngine` 5.0, ora metapacchetto: porta `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Serialization`, `Tools` e `Validations` |
-| `TinyAppEngine.EFCore` | `TinyAppEngine.EFCore` 4.0; repository e unit of work in `TinyAppEngine.EFCore.Repositories` e `TinyAppEngine.EFCore.UnitOfWork` (opzionali) |
+| `TinyAppEngine.EFCore` | `TinyAppEngine.EFCore` 4.1; repository e unit of work in `TinyAppEngine.EFCore.Repositories` e `TinyAppEngine.EFCore.UnitOfWork` (opzionali) |
 | `TinyAppEngine.Tools` | `TinyAppEngine.Tools` 4.0 (solo schemi di sicurezza OpenAPI), più `Auth`, `OpenApi`, `Results`, `Errors`, `Serialization` e `Localization` |
 | `TinyAppEngine.Validations` | `TinyAppEngine.Validations` |
 | (nel core) `HttpContextEnricher` | `TinyAppEngine.Logging.Serilog` (opzionale) |
