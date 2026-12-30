@@ -64,6 +64,5 @@ Con la sincronizzazione attiva per il progetto (`"sincronizzazione": true` nella
 - **Classi estensibili non `sealed` (deroga a `backend.md` §3):** `Repository<TEntity, TKey, TDbContext>` e `JwtBearerService` restano aperte all'estensione (membri `virtual` e `protected`); tutte le altre classi pubbliche sono `sealed`. Decisione dell'utente (2026-12-27).
 <!-- Integrazione GitHub: riga fissa letta dal hook guard-commands (git-flusso.md, «Integrazione GitHub: operazioni consentite e GitHub CLI»). GitHub CLI installata e autenticata; registrata il 2026-11-26. -->
 
-- **Errori di validazione con stato 422 (deroga a `backend-app.md` §4.1 e `contratto.md` §1):** la validazione dei campi risponde `422`, non `400`; il `400` resta per la richiesta malformata. Motivo: è il comportamento già in uso nei filtri di validazione dell'engine. Decisione dell'utente (2026-12-24).
 - **GitHub CLI (gh) installata:** sì (2026-11-26)
 - **Moduli di sicurezza divisi:** i rimandi alle sezioni di sicurezza vanno letti nei file `security.md` (segreti e principi minimi), `security-avanzata.md` (progettazione sicura, crittografia, test di input, supply chain), `security-strutturato.md` (ASVS, incidenti, test automatici, dati) e `security-backend.md` (backend).
