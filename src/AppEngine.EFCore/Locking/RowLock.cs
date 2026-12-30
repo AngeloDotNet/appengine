@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 
+using IsolationLevel = System.Data.IsolationLevel;
+
 namespace AppEngine.EFCore.Locking;
 
 /// <summary>
@@ -14,11 +16,13 @@ public static class RowLock
 
     /// <summary>
     /// Reads an entity by primary key and locks its row until the current transaction ends, so that other
-    /// transactions asking for the same row wait. Query filters apply: a row they hide is neither returned nor locked.
+    /// transactions asking for the same row wait. Query filters apply: a row they already hide is neither returned nor locked.
     /// </summary>
     /// <remarks>
-    /// An instance already tracked by the context is reloaded with the values read under the lock.
-    /// Only the row of the entity is locked, not the rows of related entities.
+    /// The returned entity is tracked, also when the context queries without tracking. An instance already tracked
+    /// is reloaded, with its owned values, with what is read under the lock. Only the row of the entity is locked,
+    /// not the rows of related entities. When another transaction hides the row while this one waits for it, the
+    /// result is <see langword="null"/> but the row stays locked until the transaction ends.
     /// </remarks>
     /// <typeparam name="TEntity">An entity with a single primary key, mapped to one table.</typeparam>
     /// <param name="dbContext">The context, with a transaction already started.</param>
@@ -38,7 +42,12 @@ public static class RowLock
         var entityType = dbContext.Model.FindEntityType(typeof(TEntity))
             ?? throw new InvalidOperationException($"'{typeof(TEntity).Name}' is not an entity of this context.");
 
-        var sql = BuildSql(dbContext, entityType, forUpdate: false);
+        // Con questi livelli SQL Server terrebbe fino al commit il blocco condiviso della pre-lettura, e due transazioni
+        // sulla stessa riga andrebbero in deadlock quando scrivono
+        var releaseReadLock = dbContext.Database.CurrentTransaction?.GetDbTransaction().IsolationLevel
+            is IsolationLevel.RepeatableRead or IsolationLevel.Serializable;
+
+        var sql = BuildSql(dbContext, entityType, forUpdate: false, releaseReadLock);
         var lockingSql = BuildSql(dbContext, entityType, forUpdate: true);
         var property = entityType.FindPrimaryKey()!.Properties[0];
 
@@ -52,12 +61,22 @@ public static class RowLock
             throw new InvalidOperationException("FindForUpdateAsync needs an active transaction: without one the lock would end at once.");
         }
 
-        var tracked = dbContext.ChangeTracker.Entries<TEntity>()
-            .FirstOrDefault(entry => Equals(entry.Property(property.Name).CurrentValue, key));
+        return await ReadUnderLockAsync<TEntity>(dbContext, property, sql, lockingSql, key, cancellationToken);
+    }
 
-        if (tracked is not null && tracked.State is not EntityState.Unchanged)
+    // Separato dal testo SQL, che dipende dal motore: il resto si prova anche senza un server
+    internal static async Task<TEntity?> ReadUnderLockAsync<TEntity>(DbContext dbContext, IProperty property, string sql,
+        string lockingSql, object key, CancellationToken cancellationToken)
+        where TEntity : class
+    {
+        var trackedEntries = dbContext.ChangeTracker.Entries<TEntity>().ToList();
+        var trackedBefore = trackedEntries.Select(entry => (object)entry.Entity).ToHashSet(ReferenceEqualityComparer.Instance);
+        var comparer = property.GetKeyValueComparer();
+        var sameKey = trackedEntries.FirstOrDefault(entry => comparer.Equals(entry.Property(property.Name).CurrentValue, key));
+
+        if (sameKey is not null)
         {
-            throw new InvalidOperationException("The entity has unsaved changes, which reading it again would lose.");
+            ThrowIfChanged(dbContext, sameKey);
         }
 
         // Prima senza blocco: una riga nascosta dai filtri (altro tenant, cancellata) non va bloccata
@@ -66,18 +85,68 @@ public static class RowLock
             return null;
         }
 
-        var entity = await Query<TEntity>(dbContext, property, lockingSql, key).SingleOrDefaultAsync(cancellationToken);
+        // Tracciata anche se il contesto legge senza tracciamento: le modifiche sotto blocco vanno salvate
+        var locked = Query<TEntity>(dbContext, property, lockingSql, key).AsTracking();
+        var entity = await locked.SingleOrDefaultAsync(cancellationToken);
 
-        // La query restituisce l'istanza già tracciata con i valori di prima: vanno riletti
-        if (entity is not null && tracked is not null)
+        if (entity is null || !trackedBefore.Contains(entity))
         {
-            await tracked.ReloadAsync(cancellationToken);
+            return entity;
         }
 
-        return entity;
+        // La query restituisce l'istanza già tracciata con i valori di prima: vanno riletti. Il confronto è per istanza,
+        // perché per il database sono uguali anche chiavi che per .NET non lo sono (per esempio maiuscole e minuscole)
+        var entry = dbContext.Entry<TEntity>(entity);
+        ThrowIfChanged(dbContext, entry);
+
+        // I dati owned sono voci separate, che ReloadAsync non rilegge: si staccano e li ricarica la query
+        var owned = OwnedEntries(dbContext, entry).ToList();
+
+        foreach (var ownedEntry in owned)
+        {
+            ownedEntry.State = EntityState.Detached;
+        }
+
+        foreach (var navigation in entry.Navigations.Where(n => n.Metadata is INavigation { ForeignKey.IsOwnership: true, IsOnDependent: false }))
+        {
+            navigation.CurrentValue = null;
+        }
+
+        await entry.ReloadAsync(cancellationToken);
+
+        return await locked.SingleOrDefaultAsync(cancellationToken);
     }
 
-    internal static string BuildSql(DbContext dbContext, IEntityType entityType, bool forUpdate)
+    private static void ThrowIfChanged(DbContext dbContext, EntityEntry entry)
+    {
+        if (entry.State is not EntityState.Unchanged || OwnedEntries(dbContext, entry).Any(owned => owned.State is not EntityState.Unchanged))
+        {
+            throw new InvalidOperationException("The entity has unsaved changes, which reading it again would lose.");
+        }
+    }
+
+    // Si cercano tra le voci tracciate, non dalle navigazioni: un dato owned rimosso non è più raggiungibile da lì
+    private static IEnumerable<EntityEntry> OwnedEntries(DbContext dbContext, EntityEntry owner)
+    {
+        foreach (var entry in dbContext.ChangeTracker.Entries().ToList())
+        {
+            if (entry.Metadata.FindOwnership() is not { } ownership || !ownership.PrincipalEntityType.IsAssignableFrom(owner.Metadata)
+                || !ownership.Properties.Zip(ownership.PrincipalKey.Properties).All(pair => pair.Second.GetKeyValueComparer()
+                    .Equals(entry.Property(pair.First.Name).CurrentValue, owner.Property(pair.Second.Name).CurrentValue)))
+            {
+                continue;
+            }
+
+            yield return entry;
+
+            foreach (var nested in OwnedEntries(dbContext, entry))
+            {
+                yield return nested;
+            }
+        }
+    }
+
+    internal static string BuildSql(DbContext dbContext, IEntityType entityType, bool forUpdate, bool releaseReadLock = false)
     {
         var provider = dbContext.Database.ProviderName;
 
@@ -109,6 +178,10 @@ public static class RowLock
         if (forUpdate && provider == SqlServerProvider)
         {
             from += " WITH (UPDLOCK, ROWLOCK)";
+        }
+        else if (releaseReadLock && provider == SqlServerProvider)
+        {
+            from += " WITH (READCOMMITTEDLOCK)";
         }
 
         var sql = $"SELECT {columns} FROM {from} WHERE {keyColumn} = {KeyParameter}";
