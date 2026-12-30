@@ -4,6 +4,19 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-30
 
+### Regole del progetto allineate al template
+
+**Perché:** il template del kit ha regole più recenti sulla libreria di gestione degli errori.
+
+**Cosa:**
+
+- `backend.md`, `backend-app.md`, `backend-architecture.md`, `contratto.md` e `workflow.md`: la libreria dei risultati dipende dal riferimento a `TinyAppEngine.Results.Abstractions`;
+- `CLAUDE.md`: data delle regole copiate.
+
+**Verifica:** confronto con il template senza differenze nei file di regole; nessun codice modificato.
+
+---
+
 ### Rilascio 6.0.0
 
 **Aggiunto:**
