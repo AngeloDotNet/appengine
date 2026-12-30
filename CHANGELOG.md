@@ -2,21 +2,28 @@
 
 Registro degli interventi sul progetto, uno per intervento, con i giorni più recenti in alto.
 
+## 2026-12-30
+
+### Amministrazione dei permessi e schema per tenant
+
+**Perché:** con una factory e lo schema scelto per richiesta, il contesto di un nuovo scope poteva avere un modello diverso, con la stessa chiave del database.
+**Cosa:** oltre alla chiave si confronta il modello EF: se cambia, l'amministrazione genera `InvalidOperationException` senza scrivere.
+**Dove:** `src/AppEngine.Permissions`.
+**Verifica:** test visto fallire prima della modifica.
+
+---
+
+### Correzioni al blocco delle righe
+
+**Perché:** un'entità già tracciata poteva restare con valori vecchi (chiave uguale solo per il database, dati owned), con `NoTracking` le modifiche si perdevano e con `Serializable` la pre-lettura poteva portare a un deadlock.
+**Cosa:** l'entità già tracciata è riconosciuta per istanza e riletta con i dati owned; la lettura con blocco traccia sempre; con `RepeatableRead` e `Serializable` su SQL Server la pre-lettura rilascia subito il suo blocco.
+**Dove:** `src/AppEngine.EFCore/Locking`, `tests/AppEngine.EFCore.Locking.Tests`.
+**Verifica:** test su SQLite, 5 visti fallire prima della correzione; per il blocco di `Serializable` è verificato solo il testo SQL.
+**Note:** gli scenari su SQL Server e PostgreSQL restano da eseguire su un server vero.
+
 ---
 
 ## 2026-12-29
-
-### Blocco di riga con parti owned già caricate
-
-**Perché:** la rilettura di un'entità già tracciata non aggiornava le parti owned, che restavano vecchie anche dopo il blocco.
-
-**Cosa:** `FindForUpdateAsync` genera `InvalidOperationException` se l'entità è già tracciata e ha tipi owned.
-
-**Dove:** `src/AppEngine.EFCore`, `docs/concorrenza.md` e i test del blocco.
-
-**Verifica:** test visto fallire prima della correzione, su PostgreSQL.
-
----
 
 ### Nome del database richiesto con SQL Server
 
@@ -78,6 +85,8 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 **Cosa:** chiavi di cache separate per database, amministrazione sul database della richiesta, `IPermissionDatabaseKey` per i casi che la connessione non distingue; `TinyAppEngine.Permissions` 1.1.
 
+**Note:** le chiavi di cache cambiano formato: con la cache distribuita, dopo l'aggiornamento vanno riavviate tutte le istanze o svuotata la cache, altrimenti le revoche non raggiungono quelle vecchie.
+
 **Dove:** `src/AppEngine.Permissions`.
 
 **Verifica:** test con due database SQLite, visti fallire prima della modifica.
@@ -128,7 +137,7 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 **Perché:** con `AddHttpJsonOptions()` un valore `0`, `false` o il primo valore di un enum spariva dal JSON, e il client non lo distingueva da un valore assente.
 
-**Cosa:** si omettono solo i `null`, oltre ai `JsonElement` e agli `ImmutableArray` non assegnati, che non si possono scrivere; la modifica fa parte di `TinyAppEngine.Serialization` 3.0.
+**Cosa:** si omettono solo i `null`, oltre ai `JsonElement`, agli `ImmutableArray` e agli `ArraySegment` non assegnati, che non si possono scrivere, anche con un `JsonSerializerContext` aggiunto dopo; la modifica fa parte di `TinyAppEngine.Serialization` 3.0.
 
 **Dove:** `src/AppEngine.Serialization`, `docs/migrazione-v2.md`.
 
@@ -196,11 +205,12 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 **Perché:** una chiave o un valore unico già presente faceva rispondere 500.
 
-**Cosa:** `POST` e `PUT` rispondono `409` con `ERROR_<ENTITÀ>_ALREADY_EXISTS`, senza dettagli del database; i duplicati di altre entità e quelli in `DELETE` restano errori; il duplicato si riconosce su PostgreSQL, SQL Server e SQLite, senza pacchetti nuovi.
+**Cosa:** `POST` e `PUT` rispondono `409` con `ERROR_<ENTITÀ>_ALREADY_EXISTS`, senza dettagli del database; i duplicati in `DELETE` restano errori, come quelli di altre entità salvate con un comando separato; il duplicato si riconosce su PostgreSQL, SQL Server e SQLite, senza pacchetti nuovi.
 
 **Dove:** `src/AppEngine.EFCore`.
 
 **Verifica:** test di integrazione su SQLite e con gli errori di PostgreSQL e SQL Server simulati, visti fallire prima della correzione; nessuna prova su un server PostgreSQL o SQL Server vero.
+**Note:** quando EF raggruppa i comandi in un batch (PostgreSQL, SQL Server), il duplicato di un’altra entità salvata insieme, per esempio una riga di audit, riceve comunque il `409` dell’entità.
 
 ---
 

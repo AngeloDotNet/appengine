@@ -3,7 +3,7 @@ using Npgsql;
 namespace AppEngine.EFCore.Locking.Tests;
 
 /// <summary>
-/// Test del blocco di riga su PostgreSql.
+/// Row lock tests on PostgreSQL.
 /// </summary>
 public sealed class RowLockPostgreSqlTests() : RowLockServerTests(PostgreSqlFactAttribute.Variable)
 {
@@ -24,7 +24,7 @@ public sealed class RowLockPostgreSqlTests() : RowLockServerTests(PostgreSqlFact
     public Task DeletedMissingOrHostileKey_ReturnsNull() => DeletedMissingOrHostileKey_ReturnsNullCore();
 
     [PostgreSqlFact]
-    public Task TrackedWithOwnedValues_Throws() => TrackedWithOwnedValues_ThrowsCore();
+    public Task AlreadyTracked_IsRefreshedFromTheDatabase() => AlreadyTracked_IsRefreshedFromTheDatabaseCore();
 
     [PostgreSqlFact]
     public Task NoTrackingContext_SavesTheChangeToTheLockedRow() => NoTrackingContext_SavesTheChangeToTheLockedRowCore();

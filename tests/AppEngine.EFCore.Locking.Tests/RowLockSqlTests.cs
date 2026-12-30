@@ -3,7 +3,7 @@ using AppEngine.EFCore.Locking;
 namespace AppEngine.EFCore.Locking.Tests;
 
 /// <summary>
-/// Test del blocco di riga che non richiedono un server: controlli sugli argomenti e testo SQL.
+/// Row lock tests that need no server: argument checks and SQL text.
 /// </summary>
 public sealed class RowLockSqlTests
 {
@@ -19,6 +19,16 @@ public sealed class RowLockSqlTests
 
         Assert.StartsWith("SELECT [", sql);
         Assert.Contains("FROM [shop].[Items] WITH (UPDLOCK, ROWLOCK) WHERE [item_id] = @appengine_key", sql);
+    }
+
+    [Fact]
+    public void Sql_SqlServer_PreReadReleasesItsLock_WhenTheIsolationWouldKeepIt()
+    {
+        using var db = Create(o => o.UseSqlServer(SqlServer));
+
+        var sql = RowLock.BuildSql(db, db.Model.FindEntityType(typeof(Item))!, forUpdate: false, releaseReadLock: true);
+
+        Assert.Contains("FROM [shop].[Items] WITH (READCOMMITTEDLOCK) WHERE", sql);
     }
 
     [Fact]

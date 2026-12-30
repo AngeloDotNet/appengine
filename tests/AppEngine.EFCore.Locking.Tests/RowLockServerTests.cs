@@ -3,8 +3,8 @@ using AppEngine.EFCore.Locking;
 namespace AppEngine.EFCore.Locking.Tests;
 
 /// <summary>
-/// Test del blocco di riga su un server vero, su un database creato e rimosso da ogni test.
-/// Ogni classe derivata indica il motore.
+/// Row lock tests on a real server, on a database that each test creates and drops.
+/// Each derived class chooses the engine.
 /// </summary>
 public abstract class RowLockServerTests(string variable) : IAsyncLifetime
 {
@@ -92,15 +92,22 @@ public abstract class RowLockServerTests(string variable) : IAsyncLifetime
         Assert.Null(await db.FindForUpdateAsync<Stock>(new Code("x' OR 1=1 --")));
     }
 
-    // I valori owned già caricati non si rileggono: meglio un errore che calcolare su dati vecchi
-    protected async Task TrackedWithOwnedValues_ThrowsCore()
+    protected async Task AlreadyTracked_IsRefreshedFromTheDatabaseCore()
     {
         using var db = Create(tenantA);
-        await db.Set<Stock>().SingleAsync(s => s.Quantity == 10);
-        await using var transaction = await db.Database.BeginTransactionAsync();
+        var stale = await db.Set<Stock>().SingleAsync(s => s.Quantity == 10);
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => db.FindForUpdateAsync<Stock>(new Code("a")));
-        Assert.Contains("owned", error.Message);
+        using (var writer = Create(tenantA))
+        {
+            (await writer.Set<Stock>().SingleAsync(s => s.Quantity == 10)).Quantity = 3;
+            await writer.SaveChangesAsync();
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var locked = await db.FindForUpdateAsync<Stock>(new Code("a"));
+
+        Assert.Same(stale, locked);
+        Assert.Equal(3, locked!.Quantity);
     }
 
     protected async Task TrackedWithPendingChanges_ThrowsCore()

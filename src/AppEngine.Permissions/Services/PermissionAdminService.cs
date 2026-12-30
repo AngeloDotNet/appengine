@@ -4,7 +4,8 @@ internal sealed class PermissionAdminService<TDbContext>(
     IServiceProvider services,
     IServiceScopeFactory scopes,
     IFusionCacheProvider caches,
-    IPermissionDatabaseKey databaseKey) : IPermissionAdminService
+    IPermissionDatabaseKey databaseKey,
+    PermissionContextRegistration<TDbContext> registration) : IPermissionAdminService
     where TDbContext : DbContext
 {
     private readonly IFusionCache cache = caches.GetCache(DependencyInjection.ServiceCollectionExtensions.CacheName);
@@ -51,7 +52,7 @@ internal sealed class PermissionAdminService<TDbContext>(
 
         context.Add(new PermissionDefinition { Code = code, Description = description });
 
-        return await SaveAsync(context, cancellationToken);
+        return await SaveAsync(session, cancellationToken);
     }
 
     public async Task<Result> UpdatePermissionAsync(string code, string? description, CancellationToken cancellationToken = default)
@@ -76,7 +77,7 @@ internal sealed class PermissionAdminService<TDbContext>(
 
         permission.Description = description;
 
-        return await SaveAsync(context, cancellationToken);
+        return await SaveAsync(session, cancellationToken);
     }
 
     public async Task<Result> DeletePermissionAsync(string code, CancellationToken cancellationToken = default)
@@ -98,7 +99,7 @@ internal sealed class PermissionAdminService<TDbContext>(
         context.Remove(permission);
 
         // Le assegnazioni le elimina il database: dalla cache escono tutte le voci che contengono il permesso
-        return await SaveAsync(context, cancellationToken, PermissionRules.PermissionTag(code));
+        return await SaveAsync(session, cancellationToken, PermissionRules.PermissionTag(code));
     }
 
     public async Task<Result<PaginatedList<RolePermissionResponse>>> GetRolePermissionsAsync(string roleName, int pageNumber = 1,
@@ -159,7 +160,7 @@ internal sealed class PermissionAdminService<TDbContext>(
             context.Add(new RoleAssignment { RoleName = roleName, PermissionCode = permissionCode, TenantId = tenant });
         }
 
-        return await SaveAsync(context, cancellationToken, PermissionRules.RoleKey(roleName));
+        return await SaveAsync(session, cancellationToken, PermissionRules.RoleKey(roleName));
     }
 
     public async Task<Result> RevokeFromRoleAsync(string roleName, string permissionCode, string? tenantId = null,
@@ -181,7 +182,7 @@ internal sealed class PermissionAdminService<TDbContext>(
 
         context.Remove(row);
 
-        return await SaveAsync(context, cancellationToken, PermissionRules.RoleKey(roleName));
+        return await SaveAsync(session, cancellationToken, PermissionRules.RoleKey(roleName));
     }
 
     public async Task<Result<PaginatedList<UserPermissionResponse>>> GetUserPermissionsAsync(string userId, int pageNumber = 1,
@@ -238,7 +239,7 @@ internal sealed class PermissionAdminService<TDbContext>(
 
         context.Remove(row);
 
-        return await SaveAsync(context, cancellationToken, PermissionRules.UserKey(userId));
+        return await SaveAsync(session, cancellationToken, PermissionRules.UserKey(userId));
     }
 
     private async Task<Result> SetUserAssignmentAsync(string userId, string permissionCode, string? tenantId, bool isGranted,
@@ -275,26 +276,24 @@ internal sealed class PermissionAdminService<TDbContext>(
             row.IsGranted = isGranted;
         }
 
-        return await SaveAsync(context, cancellationToken, PermissionRules.UserKey(userId));
+        return await SaveAsync(session, cancellationToken, PermissionRules.UserKey(userId));
     }
 
     // Salva e poi toglie le voci di cache; l'annullamento della richiesta non deve fermare la pulizia dopo il commit
-    private async Task<Result> SaveAsync(DbContext context, CancellationToken cancellationToken, params string[] keys)
+    private async Task<Result> SaveAsync(Session session, CancellationToken cancellationToken, params string[] keys)
     {
         try
         {
-            await context.SaveChangesAsync(cancellationToken);
+            await session.Context.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateException exception)
         {
             return Result.Fail(FailureReasons.Conflict, exception);
         }
 
-        var prefix = PermissionCacheScope.Prefix(databaseKey, context);
-
         foreach (var key in keys)
         {
-            await cache.RemoveByTagAsync(prefix + key, token: CancellationToken.None);
+            await cache.RemoveByTagAsync(session.Prefix + key, token: CancellationToken.None);
         }
 
         return Result.Ok();
@@ -304,22 +303,46 @@ internal sealed class PermissionAdminService<TDbContext>(
     private Session OpenSession()
     {
         var current = services.GetRequiredService<TDbContext>();
+        // Calcolato prima di scrivere: con una chiave non valida la cache non si potrebbe più pulire
+        var prefix = PermissionCacheScope.Prefix(databaseKey, current);
 
-        if (CreateFromRequest(current.GetType()) is { } created)
+        if (CreateFromRequest(current) is { } created)
         {
-            if (IsSameDatabase(created, current))
-            {
-                return new Session(created, created);
-            }
-
-            // La registrazione dell'applicazione fa altro, per esempio è una factory: decide il container
-            created.Dispose();
+            return Checked(new Session(created, created, prefix), current);
         }
 
         var scope = scopes.CreateAsyncScope();
-        var session = new Session(scope.ServiceProvider.GetRequiredService<TDbContext>(), scope);
 
-        if (IsSameDatabase(session.Context, current))
+        return Checked(new Session(scope.ServiceProvider.GetRequiredService<TDbContext>(), scope, prefix), current);
+    }
+
+    // Costruito con i servizi della richiesta: vede ciò che l'applicazione vi ha scelto, per esempio il tenant
+    private TDbContext? CreateFromRequest(TDbContext current)
+    {
+        // Con una factory (anche con il pool) solo il container sa preparare il contesto: si usa uno scope nuovo
+        if (!registration.BuildsByType)
+        {
+            return null;
+        }
+
+        var created = (TDbContext)ActivatorUtilities.CreateInstance(services, current.GetType());
+
+        // Sulla connessione condivisa della richiesta si finirebbe nella transazione di chi chiama
+        if (created.Database.IsRelational() && ReferenceEquals(created.Database.GetDbConnection(), current.Database.GetDbConnection()))
+        {
+            created.Dispose();
+
+            return null;
+        }
+
+        return created;
+    }
+
+    private Session Checked(Session session, DbContext current)
+    {
+        // Il modello cambia, per esempio, quando l'applicazione sceglie lo schema in base alla richiesta
+        if (PermissionCacheScope.Prefix(databaseKey, session.Context) == session.Prefix
+            && ReferenceEquals(session.Context.Model, current.Model))
         {
             return session;
         }
@@ -327,28 +350,10 @@ internal sealed class PermissionAdminService<TDbContext>(
         session.Dispose();
 
         throw new InvalidOperationException(
-            "The permission administration cannot reach the database of the current request: choose the connection when the DbContext is configured.");
+            "The permission administration cannot reach the database of the current request: register the DbContext with AddDbContext and choose the connection when it is configured.");
     }
 
-    // Costruito con i servizi della richiesta: vede ciò che l'applicazione vi ha scelto, per esempio il tenant
-    private TDbContext? CreateFromRequest(Type type)
-    {
-        try
-        {
-            return (TDbContext)ActivatorUtilities.CreateInstance(services, type);
-        }
-        catch (InvalidOperationException)
-        {
-            // Un contesto che il container costruisce a modo suo non si può creare così: si usa uno scope nuovo
-            return null;
-        }
-    }
-
-    // Il modello cambia, per esempio, quando l'applicazione sceglie lo schema in base alla richiesta
-    private bool IsSameDatabase(DbContext context, DbContext current)
-        => databaseKey.GetKey(context) == databaseKey.GetKey(current) && ReferenceEquals(context.Model, current.Model);
-
-    private sealed record Session(TDbContext Context, IDisposable Owner) : IAsyncDisposable, IDisposable
+    private sealed record Session(TDbContext Context, IDisposable Owner, string Prefix) : IAsyncDisposable, IDisposable
     {
         public void Dispose() => Owner.Dispose();
 

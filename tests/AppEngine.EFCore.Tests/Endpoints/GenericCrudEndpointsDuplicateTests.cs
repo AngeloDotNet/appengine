@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace AppEngine.EFCore.Tests.Endpoints;
 
 /// <summary>
-/// Test della risposta del CRUD generico a un duplicato di chiave o di indice unico.
+/// Tests the generic CRUD response to a duplicate key or unique index value.
 /// </summary>
 public sealed class GenericCrudEndpointsDuplicateTests : IAsyncLifetime
 {

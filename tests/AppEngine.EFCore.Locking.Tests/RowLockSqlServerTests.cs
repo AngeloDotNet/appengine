@@ -3,7 +3,7 @@ using Microsoft.Data.SqlClient;
 namespace AppEngine.EFCore.Locking.Tests;
 
 /// <summary>
-/// Test del blocco di riga su SqlServer.
+/// Row lock tests on SQL Server.
 /// </summary>
 public sealed class RowLockSqlServerTests() : RowLockServerTests(SqlServerFactAttribute.Variable)
 {
@@ -24,7 +24,7 @@ public sealed class RowLockSqlServerTests() : RowLockServerTests(SqlServerFactAt
     public Task DeletedMissingOrHostileKey_ReturnsNull() => DeletedMissingOrHostileKey_ReturnsNullCore();
 
     [SqlServerFact]
-    public Task TrackedWithOwnedValues_Throws() => TrackedWithOwnedValues_ThrowsCore();
+    public Task AlreadyTracked_IsRefreshedFromTheDatabase() => AlreadyTracked_IsRefreshedFromTheDatabaseCore();
 
     [SqlServerFact]
     public Task NoTrackingContext_SavesTheChangeToTheLockedRow() => NoTrackingContext_SavesTheChangeToTheLockedRowCore();

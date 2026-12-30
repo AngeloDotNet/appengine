@@ -1,3 +1,7 @@
+using System.Data.Common;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+
 namespace AppEngine.Permissions.Tests;
 
 /// <summary>
@@ -74,18 +78,37 @@ public sealed class PermissionPerTenantDatabaseTests : IAsyncLifetime
         Assert.Empty(await PermissionsOfAnnaAsync("a"));
     }
 
-    // La chiave personalizzata serve quando server e database coincidono: qui deve essere quella in uso
+    // Con la stessa chiave per i due database la cache è una sola: prova che vale la chiave registrata dall'applicazione
     [Fact]
-    public async Task A_custom_database_key_separates_the_cache()
+    public async Task The_custom_database_key_is_the_one_that_scopes_the_cache()
     {
-        var keys = new RecordingKey();
-        await using var custom = Build(services => services.AddSingleton<IPermissionDatabaseKey>(keys));
-        await using var scope = custom.CreateAsyncScope();
-        scope.ServiceProvider.GetRequiredService<SelectedDatabase>().Name = "a";
+        await using var custom = Build(services => services.AddSingleton<IPermissionDatabaseKey>(new FixedKey("shared")));
+        await using (var scope = custom.CreateAsyncScope())
+        {
+            scope.ServiceProvider.GetRequiredService<SelectedDatabase>().Name = "a";
+            Assert.True((await Admin(scope).GrantToRoleAsync("sales", Read)).Success);
+        }
 
-        Assert.True((await Admin(scope).GrantToRoleAsync("sales", Read)).Success);
+        Assert.Equal([Read], await PermissionsOfAnnaAsync("a", custom));
+        Assert.Equal([Read], await PermissionsOfAnnaAsync("b", custom));
+    }
 
-        Assert.True(keys.Calls > 0);
+    [Fact]
+    public async Task Deleting_a_permission_clears_the_cache_of_its_database()
+    {
+        await using (var scope = Request("a"))
+        {
+            Assert.True((await Admin(scope).GrantToRoleAsync("sales", Read)).Success);
+        }
+
+        Assert.Equal([Read], await PermissionsOfAnnaAsync("a"));
+
+        await using (var scope = Request("a"))
+        {
+            Assert.True((await Admin(scope).DeletePermissionAsync(Read)).Success);
+        }
+
+        Assert.Empty(await PermissionsOfAnnaAsync("a"));
     }
 
     // Un contesto che solo il container sa costruire continua a funzionare
@@ -99,6 +122,80 @@ public sealed class PermissionPerTenantDatabaseTests : IAsyncLifetime
 
         Assert.True((await Admin(scope).GrantToUserAsync("anna", Read)).Success);
         Assert.Equal([Read], await PermissionsOfAnnaAsync("a"));
+    }
+
+    // Ciò che la factory fa dopo la costruzione (tenant, interceptor, eventi) non va perso
+    [Fact]
+    public async Task What_the_factory_adds_to_the_context_is_kept_by_the_administration()
+    {
+        var saves = 0;
+        await using var custom = Build(services =>
+        {
+            services.AddDbContext<TenantContext>(options => options.UseSqlite($"DataSource={PathOf("a")};Pooling=False"));
+            services.AddScoped(request =>
+            {
+                var context = new TenantContext(request.GetRequiredService<DbContextOptions<TenantContext>>());
+                context.SavingChanges += (_, _) => saves++;
+
+                return context;
+            });
+        }, addContext: false);
+        await using var scope = custom.CreateAsyncScope();
+
+        Assert.True((await Admin(scope).GrantToUserAsync("anna", Read)).Success);
+
+        Assert.Equal(1, saves);
+    }
+
+    // La factory non si può ripetere sullo stato della richiesta: meglio un errore che scrivere altrove
+    [Fact]
+    public async Task A_factory_that_chooses_the_database_for_each_request_stops_the_administration()
+    {
+        await using var custom = Build(services => services.AddScoped(request =>
+            new TenantContext(request.GetRequiredService<DbContextOptions<TenantContext>>())));
+        await using var scope = custom.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<SelectedDatabase>().Name = "a";
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Admin(scope).GrantToUserAsync("anna", Read));
+
+        Assert.False(await scope.ServiceProvider.GetRequiredService<TenantContext>().Set<UserAssignment>().AnyAsync());
+    }
+
+    // La transazione di chi chiama non deve trascinare con sé la modifica dell'amministrazione
+    [Fact]
+    public async Task A_shared_connection_does_not_put_the_administration_in_the_transaction_of_the_caller()
+    {
+        await using var custom = Build(services =>
+        {
+            services.AddScoped<DbConnection>(_ => new SqliteConnection($"DataSource={PathOf("a")};Pooling=False"));
+            services.AddDbContext<TenantContext>((request, options) => options.UseSqlite(request.GetRequiredService<DbConnection>()));
+        }, addContext: false);
+        await using var scope = custom.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<TenantContext>();
+        await context.Database.OpenConnectionAsync();
+
+        // Differita: non blocca il database, che SQLite altrimenti riserva a chi ha aperto la transazione
+        await using (var transaction = ((SqliteConnection)context.Database.GetDbConnection()).BeginTransaction(deferred: true))
+        {
+            await context.Database.UseTransactionAsync(transaction);
+            Assert.True((await Admin(scope).GrantToUserAsync("anna", Read)).Success);
+            await transaction.RollbackAsync();
+        }
+
+        Assert.Equal([Read], await PermissionsOfAnnaAsync("a"));
+    }
+
+    // Senza una chiave valida non si scrive: dopo il salvataggio la cache non si potrebbe più pulire
+    [Fact]
+    public async Task An_empty_database_key_stops_the_administration_before_saving()
+    {
+        await using var custom = Build(services => services.AddSingleton<IPermissionDatabaseKey>(new FixedKey("")));
+        await using var scope = custom.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<SelectedDatabase>().Name = "a";
+
+        await Assert.ThrowsAsync<ArgumentException>(() => Admin(scope).GrantToUserAsync("anna", Read));
+
+        Assert.False(await scope.ServiceProvider.GetRequiredService<TenantContext>().Set<UserAssignment>().AnyAsync());
     }
 
     // La connessione aperta riporta il percorso completo: la chiave non deve cambiare, o la revoca non svuota la cache
@@ -129,6 +226,27 @@ public sealed class PermissionPerTenantDatabaseTests : IAsyncLifetime
         Assert.True((await Admin(scope).GrantToUserAsync("anna", Read)).Success);
         Assert.Equal([Read], await PermissionsOfAnnaAsync("b"));
         Assert.Empty(await PermissionsOfAnnaAsync("a"));
+    }
+
+    // Stesso database ma schema scelto dalla richiesta: il nuovo scope non lo conosce e non deve scrivere altrove
+    [Fact]
+    public async Task A_schema_chosen_by_a_factory_stops_the_administration()
+    {
+        await using var custom = Build(services =>
+        {
+            services.AddDbContext<TenantContext>(options => options.UseSqlite($"DataSource={PathOf("a")};Pooling=False")
+                .ReplaceService<IModelCacheKeyFactory, SchemaModelKey>());
+            services.AddScoped(request => new TenantContext(request.GetRequiredService<DbContextOptions<TenantContext>>())
+            {
+                Schema = request.GetRequiredService<SelectedDatabase>().Name
+            });
+        }, addContext: false);
+        await using var scope = custom.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<SelectedDatabase>().Name = "acme";
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Admin(scope).GrantToUserAsync("anna", Read));
+
+        Assert.False(await scope.ServiceProvider.GetRequiredService<TenantContext>().Set<UserAssignment>().AnyAsync());
     }
 
     private ServiceProvider Build(Action<IServiceCollection>? configure = null, bool addContext = true)
@@ -167,9 +285,10 @@ public sealed class PermissionPerTenantDatabaseTests : IAsyncLifetime
 
     private static IPermissionAdminService Admin(AsyncServiceScope scope) => scope.ServiceProvider.GetRequiredService<IPermissionAdminService>();
 
-    private async Task<string[]> PermissionsOfAnnaAsync(string database)
+    private async Task<string[]> PermissionsOfAnnaAsync(string database, ServiceProvider? from = null)
     {
-        await using var scope = Request(database);
+        await using var scope = (from ?? provider).CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<SelectedDatabase>().Name = database;
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "anna"), new Claim(ClaimTypes.Role, "sales")], "test"));
 
         return [.. await scope.ServiceProvider.GetRequiredService<IPermissionService>().GetPermissionsAsync(user)];
@@ -181,16 +300,14 @@ public sealed class PermissionPerTenantDatabaseTests : IAsyncLifetime
         public string Name { get; set; } = "none";
     }
 
-    private sealed class RecordingKey : IPermissionDatabaseKey
+    private sealed class FixedKey(string key) : IPermissionDatabaseKey
     {
-        public int Calls { get; private set; }
+        public string GetKey(DbContext context) => key;
+    }
 
-        public string GetKey(DbContext context)
-        {
-            Calls++;
-
-            return context.Database.GetDbConnection().DataSource;
-        }
+    private sealed class SchemaModelKey : IModelCacheKeyFactory
+    {
+        public object Create(DbContext context, bool designTime) => (context.GetType(), ((TenantContext)context).Schema, designTime);
     }
 
     private sealed class TenantContext : DbContext
@@ -203,6 +320,8 @@ public sealed class PermissionPerTenantDatabaseTests : IAsyncLifetime
         public TenantContext(DbContextOptions<TenantContext> options, string origin) : base(options) => Origin = origin;
 
         public string? Origin { get; }
+
+        public string? Schema { get; init; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddPermissions();
     }
