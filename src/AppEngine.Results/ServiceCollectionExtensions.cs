@@ -12,7 +12,7 @@ public static class ServiceCollectionExtensions
         /// </summary>
         /// <param name="configuration">Optional action that customizes the status codes and the validation errors format.</param>
         /// <returns>The service collection, to allow chaining.</returns>
-        public IServiceCollection AddApiResults(Action<OperationResultOptions>? configuration = null)
-            => services.AddOperationResult(configuration);
+        public IServiceCollection AddApiResults(Action<ApiResultOptions>? configuration = null)
+            => services.Configure(configuration ?? (_ => { }));
     }
 }

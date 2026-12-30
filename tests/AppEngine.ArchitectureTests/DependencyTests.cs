@@ -24,7 +24,7 @@ public sealed class DependencyTests
         ["AppEngine.Logging.Serilog"] = [],
         ["AppEngine.OpenApi"] = [],
         ["AppEngine.Permissions"] = ["Caching", "Results"],
-        ["AppEngine.Results"] = [],
+        ["AppEngine.Results"] = ["Results.Abstractions"],
         ["AppEngine.Results.Abstractions"] = [],
         ["AppEngine.Security"] = [],
         ["AppEngine.Serialization"] = [],

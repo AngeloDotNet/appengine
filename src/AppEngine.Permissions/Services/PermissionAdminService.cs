@@ -15,7 +15,7 @@ internal sealed class PermissionAdminService<TDbContext>(
     {
         if (!IsValidPage(pageNumber, pageSize))
         {
-            return Result<PaginatedList<PermissionResponse>>.Fail(FailureReasons.ClientError, [PagingError()]);
+            return Result<PaginatedList<PermissionResponse>>.Invalid([PagingError()]);
         }
 
         await using var session = OpenSession();
@@ -27,7 +27,7 @@ internal sealed class PermissionAdminService<TDbContext>(
             .Select(permission => new PermissionResponse(permission.Code, permission.Description))
             .ToListAsync(cancellationToken);
 
-        return new PaginatedList<PermissionResponse>(items, total, pageNumber - 1, pageSize);
+        return new PaginatedList<PermissionResponse>(items, total, pageNumber, pageSize);
     }
 
     public async Task<Result> CreatePermissionAsync(string code, string? description = null, CancellationToken cancellationToken = default)
@@ -38,7 +38,7 @@ internal sealed class PermissionAdminService<TDbContext>(
 
         if (errors.Count > 0)
         {
-            return Result.Fail(FailureReasons.ClientError, errors);
+            return Result.Invalid(errors);
         }
 
         await using var session = OpenSession();
@@ -47,7 +47,7 @@ internal sealed class PermissionAdminService<TDbContext>(
         // Il confronto del database può ignorare le maiuscole: in quel caso il nuovo codice è già occupato
         if (await context.Set<PermissionDefinition>().AnyAsync(permission => permission.Code == code, cancellationToken))
         {
-            return Result.Fail(FailureReasons.Conflict);
+            return Result.Fail(FailureReason.Conflict);
         }
 
         context.Add(new PermissionDefinition { Code = code, Description = description });
@@ -63,7 +63,7 @@ internal sealed class PermissionAdminService<TDbContext>(
 
         if (errors.Count > 0)
         {
-            return Result.Fail(FailureReasons.ClientError, errors);
+            return Result.Invalid(errors);
         }
 
         await using var session = OpenSession();
@@ -72,7 +72,7 @@ internal sealed class PermissionAdminService<TDbContext>(
 
         if (permission is null)
         {
-            return Result.Fail(FailureReasons.ItemNotFound);
+            return Result.Fail(FailureReason.NotFound);
         }
 
         permission.Description = description;
@@ -84,7 +84,7 @@ internal sealed class PermissionAdminService<TDbContext>(
     {
         if (!PermissionRules.IsValidCode(code))
         {
-            return Result.Fail(FailureReasons.ClientError, [new ValidationError(nameof(code), PermissionErrorKeys.Code)]);
+            return Result.Invalid([new ValidationError(nameof(code), PermissionErrorKeys.Code)]);
         }
 
         await using var session = OpenSession();
@@ -93,7 +93,7 @@ internal sealed class PermissionAdminService<TDbContext>(
 
         if (permission is null)
         {
-            return Result.Fail(FailureReasons.ItemNotFound);
+            return Result.Fail(FailureReason.NotFound);
         }
 
         context.Remove(permission);
@@ -116,7 +116,7 @@ internal sealed class PermissionAdminService<TDbContext>(
 
         if (errors.Count > 0)
         {
-            return Result<PaginatedList<RolePermissionResponse>>.Fail(FailureReasons.ClientError, errors);
+            return Result<PaginatedList<RolePermissionResponse>>.Invalid(errors);
         }
 
         await using var session = OpenSession();
@@ -145,14 +145,14 @@ internal sealed class PermissionAdminService<TDbContext>(
 
         if (await FindPermissionAsync(context, permissionCode, cancellationToken) is null)
         {
-            return Result.Fail(FailureReasons.ItemNotFound);
+            return Result.Fail(FailureReason.NotFound);
         }
 
         var (row, other) = await FindRoleRowAsync(context, roleName, permissionCode, tenant, cancellationToken);
 
         if (other)
         {
-            return Result.Fail(FailureReasons.Conflict);
+            return Result.Fail(FailureReason.Conflict);
         }
 
         if (row is null)
@@ -177,7 +177,7 @@ internal sealed class PermissionAdminService<TDbContext>(
 
         if (row is null)
         {
-            return Result.Fail(FailureReasons.ItemNotFound);
+            return Result.Fail(FailureReason.NotFound);
         }
 
         context.Remove(row);
@@ -199,7 +199,7 @@ internal sealed class PermissionAdminService<TDbContext>(
 
         if (errors.Count > 0)
         {
-            return Result<PaginatedList<UserPermissionResponse>>.Fail(FailureReasons.ClientError, errors);
+            return Result<PaginatedList<UserPermissionResponse>>.Invalid(errors);
         }
 
         await using var session = OpenSession();
@@ -234,7 +234,7 @@ internal sealed class PermissionAdminService<TDbContext>(
 
         if (row is null)
         {
-            return Result.Fail(FailureReasons.ItemNotFound);
+            return Result.Fail(FailureReason.NotFound);
         }
 
         context.Remove(row);
@@ -257,14 +257,14 @@ internal sealed class PermissionAdminService<TDbContext>(
 
         if (await FindPermissionAsync(context, permissionCode, cancellationToken) is null)
         {
-            return Result.Fail(FailureReasons.ItemNotFound);
+            return Result.Fail(FailureReason.NotFound);
         }
 
         var (row, other) = await FindUserRowAsync(context, userId, permissionCode, tenant, cancellationToken);
 
         if (other)
         {
-            return Result.Fail(FailureReasons.Conflict);
+            return Result.Fail(FailureReason.Conflict);
         }
 
         if (row is null)
@@ -288,7 +288,7 @@ internal sealed class PermissionAdminService<TDbContext>(
         }
         catch (DbUpdateException exception)
         {
-            return Result.Fail(FailureReasons.Conflict, exception);
+            return Result.Fail(FailureReason.Conflict, exception);
         }
 
         foreach (var key in keys)
@@ -403,7 +403,7 @@ internal sealed class PermissionAdminService<TDbContext>(
         Check(errors, PermissionRules.IsValidCode(code), "permissionCode", PermissionErrorKeys.Code);
         CheckTenant(errors, tenantId, nameof(tenantId));
 
-        return errors.Count > 0 ? Result.Fail(FailureReasons.ClientError, errors) : null;
+        return errors.Count > 0 ? Result.Invalid(errors) : null;
     }
 
     private static void Check(List<ValidationError> errors, bool isValid, string name, string key)
@@ -435,6 +435,6 @@ internal sealed class PermissionAdminService<TDbContext>(
     {
         var items = all.ToList();
 
-        return new PaginatedList<T>([.. items.Skip((pageNumber - 1) * pageSize).Take(pageSize)], items.Count, pageNumber - 1, pageSize);
+        return new PaginatedList<T>([.. items.Skip((pageNumber - 1) * pageSize).Take(pageSize)], items.Count, pageNumber, pageSize);
     }
 }
