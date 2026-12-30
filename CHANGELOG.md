@@ -4,6 +4,24 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-30
 
+### Results 2.0 e Permissions 2.0
+
+**Perché:** togliere la libreria di Marco Minerva dalla conversione in risposte HTTP (#339, #341).
+
+**Cosa:**
+
+- **Rottura:** `TinyAppEngine.Results` 2.0 converte i tipi di `Results.Abstractions`; le opzioni diventano `ApiResultOptions`. Stati, header e corpo delle risposte restano gli stessi;
+- **Rottura:** `TinyAppEngine.Permissions` 2.0 restituisce i nuovi tipi e negli elenchi `pageIndex` (da zero) diventa `pageNumber` (da 1);
+- i fallimenti non possono più portare un contenuto.
+
+**Dove:** `src/AppEngine.Results/`, `src/AppEngine.Permissions/`, i loro test, `Directory.Packages.props`, `docs/dipendenze.md`.
+
+**Verifica:** build senza warning, `dotnet test` e `dotnet format` puliti.
+
+**Note:** `EFCore`, `EFCore.Repositories` e `Licensing` usano ancora `OperationResultTools`: non pubblicare finché non sono migrati.
+
+---
+
 ### Pacchetto Results.Abstractions
 
 **Perché:** sostituire la libreria di Marco Minerva con tipi propri, usabili anche in un dominio senza ASP.NET Core (#339, #340).
