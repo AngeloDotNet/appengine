@@ -40,7 +40,7 @@
       "TinyAppEngine.Caching": {
         "type": "Project",
         "dependencies": {
-          "ZiggyCreatures.FusionCache": "[2.10.0, )"
+          "ZiggyCreatures.FusionCache": "[2.11.0, )"
         }
       },
       "TinyAppEngine.Results": {
@@ -54,9 +54,9 @@
       },
       "ZiggyCreatures.FusionCache": {
         "type": "CentralTransitive",
-        "requested": "[2.10.0, )",
-        "resolved": "2.10.0",
-        "contentHash": "XOfQsMwv1ftga+m9PoF1tJ7/rzjaFWL1jV0t0iX30LGF+y2jhg7j4FA1Hz211x7CXC0KZpU6RfajxVjUYxqFbg=="
+        "requested": "[2.11.0, )",
+        "resolved": "2.11.0",
+        "contentHash": "bfB+BXtT1UM+9Nain9qjO5eFck3FhmVzRaqvL1m1l8jnkV70eDsseGQvBqNstIn1udec3KDVhanDHgLu7hasAg=="
       }
     }
   }

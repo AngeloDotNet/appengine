@@ -37,11 +37,11 @@
       },
       "ZiggyCreatures.FusionCache.Backplane.Memory": {
         "type": "Direct",
-        "requested": "[2.10.0, )",
-        "resolved": "2.10.0",
-        "contentHash": "e+yB191uAwjMTxlIvDNWaOOMgRD4FpgZvyJs3iVJhuiLENe5yCLQIqOWWmrXhW0UqWxdNTJQDMNbvj5e+Xcf2w==",
+        "requested": "[2.11.0, )",
+        "resolved": "2.11.0",
+        "contentHash": "6l96laEN3S+q4OGq+c4EsxODqhBIjnidW6oU6zWPiL8q87AwLsyNe0D9ZNTlHod+homVc6RWT/BqptSV/FVK7A==",
         "dependencies": {
-          "ZiggyCreatures.FusionCache": "2.10.0"
+          "ZiggyCreatures.FusionCache": "2.11.0"
         }
       },
       "Microsoft.CodeCoverage": {
@@ -64,22 +64,22 @@
       },
       "RESPite": {
         "type": "Transitive",
-        "resolved": "3.4.35",
-        "contentHash": "zTr+o8+ypJW/ywwbCmkP7UQvfacgK0QndLIE5YAay9XGa6mYn7X+fkd9JBle3ADVmwlMjGqCmX/RWi0EBX23yg=="
+        "resolved": "3.6.0",
+        "contentHash": "yn9EZ/10lrBOOjLwhwKFSlm1CxHjNhwGSnTk/UyarvY0JL4x863xobl6Cy4ySJejCV9ExA10IWM5e8dPv0choQ=="
       },
       "StackExchange.Redis": {
         "type": "Transitive",
-        "resolved": "3.4.35",
-        "contentHash": "xHxw0PcoebCMHfH2IQU/ZhAiu+ZKnXku544lZp0x81asg20rRrz8N6o43VZtbGL9t/OktZ4Pf9PtLxCLoaLHKw==",
+        "resolved": "3.6.0",
+        "contentHash": "wq/8v23ec2My8tL9DePEHSXt8/H6yPMAszOwAIx+xPUd9tQ5AOJ4X2+SAy0IdBugIOghNWv1fFrI8DTd6cD78g==",
         "dependencies": {
-          "RESPite": "3.4.35",
-          "System.IO.Hashing": "10.0.13"
+          "RESPite": "3.6.0",
+          "System.IO.Hashing": "10.0.16"
         }
       },
       "System.IO.Hashing": {
         "type": "Transitive",
-        "resolved": "10.0.13",
-        "contentHash": "ZlcywyQ7FJmgOV2nctdfOEPGS0kRK8T2CdOoPr6F4HPYpmjSo6GQfj3yTyOzNO6B+2U84/JKSPkJJMWqLmVsMw=="
+        "resolved": "10.0.16",
+        "contentHash": "bu1jJucgnXHL1SYdQhNoIc996eWpeq8VibqDpXvd2k31/jpSpBCJHk+ABh78tI0OuUcPtMv0ZX9apZS0h70P8w=="
       },
       "xunit.abstractions": {
         "type": "Transitive",
@@ -124,7 +124,7 @@
       "TinyAppEngine.Caching": {
         "type": "Project",
         "dependencies": {
-          "ZiggyCreatures.FusionCache": "[2.10.0, )"
+          "ZiggyCreatures.FusionCache": "[2.11.0, )"
         }
       },
       "TinyAppEngine.Caching.Redis": {
@@ -132,8 +132,8 @@
         "dependencies": {
           "Microsoft.Extensions.Caching.StackExchangeRedis": "[10.0.16, )",
           "TinyAppEngine.Caching": "[1.0.0, )",
-          "ZiggyCreatures.FusionCache.Backplane.StackExchangeRedis": "[2.10.0, )",
-          "ZiggyCreatures.FusionCache.Serialization.SystemTextJson": "[2.10.0, )"
+          "ZiggyCreatures.FusionCache.Backplane.StackExchangeRedis": "[2.11.0, )",
+          "ZiggyCreatures.FusionCache.Serialization.SystemTextJson": "[2.11.0, )"
         }
       },
       "Microsoft.Extensions.Caching.StackExchangeRedis": {
@@ -147,27 +147,27 @@
       },
       "ZiggyCreatures.FusionCache": {
         "type": "CentralTransitive",
-        "requested": "[2.10.0, )",
-        "resolved": "2.10.0",
-        "contentHash": "XOfQsMwv1ftga+m9PoF1tJ7/rzjaFWL1jV0t0iX30LGF+y2jhg7j4FA1Hz211x7CXC0KZpU6RfajxVjUYxqFbg=="
+        "requested": "[2.11.0, )",
+        "resolved": "2.11.0",
+        "contentHash": "bfB+BXtT1UM+9Nain9qjO5eFck3FhmVzRaqvL1m1l8jnkV70eDsseGQvBqNstIn1udec3KDVhanDHgLu7hasAg=="
       },
       "ZiggyCreatures.FusionCache.Backplane.StackExchangeRedis": {
         "type": "CentralTransitive",
-        "requested": "[2.10.0, )",
-        "resolved": "2.10.0",
-        "contentHash": "Da9+sFcIEJVizK3+u2777sJ9M1icddozNivmRl4l6kh/YEIJ583BdevgSXSMYGOOAE9ufrSrmuipmTCmY5aIHQ==",
+        "requested": "[2.11.0, )",
+        "resolved": "2.11.0",
+        "contentHash": "Fqyltx+kJUW/tlZLj2NfNV3LluuHJmgS8P+N8JFArlfN42cZRqG5VgPylXVy6Y2A6zFe4hNS7IIu63/wOan3Ag==",
         "dependencies": {
-          "StackExchange.Redis": "3.4.35",
-          "ZiggyCreatures.FusionCache": "2.10.0"
+          "StackExchange.Redis": "3.6.0",
+          "ZiggyCreatures.FusionCache": "2.11.0"
         }
       },
       "ZiggyCreatures.FusionCache.Serialization.SystemTextJson": {
         "type": "CentralTransitive",
-        "requested": "[2.10.0, )",
-        "resolved": "2.10.0",
-        "contentHash": "2eKC1dCizQYYTS376skKi6eJ2VTSy7fZRRI8kPSnYKQ/sVQswXmAeXbD419gp7BI54tMlm3gcYGibEkI/cb2vw==",
+        "requested": "[2.11.0, )",
+        "resolved": "2.11.0",
+        "contentHash": "Ch4GSDKtekA7HHfTeZUkqhsuRAR7ANjJxu0RLNQiMMlCRTKYxshl5JCSwHNENLfgKFZIGuETknOfQQL0rokiFw==",
         "dependencies": {
-          "ZiggyCreatures.FusionCache": "2.10.0"
+          "ZiggyCreatures.FusionCache": "2.11.0"
         }
       }
     }

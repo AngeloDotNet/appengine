@@ -216,7 +216,7 @@ Se serve coerenza tra istanze usa durate brevi, oppure aggiungi L2 e backplane c
 ## Compatibilità
 
 - **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
-- **Dipendenze:** `ZiggyCreatures.FusionCache` 2.10.0, fissata in `Directory.Packages.props`.
+- **Dipendenze:** `ZiggyCreatures.FusionCache` 2.11.0, fissata in `Directory.Packages.props`.
 - **Pacchetti AppEngine:** nessuno. Lo usa `TinyAppEngine.Caching.Redis`.
 
 ## Licenza
