@@ -4,6 +4,15 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-30
 
+### Licenze su hub SignalR e connessione condivisa
+
+**Perché:** sui metodi di un hub `RequireFeature` non veniva applicato, e con una `DbConnection` registrata nella DI consumi e posti finivano nella transazione di chi chiama.
+**Cosa:** un filtro di SignalR controlla la funzione richiesta dai metodi (`ERROR_FEATURE_NOT_INCLUDED`); con la connessione condivisa si usa uno scope nuovo.
+**Dove:** `src/AppEngine.Licensing`, `tests/AppEngine.Licensing.Tests`.
+**Verifica:** test visti fallire prima della correzione.
+
+---
+
 ### Amministrazione dei permessi e schema per tenant
 
 **Perché:** con una factory e lo schema scelto per richiesta, il contesto di un nuovo scope poteva avere un modello diverso, con la stessa chiave del database.

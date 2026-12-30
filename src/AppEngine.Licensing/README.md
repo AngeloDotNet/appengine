@@ -52,6 +52,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
 Sui controller si usa `[RequireFeature("export")]`.
 
+Sugli hub SignalR l'attributo va sulla classe o sul singolo metodo. Sulla classe il controllo avviene alla connessione; sul metodo a ogni chiamata, e il rifiuto arriva al client come `HubException` con la chiave `ERROR_FEATURE_NOT_INCLUDED`.
+
+Sulle pagine e sui componenti Blazor l'attributo non è supportato: non va usato per proteggerli.
+
 ### Piani e licenze
 
 `ILicenseAdminService` crea piani e licenze e assegna i posti. **Non controlla chi lo chiama:** gli endpoint che lo espongono vanno protetti dall'applicazione.
