@@ -4,6 +4,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-30
 
+### Pacchetto Results.Abstractions
+
+**Perché:** sostituire la libreria di Marco Minerva con tipi propri, usabili anche in un dominio senza ASP.NET Core (#339, #340).
+
+**Cosa:** nuovo pacchetto `TinyAppEngine.Results.Abstractions` 1.0, senza dipendenze, con `Result`, `Result<T>`, `FailureReason`, `ValidationError`, `PaginatedList<T>` e i contenuti file. Gli altri pacchetti usano ancora `OperationResultTools`.
+
+**Dove:** `src/AppEngine.Results.Abstractions/`, `tests/AppEngine.Results.Abstractions.Tests/`, workflow di pubblicazione, `README.md`, `docs/sviluppo.md`.
+
+**Verifica:** build senza warning, `dotnet test` e `dotnet format` puliti.
+
+---
+
 ### Rilascio 5.0.0
 
 **Aggiunto:**

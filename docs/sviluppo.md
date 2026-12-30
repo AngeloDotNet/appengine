@@ -23,6 +23,7 @@ src/
 ├── AppEngine.Logging.Serilog/ # TinyAppEngine.Logging.Serilog (opzionale)
 ├── AppEngine.OpenApi/         # TinyAppEngine.OpenApi
 ├── AppEngine.Results/         # TinyAppEngine.Results
+├── AppEngine.Results.Abstractions/ # TinyAppEngine.Results.Abstractions
 ├── AppEngine.Serialization/   # TinyAppEngine.Serialization
 ├── AppEngine.Tools/           # TinyAppEngine.Tools
 └── AppEngine.Validations/     # TinyAppEngine.Validations
