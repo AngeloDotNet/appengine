@@ -45,6 +45,7 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IPermissionDatabaseKey, ConnectionPermissionDatabaseKey>();
         services.TryAddScoped<IPermissionService, PermissionService<TDbContext>>();
 
+        services.TryAddSingleton(new PermissionContextRegistration<TDbContext>(services));
         services.TryAddScoped<IPermissionAdminService, PermissionAdminService<TDbContext>>();
 
         services.AddAuthorization();
