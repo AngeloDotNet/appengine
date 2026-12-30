@@ -1,6 +1,8 @@
 global using System.Net;
 global using System.Security.Claims;
+global using System.Text;
 global using System.Text.Encodings.Web;
+global using System.Text.Json;
 global using AppEngine.Licensing;
 global using AppEngine.Licensing.Authorization;
 global using AppEngine.Licensing.DependencyInjection;
@@ -13,6 +15,7 @@ global using Microsoft.AspNetCore.Authentication;
 global using Microsoft.AspNetCore.Builder;
 global using Microsoft.AspNetCore.Http;
 global using Microsoft.AspNetCore.Http.HttpResults;
+global using Microsoft.AspNetCore.SignalR;
 global using Microsoft.AspNetCore.TestHost;
 global using Microsoft.EntityFrameworkCore;
 global using Microsoft.Extensions.Configuration;
