@@ -53,7 +53,7 @@ public sealed class LicenseTests : LicensingTestBase
         await PlanAsync();
         var id = await OrganizationAsync(1, "anna");
 
-        Assert.Equal(FailureReasons.Conflict, (await AdminAsync(admin => admin.AssignSeatAsync(id, "bruno"))).FailureReason);
+        Assert.Equal(FailureReason.Conflict, (await AdminAsync(admin => admin.AssignSeatAsync(id, "bruno"))).FailureReason);
         Assert.True((await AdminAsync(admin => admin.AssignSeatAsync(id, "anna"))).Success);
         Assert.True((await AdminAsync(admin => admin.RemoveSeatAsync(id, "anna"))).Success);
         Assert.True((await AdminAsync(admin => admin.AssignSeatAsync(id, "bruno"))).Success);
@@ -82,7 +82,7 @@ public sealed class LicenseTests : LicensingTestBase
         Assert.True((await AdminAsync(admin => admin.SavePlanAsync("pro", ["import", "export"]))).Success);
         Assert.Equal(["export", "import"], (await FeaturesAsync(User("anna"))).Order());
         Assert.Equal(QuotaStatus.NotIncluded, (await ConsumeAsync(User("anna"))).Status);
-        Assert.Equal(FailureReasons.Conflict, (await AdminAsync(admin => admin.DeletePlanAsync("pro"))).FailureReason);
+        Assert.Equal(FailureReason.Conflict, (await AdminAsync(admin => admin.DeletePlanAsync("pro"))).FailureReason);
 
         Assert.True((await AdminAsync(admin => admin.DeleteLicenseAsync(id))).Success);
         Assert.True((await AdminAsync(admin => admin.DeletePlanAsync("pro"))).Success);
@@ -95,8 +95,8 @@ public sealed class LicenseTests : LicensingTestBase
     [InlineData("../..")]
     public async Task Hostile_codes_are_rejected(string code)
     {
-        Assert.Equal(FailureReasons.ClientError, (await AdminAsync(admin => admin.SavePlanAsync(code, []))).FailureReason);
-        Assert.Equal(FailureReasons.ClientError, (await AdminAsync(admin => admin.SavePlanAsync("ok", [code]))).FailureReason);
+        Assert.Equal(FailureReason.Validation, (await AdminAsync(admin => admin.SavePlanAsync(code, []))).FailureReason);
+        Assert.Equal(FailureReason.Validation, (await AdminAsync(admin => admin.SavePlanAsync("ok", [code]))).FailureReason);
     }
 
     [Fact]
@@ -108,10 +108,14 @@ public sealed class LicenseTests : LicensingTestBase
         Assert.False((await AdminAsync(admin => admin.CreateOrganizationLicenseAsync("pro", "a\nb", 1, Now))).Success);
         Assert.False((await AdminAsync(admin => admin.CreateUserLicenseAsync("pro", new string('a', 129), Now))).Success);
         Assert.False((await AdminAsync(admin => admin.CreateUserLicenseAsync("pro", "anna", Now, Now))).Success);
-        Assert.False((await AdminAsync(admin => admin.CreateUserLicenseAsync("missing", "anna", Now))).Success);
-        Assert.False((await AdminAsync(admin => admin.GetLicensesAsync())).Success);
+        Assert.Equal(FailureReason.NotFound, (await AdminAsync(admin => admin.CreateUserLicenseAsync("missing", "anna", Now))).FailureReason);
+        var unfiltered = await AdminAsync(admin => admin.GetLicensesAsync());
+        Assert.Equal(FailureReason.Validation, unfiltered.FailureReason);
+        Assert.Equal(new ValidationError("tenantId", LicensingErrorKeys.Tenant), Assert.Single(unfiltered.ValidationErrors));
 
         var id = await OrganizationAsync(2, "anna", "bruno");
-        Assert.False((await AdminAsync(admin => admin.UpdateLicenseAsync(id, Now, null, seats: 1))).Success);
+        var reduced = await AdminAsync(admin => admin.UpdateLicenseAsync(id, Now, null, seats: 1));
+        Assert.Equal(FailureReason.Validation, reduced.FailureReason);
+        Assert.Equal(new ValidationError("seats", LicensingErrorKeys.Seats), Assert.Single(reduced.ValidationErrors));
     }
 }

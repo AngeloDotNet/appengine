@@ -19,7 +19,7 @@ public sealed class DependencyTests
         ["AppEngine.EFCore.Repositories"] = ["EFCore", "Results.Abstractions"],
         ["AppEngine.EFCore.UnitOfWork"] = [],
         ["AppEngine.Errors"] = [],
-        ["AppEngine.Licensing"] = [],
+        ["AppEngine.Licensing"] = ["Results.Abstractions"],
         ["AppEngine.Localization"] = [],
         ["AppEngine.Logging.Serilog"] = [],
         ["AppEngine.OpenApi"] = [],
