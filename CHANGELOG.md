@@ -4,6 +4,21 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-30
 
+### FusionCache 2.11.0 e raggruppamento in Dependabot
+
+**Perché:** i pacchetti FusionCache richiedono la stessa versione e Dependabot apriva una PR per ciascuno (#357).
+
+**Cosa:**
+
+- i quattro pacchetti `ZiggyCreatures.FusionCache*` passano da 2.10.0 a 2.11.0 (MIT);
+- Dependabot li raggruppa in una sola PR e non propone più versioni maggiori di `Microsoft.Extensions.*`.
+
+**Dove:** `Directory.Packages.props`, lock file, README di `Caching` e `Caching.Redis`, `.github/dependabot.yml`.
+
+**Verifica:** build senza warning, `dotnet test` e `dotnet format` puliti, nessun pacchetto vulnerabile. I test che richiedono un server reale risultano ignorati.
+
+---
+
 ### Regole del progetto allineate al template
 
 **Perché:** il template del kit ha regole più recenti sulla libreria di gestione degli errori.

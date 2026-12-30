@@ -80,7 +80,7 @@ Il prefisso separa i dati, non li protegge: chi ha la password di Redis legge le
 ## Compatibilità
 
 - **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
-- **Dipendenze:** `Microsoft.Extensions.Caching.StackExchangeRedis` 10.0.16; `ZiggyCreatures.FusionCache.Backplane.StackExchangeRedis` e `ZiggyCreatures.FusionCache.Serialization.SystemTextJson` 2.10.0, fissate in `Directory.Packages.props`.
+- **Dipendenze:** `Microsoft.Extensions.Caching.StackExchangeRedis` 10.0.16; `ZiggyCreatures.FusionCache.Backplane.StackExchangeRedis` e `ZiggyCreatures.FusionCache.Serialization.SystemTextJson` 2.11.0, fissate in `Directory.Packages.props`.
 - **Pacchetti AppEngine:** `TinyAppEngine.Caching`.
 
 ## Licenza
