@@ -2,7 +2,27 @@
 
 Registro degli interventi sul progetto, uno per intervento, con i giorni più recenti in alto.
 
+## 2026-12-30
+
+### Correzioni al blocco delle righe
+
+**Perché:** un'entità già tracciata poteva restare con valori vecchi (chiave uguale solo per il database, dati owned), con `NoTracking` le modifiche si perdevano e con `Serializable` la pre-lettura poteva portare a un deadlock.
+**Cosa:** l'entità già tracciata è riconosciuta per istanza e riletta con i dati owned; la lettura con blocco traccia sempre; con `RepeatableRead` e `Serializable` su SQL Server la pre-lettura rilascia subito il suo blocco.
+**Dove:** `src/AppEngine.EFCore/Locking`, `tests/AppEngine.EFCore.Locking.Tests`.
+**Verifica:** test su SQLite, 5 visti fallire prima della correzione; per il blocco di `Serializable` è verificato solo il testo SQL.
+**Note:** gli scenari su SQL Server e PostgreSQL restano da eseguire su un server vero.
+
+---
+
 ## 2026-12-29
+
+### Blocco delle righe in lettura
+
+**Perché:** la sola concorrenza ottimistica costringe a ripetere l'operazione quando la stessa riga cambia spesso.
+**Cosa:** `FindForUpdateAsync<TEntity>` blocca la riga fino alla fine della transazione, su SQL Server e PostgreSQL, rispettando i filtri; `TinyAppEngine.EFCore` 4.1.
+**Dove:** `src/AppEngine.EFCore/Locking`, `tests/AppEngine.EFCore.Locking.Tests`.
+**Verifica:** test sul SQL generato; scenari di blocco eseguiti su PostgreSQL 19.
+**Note:** i test su SQL Server non sono stati eseguiti (server non disponibile).
 
 ### Location del CRUD generico con chiavi di tipo data
 

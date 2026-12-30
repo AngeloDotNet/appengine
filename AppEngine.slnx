@@ -22,6 +22,7 @@
     <Project Path="tests/AppEngine.IntegrationTests/AppEngine.IntegrationTests.csproj" />
     <Project Path="tests/AppEngine.ArchitectureTests/AppEngine.ArchitectureTests.csproj" />
     <Project Path="tests/AppEngine.EFCore.Tests/AppEngine.EFCore.Tests.csproj" />
+    <Project Path="tests/AppEngine.EFCore.Locking.Tests/AppEngine.EFCore.Locking.Tests.csproj" />
     <Project Path="tests/AppEngine.EFCore.Repositories.Tests/AppEngine.EFCore.Repositories.Tests.csproj" />
     <Project Path="tests/AppEngine.EFCore.UnitOfWork.Tests/AppEngine.EFCore.UnitOfWork.Tests.csproj" />
     <Project Path="tests/AppEngine.Tests/AppEngine.Tests.csproj" />
