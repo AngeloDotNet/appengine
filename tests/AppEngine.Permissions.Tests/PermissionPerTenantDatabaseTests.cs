@@ -230,6 +230,22 @@ public sealed class PermissionPerTenantDatabaseTests : IAsyncLifetime
         Assert.Empty(await PermissionsOfAnnaAsync("a", relative.Services, open: true));
     }
 
+    // Con due sinonimi nella stringa SQLite usa l'ultimo: la chiave non deve fermarsi al primo e unire due database
+    [Fact]
+    public async Task A_file_named_by_a_second_keyword_has_its_own_cache()
+    {
+        await using var custom = Build(services => services.AddDbContext<TenantContext>((request, options) => options.UseSqlite(
+            $"DataSource={PathOf("base")};Filename={PathOf(request.GetRequiredService<SelectedDatabase>().Name)};Pooling=False")), addContext: false);
+        await using (var scope = custom.CreateAsyncScope())
+        {
+            scope.ServiceProvider.GetRequiredService<SelectedDatabase>().Name = "a";
+            Assert.True((await Admin(scope).GrantToUserAsync("anna", Read)).Success);
+        }
+
+        Assert.Equal([Read], await PermissionsOfAnnaAsync("a", custom));
+        Assert.Empty(await PermissionsOfAnnaAsync("b", custom));
+    }
+
     // La factory dell'applicazione sceglie il database: un contesto creato senza di lei userebbe quello sbagliato
     [Fact]
     public async Task A_factory_that_chooses_the_database_is_followed()
