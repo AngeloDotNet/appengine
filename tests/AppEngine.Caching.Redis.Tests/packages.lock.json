@@ -37,11 +37,11 @@
       },
       "ZiggyCreatures.FusionCache.Backplane.Memory": {
         "type": "Direct",
-        "requested": "[2.10.0, )",
-        "resolved": "2.10.0",
-        "contentHash": "e+yB191uAwjMTxlIvDNWaOOMgRD4FpgZvyJs3iVJhuiLENe5yCLQIqOWWmrXhW0UqWxdNTJQDMNbvj5e+Xcf2w==",
+        "requested": "[2.11.0, )",
+        "resolved": "2.11.0",
+        "contentHash": "6l96laEN3S+q4OGq+c4EsxODqhBIjnidW6oU6zWPiL8q87AwLsyNe0D9ZNTlHod+homVc6RWT/BqptSV/FVK7A==",
         "dependencies": {
-          "ZiggyCreatures.FusionCache": "2.10.0"
+          "ZiggyCreatures.FusionCache": "2.11.0"
         }
       },
       "Microsoft.CodeCoverage": {
@@ -148,8 +148,8 @@
       "ZiggyCreatures.FusionCache": {
         "type": "CentralTransitive",
         "requested": "[2.10.0, )",
-        "resolved": "2.10.0",
-        "contentHash": "XOfQsMwv1ftga+m9PoF1tJ7/rzjaFWL1jV0t0iX30LGF+y2jhg7j4FA1Hz211x7CXC0KZpU6RfajxVjUYxqFbg=="
+        "resolved": "2.11.0",
+        "contentHash": "bfB+BXtT1UM+9Nain9qjO5eFck3FhmVzRaqvL1m1l8jnkV70eDsseGQvBqNstIn1udec3KDVhanDHgLu7hasAg=="
       },
       "ZiggyCreatures.FusionCache.Backplane.StackExchangeRedis": {
         "type": "CentralTransitive",
