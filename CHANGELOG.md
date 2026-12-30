@@ -4,6 +4,22 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-30
 
+### Rilascio 6.0.0
+
+**Aggiunto:**
+
+- nuovo pacchetto `TinyAppEngine.Results.Abstractions` 1.0: `Result`, `Result<T>` e `PaginatedList<T>`, senza dipendenze da ASP.NET Core;
+- `ToActionResult` in `Results`, per usare i risultati anche nei controller MVC.
+
+**Modificato:**
+
+- **Rottura:** `TinyAppEngine` 6.0 usa i nuovi tipi di risultato al posto di `OperationResultTools`, che nessun pacchetto di AppEngine porta più;
+- **Rottura:** `Results` 2.0, `Permissions` 2.0, `Licensing` 2.0, `EFCore` 5.0 ed `EFCore.Repositories` 3.0 passano ai nuovi tipi;
+- **Rottura:** nelle risposte paginate `pageIndex` (da zero) diventa `pageNumber` (da 1), anche nel JSON;
+- i passaggi sono nella [guida di migrazione](docs/migrazione-v2.md#da-tinyappengine-5x-a-60).
+
+---
+
 ### Successo senza contenuto e tipi valore
 
 **Perché:** con un tipo valore un successo senza contenuto rispondeva 200 con `0` o `false` invece di 204.
