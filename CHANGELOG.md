@@ -4,6 +4,15 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-30
 
+### Chiave della cache dei permessi con SQLite
+
+**Perché:** con un percorso relativo la chiave cambiava tra connessione aperta e chiusa: l'amministrazione si fermava con un errore e una revoca poteva non svuotare la cache.
+**Cosa:** il file del database si legge dalla stringa di connessione.
+**Dove:** `src/AppEngine.Permissions`, `tests/AppEngine.Permissions.Tests`.
+**Verifica:** due test visti fallire prima della correzione; build e tutti i test verdi.
+
+---
+
 ### Licenze su hub SignalR e connessione condivisa
 
 **Perché:** sui metodi di un hub `RequireFeature` non veniva applicato, e con una `DbConnection` registrata nella DI consumi e posti finivano nella transazione di chi chiama.
