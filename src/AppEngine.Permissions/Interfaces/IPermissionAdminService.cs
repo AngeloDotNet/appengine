@@ -8,7 +8,7 @@ namespace AppEngine.Permissions.Interfaces;
 /// Every operation uses its own instance of the context of the application, saves at once and then invalidates the cached
 /// assignments, so it cannot join a transaction of the caller and a change takes effect immediately.
 /// Role names, user identifiers, codes and tenants are case-sensitive. A <see langword="null"/> tenant means every tenant.
-/// Invalid values fail with <see cref="FailureReasons.ClientError"/> and a validation error carrying a key of <see cref="PermissionErrorKeys"/>.
+/// Invalid values fail with <see cref="FailureReason.Validation"/> and a validation error carrying a key of <see cref="PermissionErrorKeys"/>.
 /// </remarks>
 public interface IPermissionAdminService
 {
@@ -27,7 +27,7 @@ public interface IPermissionAdminService
     /// <param name="code">The code: up to 128 ASCII letters, digits and <c>. - _ :</c>, with at least a letter or a digit.</param>
     /// <param name="description">The optional description, up to 512 characters.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns><see cref="FailureReasons.Conflict"/> when the permission already exists.</returns>
+    /// <returns><see cref="FailureReason.Conflict"/> when the permission already exists.</returns>
     Task<Result> CreatePermissionAsync(string code, string? description = null, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -36,7 +36,7 @@ public interface IPermissionAdminService
     /// <param name="code">The code of the permission.</param>
     /// <param name="description">The new description, or <see langword="null"/> to remove it.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns><see cref="FailureReasons.ItemNotFound"/> when the permission does not exist.</returns>
+    /// <returns><see cref="FailureReason.NotFound"/> when the permission does not exist.</returns>
     Task<Result> UpdatePermissionAsync(string code, string? description, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -44,7 +44,7 @@ public interface IPermissionAdminService
     /// </summary>
     /// <param name="code">The code of the permission.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns><see cref="FailureReasons.ItemNotFound"/> when the permission does not exist.</returns>
+    /// <returns><see cref="FailureReason.NotFound"/> when the permission does not exist.</returns>
     Task<Result> DeletePermissionAsync(string code, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -67,8 +67,8 @@ public interface IPermissionAdminService
     /// <param name="tenantId">The tenant, or <see langword="null"/> for every tenant.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>
-    /// <see cref="FailureReasons.ItemNotFound"/> when the permission does not exist;
-    /// <see cref="FailureReasons.Conflict"/> when the database already holds an assignment that differs only in case, or on a concurrent change.
+    /// <see cref="FailureReason.NotFound"/> when the permission does not exist;
+    /// <see cref="FailureReason.Conflict"/> when the database already holds an assignment that differs only in case, or on a concurrent change.
     /// </returns>
     Task<Result> GrantToRoleAsync(string roleName, string permissionCode, string? tenantId = null, CancellationToken cancellationToken = default);
 
@@ -79,7 +79,7 @@ public interface IPermissionAdminService
     /// <param name="permissionCode">The code of the permission.</param>
     /// <param name="tenantId">The tenant of the assignment to remove, or <see langword="null"/> for the one valid in every tenant.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns><see cref="FailureReasons.ItemNotFound"/> when there is no such assignment.</returns>
+    /// <returns><see cref="FailureReason.NotFound"/> when there is no such assignment.</returns>
     Task<Result> RevokeFromRoleAsync(string roleName, string permissionCode, string? tenantId = null, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -121,6 +121,6 @@ public interface IPermissionAdminService
     /// <param name="permissionCode">The code of the permission.</param>
     /// <param name="tenantId">The tenant of the assignment to remove, or <see langword="null"/> for the one valid in every tenant.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns><see cref="FailureReasons.ItemNotFound"/> when there is no such assignment.</returns>
+    /// <returns><see cref="FailureReason.NotFound"/> when there is no such assignment.</returns>
     Task<Result> RemoveFromUserAsync(string userId, string permissionCode, string? tenantId = null, CancellationToken cancellationToken = default);
 }

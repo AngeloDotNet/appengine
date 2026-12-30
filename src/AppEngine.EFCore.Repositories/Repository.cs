@@ -49,8 +49,7 @@ public class Repository<TEntity, TKey, TDbContext>(TDbContext dbContext, SortMap
         var totalCount = await DbSet.CountAsync(cancellationToken);
         var items = await ordered.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
 
-        // PaginatedList conta le pagine da zero
-        return new PaginatedList<TEntity>(items, totalCount, pageNumber - 1, pageSize);
+        return new PaginatedList<TEntity>(items, totalCount, pageNumber, pageSize);
     }
 
     /// <inheritdoc />

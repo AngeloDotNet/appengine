@@ -1,5 +1,8 @@
 ﻿namespace AppEngine.EFCore.Endpoints;
 
+// Dentro AppEngine il nome Results indica il namespace AppEngine.Results: l'alias torna alla classe di ASP.NET Core
+using Results = Microsoft.AspNetCore.Http.Results;
+
 /// <summary>
 /// Provides helper methods for mapping conventional CRUD endpoints for an entity type.
 /// </summary>
@@ -85,8 +88,7 @@ public static class GenericCrudEndpoints
                 .Take(size)
                 .ToListAsync(ct);
 
-            // PaginatedList conta le pagine da zero
-            return Results.Ok(new PaginatedList<TReadDto>([.. items.Select(toReadDto)], totalCount, page - 1, size));
+            return Results.Ok(new PaginatedList<TReadDto>([.. items.Select(toReadDto)], totalCount, page, size));
         })
         .Produces<PaginatedList<TReadDto>>()
         .ProducesProblem(StatusCodes.Status400BadRequest)

@@ -41,18 +41,19 @@ public static class ErrorKeys
     /// <summary>Any other failure.</summary>
     public const string Generic = "ERROR_GENERIC";
 
-    internal static string For(int failureReason) => failureReason switch
+    internal static string For(FailureReason failureReason) => failureReason switch
     {
-        FailureReasons.ClientError => BadRequest,
-        FailureReasons.Unauthorized => Unauthorized,
-        FailureReasons.Forbidden => Forbidden,
-        FailureReasons.ItemNotFound => NotFound,
-        FailureReasons.InvalidRequest => InvalidRequest,
-        FailureReasons.Timeout => Timeout,
-        FailureReasons.Conflict => Conflict,
-        FailureReasons.InvalidFile => InvalidFile,
-        FailureReasons.InvalidContent => BusinessRule,
-        FailureReasons.ServiceUnavailable => ServiceUnavailable,
+        FailureReason.BadRequest => BadRequest,
+        FailureReason.Validation => Validation,
+        FailureReason.BusinessRule => BusinessRule,
+        FailureReason.Unauthorized => Unauthorized,
+        FailureReason.Forbidden => Forbidden,
+        FailureReason.NotFound => NotFound,
+        FailureReason.NotAcceptable => InvalidRequest,
+        FailureReason.Timeout => Timeout,
+        FailureReason.Conflict => Conflict,
+        FailureReason.InvalidFile => InvalidFile,
+        FailureReason.ServiceUnavailable => ServiceUnavailable,
         _ => Generic
     };
 }

@@ -1,13 +1,13 @@
 # Migrazione da AppEngine v1 a v2
 
-La v2 divide le librerie in pacchetti più piccoli e introduce rotture volute. I pacchetti 1.x già pubblicati restano disponibili sul feed. Questa guida elenca i cambi di pacchetto, di namespace e di comportamento; il dettaglio di ogni modifica è nel [CHANGELOG](../CHANGELOG.md). Namespace e versioni sono quelli attuali (`TinyAppEngine` 5.0).
+La v2 divide le librerie in pacchetti più piccoli e introduce rotture volute. I pacchetti 1.x già pubblicati restano disponibili sul feed. Questa guida elenca i cambi di pacchetto, di namespace e di comportamento; il dettaglio di ogni modifica è nel [CHANGELOG](../CHANGELOG.md). Namespace e versioni sono quelli attuali (`TinyAppEngine` 6.0).
 
 ## Pacchetti
 
 | v1 | v2 |
 |---|---|
-| `TinyAppEngine` | `TinyAppEngine` 5.0, ora metapacchetto: porta `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Serialization`, `Tools` e `Validations` |
-| `TinyAppEngine.EFCore` | `TinyAppEngine.EFCore` 4.1; repository e unit of work in `TinyAppEngine.EFCore.Repositories` e `TinyAppEngine.EFCore.UnitOfWork` (opzionali) |
+| `TinyAppEngine` | `TinyAppEngine` 6.0, ora metapacchetto: porta `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Results.Abstractions`, `Security`, `Serialization`, `Tools` e `Validations` |
+| `TinyAppEngine.EFCore` | `TinyAppEngine.EFCore` 5.0; repository e unit of work in `TinyAppEngine.EFCore.Repositories` e `TinyAppEngine.EFCore.UnitOfWork` (opzionali) |
 | `TinyAppEngine.Tools` | `TinyAppEngine.Tools` 4.0 (solo schemi di sicurezza OpenAPI), più `Auth`, `OpenApi`, `Results`, `Errors`, `Serialization` e `Localization` |
 | `TinyAppEngine.Validations` | `TinyAppEngine.Validations` |
 | (nel core) `HttpContextEnricher` | `TinyAppEngine.Logging.Serilog` (opzionale) |
@@ -20,7 +20,7 @@ La v2 divide le librerie in pacchetti più piccoli e introduce rotture volute. I
 | `AppEngine.EFCore.Repositories` e `.Interfaces` | invariati | `EFCore.Repositories` |
 | `AppEngine.EFCore.UoW` | `AppEngine.EFCore.UnitOfWork` | `EFCore.UnitOfWork` |
 | `AppEngine.EFCore.UoW.Interfaces` | `AppEngine.EFCore.UnitOfWork.Interfaces` | `EFCore.UnitOfWork` |
-| `AppEngine.EFCore.Common.PagedResult<T>` | rimosso: `PaginatedList<T>` di `OperationResultTools` | `EFCore` |
+| `AppEngine.EFCore.Common.PagedResult<T>` | rimosso: `AppEngine.Results.PaginatedList<T>` di `Results.Abstractions` | `EFCore` |
 | `AppEngine.EFCore.Endpoints.Validations` | `AppEngine.Validations.FluentValidation` | `Validations` |
 | `AppEngine.Tools.SimpleAuthentication` (JWT, claim, impostazioni) | `AppEngine.Auth`, `.Auth.Abstractions`, `.Auth.Interfaces`, `.Auth.JwtBearer`, `.Auth.Options` | `Auth` |
 | `AppEngine.Tools.Enums` | `AppEngine.OpenApi.Enums` | `OpenApi` |
@@ -35,7 +35,7 @@ La v2 divide le librerie in pacchetti più piccoli e introduce rotture volute. I
 | `AppEngine.Tools` (`LocalizationExtensions`) | `AppEngine.Localization` | `Localization` |
 | `AppEngine.Tools.TimeZoneService` e `.Interfaces` | `AppEngine.Localization` e `.Interfaces` | `Localization` |
 | `AppEngine.Tools.Serialization` | `AppEngine.Serialization` | `Serialization` |
-| `AppEngine.Tools.OperationResults` e `.AspNetCore.Http` | `OperationResults` (pacchetto `OperationResultTools`) con `AppEngine.Results` | `Results` |
+| `AppEngine.Tools.OperationResults` e `.AspNetCore.Http` | `AppEngine.Results` | `Results.Abstractions` e `Results` |
 | `AppEngine.EFCore.Entities.Interfaces` e `AppEngine.EFCore.Services.Interfaces` | `AppEngine.EFCore.Interfaces` | `EFCore` |
 | `AppEngine.Routing` (solo `IEndpointRouteHandlerBuilder`) | `AppEngine.Interfaces` | `TinyAppEngine` |
 | `AppEngine.Validations.Validation` (solo `ValidationOptions`) | `AppEngine.Validations.Options` | `Validations` |
@@ -45,14 +45,14 @@ La v2 divide le librerie in pacchetti più piccoli e introduce rotture volute. I
 ## Modifiche al codice
 
 ### Risultati delle operazioni
-La copia interna di `OperationResults` non esiste più. Si usano `Result` e `Result<T>` di `OperationResultTools`, si registra `AddApiResults()` e si converte con `ToApiResponse(httpContext)`. Non usare `ToResponse` o `CreateResponse` del pacchetto di base: riportano i messaggi delle eccezioni nella risposta. Dettagli nel [README di Results](../src/AppEngine.Results/README.md).
+La copia interna di `OperationResults` non esiste più. Si usano `Result` e `Result<T>` di `TinyAppEngine.Results.Abstractions`, si registra `AddApiResults()` e si converte con `ToApiResponse(httpContext)` (minimal API) o `ToActionResult(HttpContext)` (controller). Dettagli nel [README di Results](../src/AppEngine.Results/README.md).
 
 ### Accesso ai dati
 - `MapCrudEndpoints` riceve il tipo del `DbContext` come ultimo parametro generico.
 - `GET /` degli endpoint CRUD è paginato (`pageNumber`, `pageSize`; predefinito 20, massimo 100) e risponde con `PaginatedList<T>`, non con un array.
 - Il repository non salva: `AddAsync`, `AddRangeAsync`, `UpdateAsync`, `UpdateRangeAsync`, `DeleteAsync` e `DeleteRangeAsync` sono rimossi; `DeleteByIdAsync` diventa `RemoveByIdAsync`. Il salvataggio spetta al chiamante o alla unit of work.
 - `AddPersistenceUoW` è sostituito da `AddPersistence` più `AddUnitOfWork<TDbContext>()`, da chiamare una sola volta.
-- In `PaginatedList<T>`, `PageNumber` diventa `PageIndex` (da zero) e non ci sono `TotalPages` e `HasPreviousPage`.
+- In `PaginatedList<T>`, `PageNumber` parte da 1 e non ci sono `TotalPages` e `HasPreviousPage`.
 - `ICurrentUserService` espone anche `UserId` e `IsAuthenticated`: chi lo implementa deve aggiungerli.
 
 ## Cambi di comportamento
@@ -134,3 +134,31 @@ I due pacchetti dipendono da `Auth` 3.0 e `OpenApi` 3.0 e ne ereditano le rottur
 `UtcDateTimeConverter` legge come UTC una data senza offset, per esempio `2026-01-15T10:00:00`. Prima la interpretava come ora locale del server. Le date con `Z` o con offset non cambiano. Un client che invia la propria ora locale senza offset deve aggiungerlo, per esempio `2026-01-15T10:00:00+01:00`. La modifica non produce errori di compilazione; il metapacchetto `TinyAppEngine` 5.0 la include.
 
 `AddHttpJsonOptions()` omette solo i valori `null`. Prima ometteva anche `0`, `false`, il primo valore di un enum e gli altri valori predefiniti, che ora compaiono nelle risposte e nel documento JSON. Chi controlla la presenza di un campo per capire se vale zero o `false` deve leggerne il valore.
+
+## Da TinyAppEngine 5.x a 6.0
+
+La libreria di Marco Minerva (`OperationResultTools`) è sostituita da tipi propri, nel namespace `AppEngine.Results`. Si tolgono il riferimento al pacchetto e gli `using OperationResults;`.
+
+| Pacchetto | Nuova versione | Cambia |
+|---|---|---|
+| `TinyAppEngine.Results.Abstractions` | 1.0 (nuovo) | `Result`, `Result<T>`, `FailureReason`, `ValidationError`, `PaginatedList<T>` |
+| `TinyAppEngine.Results` | 2.0 | converte i nuovi tipi; le opzioni diventano `ApiResultOptions`; si aggiunge `ToActionResult` |
+| `TinyAppEngine.EFCore` e `.Repositories` | 5.0 e 3.0 | le pagine hanno `pageNumber` (da 1) |
+| `TinyAppEngine.Licensing` | 2.0 | `ILicenseAdminService` restituisce i nuovi `Result` |
+| `TinyAppEngine.Permissions` | 2.0 | nuovi `Result`; le pagine hanno `pageNumber` (da 1) |
+
+Nel codice:
+
+| Prima | Dopo |
+|---|---|
+| `FailureReasons.ClientError` con errori per campo | `Result.Invalid(errors)` (`FailureReason.Validation`, 422) |
+| `FailureReasons.ClientError` senza errori | `FailureReason.BadRequest` |
+| `FailureReasons.InvalidContent` | `FailureReason.BusinessRule` |
+| `FailureReasons.InvalidRequest` | `FailureReason.NotAcceptable` |
+| `FailureReasons.ItemNotFound` | `FailureReason.NotFound` |
+| `FailureReasons.GenericError`, `DatabaseError`, `NetworkError` | `FailureReason.Generic` |
+| `ErrorMessage`, `Error` | `ErrorKey`, `Exception` |
+| `HasError` | `!Success` |
+| `pageIndex`, da zero (anche nel JSON) | `pageNumber`, da 1 |
+
+I fallimenti non portano più un contenuto e non ci sono più la conversione a `bool` né i codici di errore numerici personalizzati. Chi legge le pagine da un client (per esempio un frontend) deve passare a `pageNumber`.

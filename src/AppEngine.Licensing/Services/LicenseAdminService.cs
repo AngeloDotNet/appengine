@@ -19,7 +19,7 @@ internal sealed class LicenseAdminService<TDbContext>(IServiceProvider services,
 
         if (errors.Count > 0)
         {
-            return Result.Fail(FailureReasons.ClientError, errors);
+            return Result.Invalid(errors);
         }
 
         await using var session = Open();
@@ -64,12 +64,12 @@ internal sealed class LicenseAdminService<TDbContext>(IServiceProvider services,
 
         if (plan is null)
         {
-            return Result.Fail(FailureReasons.ItemNotFound);
+            return Result.Fail(FailureReason.NotFound);
         }
 
         if (await context.Set<License>().AnyAsync(license => license.PlanCode == code, cancellationToken))
         {
-            return Result.Fail(FailureReasons.Conflict);
+            return Result.Fail(FailureReason.Conflict);
         }
 
         context.Remove(plan);
@@ -101,7 +101,7 @@ internal sealed class LicenseAdminService<TDbContext>(IServiceProvider services,
     {
         if (validTo <= validFrom)
         {
-            return Result.Fail(FailureReasons.ClientError, [new ValidationError(nameof(validTo), LicensingErrorKeys.Validity)]);
+            return Result.Invalid([new ValidationError(nameof(validTo), LicensingErrorKeys.Validity)]);
         }
 
         await using var session = Open();
@@ -110,12 +110,12 @@ internal sealed class LicenseAdminService<TDbContext>(IServiceProvider services,
 
         if (license is null)
         {
-            return Result.Fail(FailureReasons.ItemNotFound);
+            return Result.Fail(FailureReason.NotFound);
         }
 
         if (seats is { } count && (license.TenantId.Length == 0 || count < 1 || count < license.SeatsUsed))
         {
-            return Result.Fail(FailureReasons.ClientError, [new ValidationError(nameof(seats), LicensingErrorKeys.Seats)]);
+            return Result.Invalid([new ValidationError(nameof(seats), LicensingErrorKeys.Seats)]);
         }
 
         var from = validFrom.ToUniversalTime();
@@ -135,7 +135,7 @@ internal sealed class LicenseAdminService<TDbContext>(IServiceProvider services,
                 }
             }, cancellationToken);
 
-        return updated == 1 ? Result.Ok() : Result.Fail(FailureReasons.Conflict);
+        return updated == 1 ? Result.Ok() : Result.Fail(FailureReason.Conflict);
     }
 
     public async Task<Result> DeleteLicenseAsync(Guid licenseId, CancellationToken cancellationToken = default)
@@ -143,14 +143,14 @@ internal sealed class LicenseAdminService<TDbContext>(IServiceProvider services,
         await using var session = Open();
         var deleted = await session.Context.Set<License>().Where(license => license.Id == licenseId).ExecuteDeleteAsync(cancellationToken);
 
-        return deleted == 1 ? Result.Ok() : Result.Fail(FailureReasons.ItemNotFound);
+        return deleted == 1 ? Result.Ok() : Result.Fail(FailureReason.NotFound);
     }
 
     public async Task<Result> AssignSeatAsync(Guid licenseId, string userId, CancellationToken cancellationToken = default)
     {
         if (!LicensingRules.IsValidSubject(userId))
         {
-            return Result.Fail(FailureReasons.ClientError, [new ValidationError(nameof(userId), LicensingErrorKeys.User)]);
+            return Result.Invalid([new ValidationError(nameof(userId), LicensingErrorKeys.User)]);
         }
 
         await using var session = Open();
@@ -159,7 +159,7 @@ internal sealed class LicenseAdminService<TDbContext>(IServiceProvider services,
 
         if (license is null || license.TenantId.Length == 0)
         {
-            return Result.Fail(FailureReasons.ItemNotFound);
+            return Result.Fail(FailureReason.NotFound);
         }
 
         var (found, other) = await FindSeatAsync(context, licenseId, userId, cancellationToken);
@@ -167,7 +167,7 @@ internal sealed class LicenseAdminService<TDbContext>(IServiceProvider services,
         if (found || other)
         {
             // L'identificativo di un altro utente, uguale per il database: non si può dare un secondo posto
-            return found ? Result.Ok() : Result.Fail(FailureReasons.Conflict);
+            return found ? Result.Ok() : Result.Fail(FailureReason.Conflict);
         }
 
         try
@@ -191,11 +191,11 @@ internal sealed class LicenseAdminService<TDbContext>(IServiceProvider services,
                 return true;
             }, cancellationToken);
 
-            return assigned ? Result.Ok() : Result.Fail(FailureReasons.Conflict);
+            return assigned ? Result.Ok() : Result.Fail(FailureReason.Conflict);
         }
         catch (DbUpdateException exception)
         {
-            return Result.Fail(FailureReasons.Conflict, exception);
+            return Result.Fail(FailureReason.Conflict, exception);
         }
     }
 
@@ -221,7 +221,7 @@ internal sealed class LicenseAdminService<TDbContext>(IServiceProvider services,
             return true;
         }, cancellationToken);
 
-        return removed ? Result.Ok() : Result.Fail(FailureReasons.ItemNotFound);
+        return removed ? Result.Ok() : Result.Fail(FailureReason.NotFound);
     }
 
     public async Task<Result<IReadOnlyList<LicenseResponse>>> GetLicensesAsync(string? tenantId = null, string? userId = null,
@@ -234,7 +234,7 @@ internal sealed class LicenseAdminService<TDbContext>(IServiceProvider services,
 
         if (errors.Count > 0)
         {
-            return Result<IReadOnlyList<LicenseResponse>>.Fail(FailureReasons.ClientError, errors);
+            return Result<IReadOnlyList<LicenseResponse>>.Invalid(errors);
         }
 
         await using var session = Open();
@@ -256,7 +256,7 @@ internal sealed class LicenseAdminService<TDbContext>(IServiceProvider services,
 
         if (!await session.Context.Set<License>().AnyAsync(license => license.Id == licenseId, cancellationToken))
         {
-            return Result<IReadOnlyList<QuotaUsageResponse>>.Fail(FailureReasons.ItemNotFound);
+            return Result<IReadOnlyList<QuotaUsageResponse>>.Fail(FailureReason.NotFound);
         }
 
         var rows = await session.Context.Set<QuotaUsage>().AsNoTracking()
@@ -277,7 +277,7 @@ internal sealed class LicenseAdminService<TDbContext>(IServiceProvider services,
 
         if (errors.Count > 0)
         {
-            return Result<Guid>.Fail(FailureReasons.ClientError, errors);
+            return Result<Guid>.Invalid(errors);
         }
 
         await using var session = Open();
@@ -285,7 +285,7 @@ internal sealed class LicenseAdminService<TDbContext>(IServiceProvider services,
 
         if (await FindPlanAsync(context, license.PlanCode, cancellationToken) is null)
         {
-            return Result<Guid>.Fail(FailureReasons.ItemNotFound);
+            return Result<Guid>.Fail(FailureReason.NotFound);
         }
 
         license.Id = Guid.CreateVersion7();
@@ -328,7 +328,7 @@ internal sealed class LicenseAdminService<TDbContext>(IServiceProvider services,
         }
         catch (DbUpdateException exception)
         {
-            return Result.Fail(FailureReasons.Conflict, exception);
+            return Result.Fail(FailureReason.Conflict, exception);
         }
 
         return Result.Ok();

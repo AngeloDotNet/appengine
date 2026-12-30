@@ -27,10 +27,10 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
-    <PackageReference Include="OperationResultTools" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\AppEngine.Results.Abstractions\AppEngine.Results.Abstractions.csproj" />
     <ProjectReference Include="..\AppEngine.EFCore\AppEngine.EFCore.csproj" />
   </ItemGroup>
 

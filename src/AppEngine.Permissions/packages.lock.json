@@ -27,12 +27,6 @@
         "resolved": "3.10.94",
         "contentHash": "sn6gFIx6bwFj3Me0XGmek3gLZi/MZC8C4tRLwslXGeBcXcVxvFpZyDrQA93G8TiYgxTS7J7triKB7hj5wXzSxA=="
       },
-      "OperationResultTools": {
-        "type": "Direct",
-        "requested": "[1.0.39, 1.0.39]",
-        "resolved": "1.0.39",
-        "contentHash": "Dh6dpXQwNH9fqbhXtMn4hlTJ2O3wNCbULuKT4NrfAZZP2gYaXCG0CpRbcPicHDDDfh0pNgSrKOFJGZSooNlC/w=="
-      },
       "Microsoft.EntityFrameworkCore.Abstractions": {
         "type": "Transitive",
         "resolved": "10.0.16",
@@ -52,17 +46,11 @@
       "TinyAppEngine.Results": {
         "type": "Project",
         "dependencies": {
-          "OperationResultTools.AspNetCore.Http": "[1.0.39, 1.0.39]"
+          "TinyAppEngine.Results.Abstractions": "[1.0.0, )"
         }
       },
-      "OperationResultTools.AspNetCore.Http": {
-        "type": "CentralTransitive",
-        "requested": "[1.0.39, 1.0.39]",
-        "resolved": "1.0.39",
-        "contentHash": "sR9rC1BCQSCP7g5EHK0Z3M+o0GDEkaJC4lNcgj9B9ckMUGZCy9ab8dHxp/wfHX8+/ATlH1cewQ4GcoR+iCxBMA==",
-        "dependencies": {
-          "OperationResultTools": "1.0.39"
-        }
+      "TinyAppEngine.Results.Abstractions": {
+        "type": "Project"
       },
       "ZiggyCreatures.FusionCache": {
         "type": "CentralTransitive",

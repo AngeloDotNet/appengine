@@ -9,8 +9,8 @@
         <Company>Angelo Pirola</Company>
         <Product>AppEngine.Results</Product>
         <Title>AppEngine Results</Title>
-        <Description>Thin integration of OperationResults with ASP.NET Core minimal APIs: ProblemDetails with translation keys and no exception messages.</Description>
-        <PackageTags>aspnetcore;minimal-api;operation-results;problemdetails</PackageTags>
+        <Description>Converts AppEngine operation results to ASP.NET Core responses, for minimal APIs and MVC controllers: ProblemDetails with translation keys and no exception messages.</Description>
+        <PackageTags>aspnetcore;minimal-api;mvc;results;problemdetails</PackageTags>
         <PackageId>TinyAppEngine.Results</PackageId>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageProjectUrl>https://github.com/AngeloDotNet/AppEngine</PackageProjectUrl>
@@ -25,7 +25,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="OperationResultTools.AspNetCore.Http" />
+        <ProjectReference Include="..\AppEngine.Results.Abstractions\AppEngine.Results.Abstractions.csproj" />
     </ItemGroup>
 
     <ItemGroup>

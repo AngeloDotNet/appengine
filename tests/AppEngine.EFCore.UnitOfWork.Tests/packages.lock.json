@@ -250,7 +250,7 @@
         "dependencies": {
           "Microsoft.EntityFrameworkCore": "[10.0.16, )",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
-          "OperationResultTools": "[1.0.39, 1.0.39]",
+          "TinyAppEngine.Results.Abstractions": "[1.0.0, )",
           "TinyAppEngine.Validations": "[1.0.0, )"
         }
       },
@@ -260,6 +260,9 @@
           "Microsoft.EntityFrameworkCore": "[10.0.16, )",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )"
         }
+      },
+      "TinyAppEngine.Results.Abstractions": {
+        "type": "Project"
       },
       "TinyAppEngine.Validations": {
         "type": "Project",
@@ -306,12 +309,6 @@
           "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
           "Microsoft.Extensions.Logging": "10.0.16"
         }
-      },
-      "OperationResultTools": {
-        "type": "CentralTransitive",
-        "requested": "[1.0.39, 1.0.39]",
-        "resolved": "1.0.39",
-        "contentHash": "Dh6dpXQwNH9fqbhXtMn4hlTJ2O3wNCbULuKT4NrfAZZP2gYaXCG0CpRbcPicHDDDfh0pNgSrKOFJGZSooNlC/w=="
       }
     }
   }
