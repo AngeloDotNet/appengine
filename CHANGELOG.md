@@ -4,6 +4,108 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-30
 
+### Successo senza contenuto e tipi valore
+
+**Perché:** con un tipo valore un successo senza contenuto rispondeva 200 con `0` o `false` invece di 204.
+
+**Cosa:** dopo `Map` o la conversione di `Result.Ok()` in `Result<T>`, `TryGetContent` restituisce `false` e la risposta è 204; `Content` si legge ancora come il valore predefinito del tipo.
+
+**Dove:** `src/AppEngine.Results.Abstractions/`, `src/AppEngine.Results/` e i relativi test.
+
+**Verifica:** test prima rossi e poi verdi; build senza warning, `dotnet test` e `dotnet format` puliti.
+
+---
+
+### TinyAppEngine 6.0: addio a OperationResultTools
+
+**Perché:** chiudere la sostituzione della libreria di Marco Minerva (#339, #345).
+
+**Cosa:**
+
+- **Rottura:** il metapacchetto `TinyAppEngine` 6.0 porta i nuovi tipi di risultato; le modifiche sono nella [guida di migrazione](docs/migrazione-v2.md#da-tinyappengine-5x-a-60);
+- tolti `OperationResultTools` da `Directory.Packages.props` e da Dependabot;
+- un test di architettura ne impedisce il ritorno, anche come dipendenza transitiva;
+- allineati README, guide, banner e `CLAUDE.md`.
+
+**Dove:** `Directory.Packages.props`, `src/AppEngine/`, `docs/`, `README.md`, `tests/AppEngine.ArchitectureTests/`.
+
+**Verifica:** build senza warning, `dotnet test` e `dotnet format` puliti, nessun pacchetto vulnerabile.
+
+---
+
+### Licensing 2.0
+
+**Perché:** togliere la libreria di Marco Minerva dall'ultimo pacchetto che la usava (#339, #344).
+
+**Cosa:**
+
+- **Rottura:** `ILicenseAdminService` restituisce i `Result` di `TinyAppEngine.Results.Abstractions`: `FailureReasons.ClientError`, `ItemNotFound` e `Conflict` diventano `FailureReason.Validation`, `NotFound` e `Conflict`;
+- gli stati HTTP restano 422, 404 e 409;
+- nessun pacchetto di AppEngine dipende più da `OperationResultTools`.
+
+**Dove:** `src/AppEngine.Licensing/`, `tests/AppEngine.Licensing.Tests/`, test di architettura.
+
+**Verifica:** build senza warning, `dotnet test` e `dotnet format` puliti, nessun pacchetto vulnerabile.
+
+---
+
+### EFCore 5.0 ed EFCore.Repositories 3.0
+
+**Perché:** togliere la libreria di Marco Minerva anche dall'accesso ai dati (#339, #343).
+
+**Cosa:**
+
+- **Rottura:** il CRUD generico e `GetPagedAsync` restituiscono il `PaginatedList<T>` di `TinyAppEngine.Results.Abstractions`: `pageIndex` (da zero) diventa `pageNumber` (da 1), anche nel JSON;
+- i due pacchetti non dipendono più da `OperationResultTools`; resta da migrare solo `Licensing`.
+
+**Dove:** `src/AppEngine.EFCore/`, `src/AppEngine.EFCore.Repositories/`, i test del CRUD, dei repository e di architettura.
+
+**Verifica:** build senza warning, `dotnet test` e `dotnet format` puliti, nessun pacchetto vulnerabile.
+
+---
+
+### Results per i controller MVC
+
+**Perché:** usare i risultati anche nei controller, rispettando le impostazioni di MVC (#339, #342).
+
+**Cosa:** `ToActionResult` converte `Result` e `Result<T>` con gli stessi stati e chiavi delle minimal API. Con `ErrorResponseFormat.List` gli errori di validazione escono sempre in JSON.
+
+**Dove:** `src/AppEngine.Results/`, `tests/AppEngine.Results.Tests/`.
+
+**Verifica:** build senza warning, `dotnet test` e `dotnet format` puliti.
+
+---
+
+### Results 2.0 e Permissions 2.0
+
+**Perché:** togliere la libreria di Marco Minerva dalla conversione in risposte HTTP (#339, #341).
+
+**Cosa:**
+
+- **Rottura:** `TinyAppEngine.Results` 2.0 converte i tipi di `Results.Abstractions`; le opzioni diventano `ApiResultOptions`. Stati, header e corpo delle risposte restano gli stessi;
+- **Rottura:** `TinyAppEngine.Permissions` 2.0 restituisce i nuovi tipi e negli elenchi `pageIndex` (da zero) diventa `pageNumber` (da 1);
+- i fallimenti non possono più portare un contenuto.
+
+**Dove:** `src/AppEngine.Results/`, `src/AppEngine.Permissions/`, i loro test, `Directory.Packages.props`, `docs/dipendenze.md`.
+
+**Verifica:** build senza warning, `dotnet test` e `dotnet format` puliti.
+
+**Note:** `EFCore`, `EFCore.Repositories` e `Licensing` usano ancora `OperationResultTools`: non pubblicare finché non sono migrati.
+
+---
+
+### Pacchetto Results.Abstractions
+
+**Perché:** sostituire la libreria di Marco Minerva con tipi propri, usabili anche in un dominio senza ASP.NET Core (#339, #340).
+
+**Cosa:** nuovo pacchetto `TinyAppEngine.Results.Abstractions` 1.0, senza dipendenze, con `Result`, `Result<T>`, `FailureReason`, `ValidationError`, `PaginatedList<T>` e i contenuti file. Gli altri pacchetti usano ancora `OperationResultTools`.
+
+**Dove:** `src/AppEngine.Results.Abstractions/`, `tests/AppEngine.Results.Abstractions.Tests/`, workflow di pubblicazione, `README.md`, `docs/sviluppo.md`.
+
+**Verifica:** build senza warning, `dotnet test` e `dotnet format` puliti.
+
+---
+
 ### Rilascio 5.0.0
 
 **Aggiunto:**

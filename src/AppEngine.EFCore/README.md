@@ -172,15 +172,15 @@ Per l'auditing l'utente viene letto dalla richiesta HTTP (`CurrentUserService`);
 - **Chiavi non indirizzabili:** `POST` rifiuta con `422` (`ERROR_KEY_NOT_ALLOWED`) una chiave il cui testo è vuoto, `.`, `..` o contiene `/`, perché `/{id}` non potrebbe raggiungerla: vale per le stringhe, per i tipi fortemente tipizzati (il testo è quello di `ToString()`) e per le chiavi assegnate da un value generator. Nel `Location` date e orari sono in formato ISO 8601. I record salvati in altro modo con una chiave simile non sono raggiungibili dal CRUD.
 - **Duplicati:** una chiave o un valore di un indice unico già presente riceve `409` con titolo `ERROR_<ENTITÀ>_ALREADY_EXISTS` (per `OrderLine`: `ERROR_ORDER_LINE_ALREADY_EXISTS`) in `POST` e `PUT`; il duplicato di un’altra entità salvata insieme, per esempio una riga di audit, resta un errore solo se EF la salva con un comando separato: PostgreSQL e SQL Server raggruppano più comandi in un batch e non dicono quale è fallito, quindi anche quel duplicato riceve `409` con il titolo dell’entità. Il riconoscimento vale per PostgreSQL, SQL Server e SQLite; con altri database, e per gli altri errori di salvataggio, l’eccezione resta da gestire nell’applicazione.
 - **Dati collegati:** la cancellazione logica di un padre conserva i tipi owned, i figli delle relazioni obbligatorie (anche molti a molti) e le chiavi esterne di quelle opzionali; i figli `ISoftDelete` caricati nel `DbContext` sono cancellati logicamente, quelli non caricati restano invariati. Un figlio non `ISoftDelete` rimosso o scollegato nello stesso salvataggio del padre resta com'era: va salvato prima, con una chiamata a parte. `ExecuteUpdate` ed `ExecuteDelete` non passano dagli interceptor.
-- **Paginazione:** l'elenco CRUD è `GET /?pageNumber=1&pageSize=20`, ordinato per chiave, e risponde con `PaginatedList<T>`: `pageNumber` parte da 1, `pageIndex` nel risultato da 0. Il `pageSize` massimo è 100 (configurabile con `AddPaging`); valori fuori limite ricevono `400`.
+- **Paginazione:** l'elenco CRUD è `GET /?pageNumber=1&pageSize=20`, ordinato per chiave, e risponde con `PaginatedList<T>`: `pageNumber` parte da 1, sia nella richiesta sia nel risultato (`items`, `totalCount`, `pageNumber`, `pageSize`, `hasNextPage`). Fino alla 4.x il risultato aveva `pageIndex`, da zero: i client vanno aggiornati. Il `pageSize` massimo è 100 (configurabile con `AddPaging`); valori fuori limite ricevono `400`.
 - **Errori di validazione:** gli endpoint CRUD validano con il filtro di `TinyAppEngine.Validations`: risposta `422` in formato ProblemDetails, titolo `ERROR_VALIDATION` ed `errors` raggruppati per campo. `ConfigureValidation` cambia formato e titolo.
 
 ## Compatibilità
 
 - **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
-- **Dipendenze:** `Microsoft.EntityFrameworkCore` e `Microsoft.EntityFrameworkCore.Relational` 10.0.16 (EF Core 10), `OperationResultTools` 1.0.39. `FluentValidation` 12.2.0 arriva da `TinyAppEngine.Validations`. Versioni fissate in `Directory.Packages.props`.
+- **Dipendenze:** `Microsoft.EntityFrameworkCore` e `Microsoft.EntityFrameworkCore.Relational` 10.0.16 (EF Core 10), `FluentValidation` 12.2.0 arriva da `TinyAppEngine.Validations`. Versioni fissate in `Directory.Packages.props`.
 - **Provider:** va scelto compatibile con EF Core 10.
-- **Pacchetti AppEngine:** `TinyAppEngine.Validations`.
+- **Pacchetti AppEngine:** `TinyAppEngine.Results.Abstractions` (tipo `PaginatedList<T>`, namespace `AppEngine.Results`) e `TinyAppEngine.Validations`.
 
 ## Licenza
 

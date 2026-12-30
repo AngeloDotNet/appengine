@@ -13,6 +13,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/AppEngine.Caching.Tests/AppEngine.Caching.Tests.csproj" />
     <Project Path="tests/AppEngine.Caching.Redis.Tests/AppEngine.Caching.Redis.Tests.csproj" />
+    <Project Path="tests/AppEngine.Results.Abstractions.Tests/AppEngine.Results.Abstractions.Tests.csproj" />
     <Project Path="tests/AppEngine.Results.Tests/AppEngine.Results.Tests.csproj" />
     <Project Path="tests/AppEngine.Permissions.Tests/AppEngine.Permissions.Tests.csproj" />
     <Project Path="tests/AppEngine.Licensing.Tests/AppEngine.Licensing.Tests.csproj" />
@@ -51,6 +52,7 @@
   <Project Path="src/AppEngine.Permissions/AppEngine.Permissions.csproj" />
   <Project Path="src/AppEngine.Licensing/AppEngine.Licensing.csproj" />
   <Project Path="src/AppEngine.Results/AppEngine.Results.csproj" />
+  <Project Path="src/AppEngine.Results.Abstractions/AppEngine.Results.Abstractions.csproj" />
   <Project Path="src/AppEngine.OpenApi/AppEngine.OpenApi.csproj" />
   <Project Path="src/AppEngine.Logging.Serilog/AppEngine.Logging.Serilog.csproj" />
   <Project Path="src/AppEngine.Caching/AppEngine.Caching.csproj" />

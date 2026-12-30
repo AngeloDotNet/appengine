@@ -28,7 +28,7 @@ public interface IRepository<TEntity, TKey> where TEntity : class
     /// <param name="sortBy">A name registered in the sort allow-list, or <see langword="null"/> for the default ordering.</param>
     /// <param name="descending">Whether to reverse the ordering.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
-    /// <returns>The requested page with its paging metadata; <c>PageIndex</c> is zero-based.</returns>
+    /// <returns>The requested page with its paging metadata; <c>PageNumber</c> starts from 1.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The page number or size is outside the limits.</exception>
     /// <exception cref="ArgumentException"><paramref name="sortBy"/> is not in the allow-list.</exception>
     Task<PaginatedList<TEntity>> GetPagedAsync(int pageNumber, int pageSize, string? sortBy = null, bool descending = false,

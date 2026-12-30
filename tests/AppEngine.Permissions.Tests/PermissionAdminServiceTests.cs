@@ -44,19 +44,19 @@ public sealed class PermissionAdminServiceTests : IAsyncLifetime
     [Fact]
     public async Task An_existing_permission_is_not_created_again()
     {
-        AssertFailure(FailureReasons.Conflict, await admin.CreatePermissionAsync(Read));
+        AssertFailure(FailureReason.Conflict, await admin.CreatePermissionAsync(Read));
     }
 
     [Fact]
     public async Task What_does_not_exist_is_not_found()
     {
-        AssertFailure(FailureReasons.ItemNotFound, await admin.UpdatePermissionAsync("missing", null));
-        AssertFailure(FailureReasons.ItemNotFound, await admin.DeletePermissionAsync("missing"));
-        AssertFailure(FailureReasons.ItemNotFound, await admin.GrantToRoleAsync("sales", "missing"));
-        AssertFailure(FailureReasons.ItemNotFound, await admin.GrantToUserAsync("anna", "missing"));
-        AssertFailure(FailureReasons.ItemNotFound, await admin.DenyToUserAsync("anna", "missing"));
-        AssertFailure(FailureReasons.ItemNotFound, await admin.RevokeFromRoleAsync("sales", Read));
-        AssertFailure(FailureReasons.ItemNotFound, await admin.RemoveFromUserAsync("anna", Read));
+        AssertFailure(FailureReason.NotFound, await admin.UpdatePermissionAsync("missing", null));
+        AssertFailure(FailureReason.NotFound, await admin.DeletePermissionAsync("missing"));
+        AssertFailure(FailureReason.NotFound, await admin.GrantToRoleAsync("sales", "missing"));
+        AssertFailure(FailureReason.NotFound, await admin.GrantToUserAsync("anna", "missing"));
+        AssertFailure(FailureReason.NotFound, await admin.DenyToUserAsync("anna", "missing"));
+        AssertFailure(FailureReason.NotFound, await admin.RevokeFromRoleAsync("sales", Read));
+        AssertFailure(FailureReason.NotFound, await admin.RemoveFromUserAsync("anna", Read));
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public sealed class PermissionAdminServiceTests : IAsyncLifetime
         Assert.True((await admin.RevokeFromRoleAsync("sales", Read, "a")).Success);
 
         Assert.Equal([new RolePermissionResponse(Read, null)], (await admin.GetRolePermissionsAsync("sales")).Content!.Items);
-        AssertFailure(FailureReasons.ItemNotFound, await admin.RevokeFromRoleAsync("sales", Read, "a"));
+        AssertFailure(FailureReason.NotFound, await admin.RevokeFromRoleAsync("sales", Read, "a"));
     }
 
     [Theory]
@@ -175,8 +175,26 @@ public sealed class PermissionAdminServiceTests : IAsyncLifetime
         await admin.GrantToRoleAsync("sales", Read);
 
         Assert.Empty((await admin.GetRolePermissionsAsync(name)).Content!.Items!);
-        AssertFailure(FailureReasons.ItemNotFound, await admin.RevokeFromRoleAsync(name, Read));
+        AssertFailure(FailureReason.NotFound, await admin.RevokeFromRoleAsync(name, Read));
         Assert.Equal([Read], await PermissionsOfAnnaAsync());
+    }
+
+    [Fact]
+    public async Task Pages_are_numbered_from_one()
+    {
+        await admin.CreatePermissionAsync("a.first");
+        await admin.CreatePermissionAsync("a.second");
+        await admin.GrantToRoleAsync("sales", "a.first");
+        await admin.GrantToRoleAsync("sales", "a.second");
+
+        var permissions = (await admin.GetPermissionsAsync(2, 1)).Content!;
+        var assignments = (await admin.GetRolePermissionsAsync("sales", 2, 1)).Content!;
+
+        Assert.Equal(2, permissions.PageNumber);
+        Assert.Equal("a.second", Assert.Single(permissions.Items).Code);
+        Assert.Equal(2, assignments.PageNumber);
+        Assert.Equal("a.second", Assert.Single(assignments.Items).PermissionCode);
+        Assert.False(assignments.HasNextPage);
     }
 
     [Theory]
@@ -206,13 +224,13 @@ public sealed class PermissionAdminServiceTests : IAsyncLifetime
         await admin.GrantToRoleAsync("sales", Delete);
         await admin.DenyToUserAsync("Anna", Delete);
 
-        AssertFailure(FailureReasons.Conflict, await admin.CreatePermissionAsync("Orders.Delete"));
-        AssertFailure(FailureReasons.ItemNotFound, await admin.DenyToUserAsync("anna", "Orders.Delete"));
-        AssertFailure(FailureReasons.ItemNotFound, await admin.DeletePermissionAsync("Orders.Delete"));
-        AssertFailure(FailureReasons.Conflict, await admin.GrantToRoleAsync("Sales", Delete));
-        AssertFailure(FailureReasons.Conflict, await admin.DenyToUserAsync("anna", Delete));
-        AssertFailure(FailureReasons.ItemNotFound, await admin.RevokeFromRoleAsync("Sales", Delete));
-        AssertFailure(FailureReasons.ItemNotFound, await admin.RemoveFromUserAsync("anna", Delete));
+        AssertFailure(FailureReason.Conflict, await admin.CreatePermissionAsync("Orders.Delete"));
+        AssertFailure(FailureReason.NotFound, await admin.DenyToUserAsync("anna", "Orders.Delete"));
+        AssertFailure(FailureReason.NotFound, await admin.DeletePermissionAsync("Orders.Delete"));
+        AssertFailure(FailureReason.Conflict, await admin.GrantToRoleAsync("Sales", Delete));
+        AssertFailure(FailureReason.Conflict, await admin.DenyToUserAsync("anna", Delete));
+        AssertFailure(FailureReason.NotFound, await admin.RevokeFromRoleAsync("Sales", Delete));
+        AssertFailure(FailureReason.NotFound, await admin.RemoveFromUserAsync("anna", Delete));
         Assert.Empty((await admin.GetRolePermissionsAsync("Sales")).Content!.Items!);
     }
 
@@ -384,7 +402,7 @@ public sealed class PermissionAdminServiceTests : IAsyncLifetime
         return await request.ServiceProvider.GetRequiredService<IPermissionService>().GetPermissionsAsync(user);
     }
 
-    private static void AssertFailure(int reason, Result result)
+    private static void AssertFailure(FailureReason reason, Result result)
     {
         Assert.False(result.Success);
         Assert.Equal(reason, result.FailureReason);
@@ -392,14 +410,14 @@ public sealed class PermissionAdminServiceTests : IAsyncLifetime
 
     private static void AssertInvalid(string key, Result result)
     {
-        AssertFailure(FailureReasons.ClientError, result);
-        Assert.Contains(result.ValidationErrors!, error => error.Message == key);
+        AssertFailure(FailureReason.Validation, result);
+        Assert.Contains(result.ValidationErrors, error => error.Message == key);
     }
 
     private static void AssertInvalid<T>(string key, Result<T> result)
     {
         Assert.False(result.Success);
-        Assert.Contains(result.ValidationErrors!, error => error.Message == key);
+        Assert.Contains(result.ValidationErrors, error => error.Message == key);
     }
 
     private sealed record Collation(bool IgnoreCase);

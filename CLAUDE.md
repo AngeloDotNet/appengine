@@ -46,7 +46,7 @@ Con la sincronizzazione attiva per il progetto (`"sincronizzazione": true` nella
 - **Livello ASVS:** 2.
 - **Lingua della documentazione:** italiano (README e CHANGELOG); commenti XML in inglese.
 - **Repository e Unit of Work:** non sono il pattern di default; vivono in pacchetti opzionali e separati. Il repository non salva mai.
-- **Libreria dei risultati:** `OperationResults` di Minerva (dipendenza NuGet, versione fissa).
+- **Libreria dei risultati:** tipi propri, `TinyAppEngine.Results.Abstractions` (senza dipendenze, per Domain e Application) e `TinyAppEngine.Results` (ProblemDetails per minimal API e MVC). Piano: issue #339.
 - **Esposizione OpenAPI:** solo in Development di default.
 - **Cache:** FusionCache; L1 in memoria nel pacchetto opzionale `TinyAppEngine.Caching`, L2 Redis con backplane nel pacchetto opzionale `TinyAppEngine.Caching.Redis` (entrambi fuori dal metapacchetto); si espongono i tipi di FusionCache; `HybridCache` attivabile a richiesta con `AsHybridCache` (issue #243). Piano: issue #235. Decisione dell'utente (2026-12-27).
 - **Test di integrazione:** SQLite in memoria; mai EF Core InMemory (deroga motivata in «Eccezioni alle regole globali»).
@@ -65,6 +65,5 @@ Con la sincronizzazione attiva per il progetto (`"sincronizzazione": true` nella
 <!-- Integrazione GitHub: riga fissa letta dal hook guard-commands (git-flusso.md, «Integrazione GitHub: operazioni consentite e GitHub CLI»). GitHub CLI installata e autenticata; registrata il 2026-11-26. -->
 
 - **Errori di validazione con stato 422 (deroga a `backend-app.md` §4.1 e `contratto.md` §1):** la validazione dei campi risponde `422`, non `400`; il `400` resta per la richiesta malformata. Motivo: è il comportamento già in uso nei filtri di validazione dell'engine. Decisione dell'utente (2026-12-24).
-- **Pagine con `PaginatedList<T>` (deroga a `contratto.md` §2, «Paginazione»):** il risultato paginato è il `PaginatedList<T>` di `OperationResultTools` (`pageIndex` da zero, senza `pageNumber`), non `{ items, totalCount, pageNumber, pageSize }`. La query resta `pageNumber` da 1. Motivo: un solo tipo di pagina tra `EFCore` e `Results`. Decisione dell'utente (2026-12-24).
 - **GitHub CLI (gh) installata:** sì (2026-11-26)
 - **Moduli di sicurezza divisi:** i rimandi alle sezioni di sicurezza vanno letti nei file `security.md` (segreti e principi minimi), `security-avanzata.md` (progettazione sicura, crittografia, test di input, supply chain), `security-strutturato.md` (ASVS, incidenti, test automatici, dati) e `security-backend.md` (backend).

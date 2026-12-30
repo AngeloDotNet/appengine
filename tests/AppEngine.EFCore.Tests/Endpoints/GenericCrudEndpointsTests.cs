@@ -303,7 +303,7 @@ public class GenericCrudEndpointsTests : IAsyncLifetime
         Assert.Equal(bodyType ?? typeof(void), response.Type ?? typeof(void));
     }
 
-    private sealed record Page(List<string> Labels, int PageIndex, int PageSize, int TotalCount);
+    private sealed record Page(List<string> Labels, int PageNumber, int PageSize, int TotalCount);
 
     private static async Task<Page> ReadPageAsync(HttpResponseMessage response)
     {
@@ -311,7 +311,7 @@ public class GenericCrudEndpointsTests : IAsyncLifetime
         var root = json.RootElement;
 
         return new Page([.. root.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("label").GetString()!)],
-            root.GetProperty("pageIndex").GetInt32(), root.GetProperty("pageSize").GetInt32(), root.GetProperty("totalCount").GetInt32());
+            root.GetProperty("pageNumber").GetInt32(), root.GetProperty("pageSize").GetInt32(), root.GetProperty("totalCount").GetInt32());
     }
 
     private async Task SeedManyAsync(int count)
@@ -330,7 +330,7 @@ public class GenericCrudEndpointsTests : IAsyncLifetime
 
         Assert.Equal(20, page.Labels.Count);
         Assert.Equal("t1", page.Labels[0]);
-        Assert.Equal((0, 20, 150), (page.PageIndex, page.PageSize, page.TotalCount));
+        Assert.Equal((1, 20, 150), (page.PageNumber, page.PageSize, page.TotalCount));
     }
 
     [Fact]

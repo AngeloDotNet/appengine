@@ -113,8 +113,7 @@ public static class PermissionAdminEndpoints
             // Senza un valore esplicito non si indovina tra concessione e negazione
             if (request.IsGranted is not { } isGranted)
             {
-                return Result.Fail(FailureReasons.ClientError,
-                    [new ValidationError("isGranted", PermissionErrorKeys.IsGranted)]).ToApiResponse(http);
+                return Result.Invalid([new ValidationError("isGranted", PermissionErrorKeys.IsGranted)]).ToApiResponse(http);
             }
 
             var result = isGranted

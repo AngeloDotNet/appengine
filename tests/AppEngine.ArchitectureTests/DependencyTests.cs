@@ -15,16 +15,17 @@ public sealed class DependencyTests
         ["AppEngine.Auth.Keycloak"] = [],
         ["AppEngine.Caching"] = [],
         ["AppEngine.Caching.Redis"] = ["Caching"],
-        ["AppEngine.EFCore"] = ["Validations"],
-        ["AppEngine.EFCore.Repositories"] = ["EFCore"],
+        ["AppEngine.EFCore"] = ["Results.Abstractions", "Validations"],
+        ["AppEngine.EFCore.Repositories"] = ["EFCore", "Results.Abstractions"],
         ["AppEngine.EFCore.UnitOfWork"] = [],
         ["AppEngine.Errors"] = [],
-        ["AppEngine.Licensing"] = [],
+        ["AppEngine.Licensing"] = ["Results.Abstractions"],
         ["AppEngine.Localization"] = [],
         ["AppEngine.Logging.Serilog"] = [],
         ["AppEngine.OpenApi"] = [],
         ["AppEngine.Permissions"] = ["Caching", "Results"],
-        ["AppEngine.Results"] = [],
+        ["AppEngine.Results"] = ["Results.Abstractions"],
+        ["AppEngine.Results.Abstractions"] = [],
         ["AppEngine.Security"] = [],
         ["AppEngine.Serialization"] = [],
         ["AppEngine.Tools"] = ["Auth", "OpenApi"],
@@ -76,6 +77,20 @@ public sealed class DependencyTests
             .Where(project => References(project, "PackageReference").Any(id => id.Contains(library, StringComparison.Ordinal)));
 
         Assert.Empty(intruders);
+    }
+
+    // Vale anche per le dipendenze transitive, che compaiono solo nei lock file
+    [Fact]
+    public void OperationResults_is_not_used_anymore()
+    {
+        var root = RepositoryRoot();
+        var files = new[] { "src", "tests" }
+            .SelectMany(folder => Directory.EnumerateDirectories(Path.Combine(root, folder)))
+            .SelectMany(Directory.EnumerateFiles)
+            .Where(path => path.EndsWith(".csproj", StringComparison.Ordinal) || Path.GetFileName(path) == "packages.lock.json")
+            .Append(Path.Combine(root, "Directory.Packages.props"));
+
+        Assert.DoesNotContain(files, path => File.ReadAllText(path).Contains("OperationResult", StringComparison.OrdinalIgnoreCase));
     }
 
     private static IEnumerable<string> References(string project, string kind)

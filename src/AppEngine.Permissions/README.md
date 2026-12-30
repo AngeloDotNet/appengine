@@ -182,8 +182,8 @@ if (!result.Success)
 - **Codici:** fino a 128 lettere senza accenti, cifre e `. - _ :`, con almeno una lettera o una cifra. Descrizione fino a 512 caratteri.
 - **Tenant:** `null` significa tutti i tenant; una stringa vuota è rifiutata.
 - **Confronto esatto:** un codice scritto con maiuscole diverse è "non trovato"; un ruolo o un utente che sul database differisce solo per le maiuscole dà "conflitto".
-- **Elenchi:** paginati, da 1 a 100 elementi, con `PaginatedList<T>` (`PageIndex` da zero).
-- **Esiti:** `Result` di `OperationResults`: non trovato, conflitto, oppure errori di validazione con le chiavi di `PermissionErrorKeys`.
+- **Elenchi:** paginati, da 1 a 100 elementi, con `PaginatedList<T>` (`PageNumber` da 1).
+- **Esiti:** `Result` di `TinyAppEngine.Results.Abstractions`: non trovato, conflitto, oppure errori di validazione con le chiavi di `PermissionErrorKeys`.
 
 ### Endpoint di amministrazione
 
@@ -258,7 +258,7 @@ Le assegnazioni di ogni ruolo e di ogni utente stanno nella cache FusionCache `P
 ## Compatibilità
 
 - **Framework:** .NET 10 (`net10.0`), con il framework ASP.NET Core.
-- **Dipendenze:** `Microsoft.EntityFrameworkCore` e `Microsoft.EntityFrameworkCore.Relational` 10.0.16, `OperationResultTools` 1.0.39. Il motore del database lo sceglie l'applicazione.
+- **Dipendenze:** `Microsoft.EntityFrameworkCore` e `Microsoft.EntityFrameworkCore.Relational` 10.0.16. Il motore del database lo sceglie l'applicazione.
 - **Pacchetti AppEngine:** `TinyAppEngine.Caching` e `TinyAppEngine.Results`.
 
 ## Licenza

@@ -10,7 +10,7 @@ Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso co
 
 ## Pacchetti
 
-`TinyAppEngine` è il metapacchetto: oltre alle proprie estensioni porta con sé i dieci pacchetti segnati «sì». Gli altri si aggiungono quando servono; ogni pacchetto si può installare anche da solo.
+`TinyAppEngine` è il metapacchetto: oltre alle proprie estensioni porta con sé gli undici pacchetti segnati «sì». Gli altri si aggiungono quando servono; ogni pacchetto si può installare anche da solo.
 
 ### Web API
 
@@ -21,6 +21,7 @@ Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso co
 | `TinyAppEngine.Validations` | Validazione delle richieste con FluentValidation | sì | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Validations/README.md) |
 | `TinyAppEngine.Errors` | Gestione delle eccezioni e ProblemDetails | sì | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Errors/README.md) |
 | `TinyAppEngine.Results` | Risultati delle operazioni e ProblemDetails con chiavi di traduzione | sì | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Results/README.md) |
+| `TinyAppEngine.Results.Abstractions` | `Result` e `PaginatedList` senza dipendenze, anche per il dominio | sì | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Results.Abstractions/README.md) |
 | `TinyAppEngine.Serialization` | Convertitori JSON e opzioni HTTP | sì | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Serialization/README.md) |
 | `TinyAppEngine.Localization` | Localizzazione e fuso orario del client | sì | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Localization/README.md) |
 
@@ -97,7 +98,7 @@ docs/    # guide, immagini e decisioni di architettura
 
 ## Dipendenze
 
-Il repository usa solo pacchetti NuGet con licenza MIT o Apache-2.0, tra cui [`OperationResultTools`](https://www.nuget.org/packages/OperationResultTools) di Marco Minerva. L'elenco completo, con autore, licenza e pacchetti che li usano, è in [Dipendenze](https://github.com/AngeloDotNet/appengine/blob/main/docs/dipendenze.md).
+Il repository usa solo pacchetti NuGet con licenza MIT o Apache-2.0. L'elenco completo, con autore, licenza e pacchetti che li usano, è in [Dipendenze](https://github.com/AngeloDotNet/appengine/blob/main/docs/dipendenze.md).
 
 ## Licenza
 
