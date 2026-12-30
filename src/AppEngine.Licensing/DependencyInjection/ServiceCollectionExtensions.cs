@@ -38,6 +38,8 @@ public static class ServiceCollectionExtensions
 
         services.AddAuthorization();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAuthorizationHandler, FeatureAuthorizationHandler>());
+        // Senza SignalR nell'applicazione l'opzione resta inutilizzata
+        services.Configure<HubOptions>(options => options.AddFilter<FeatureHubFilter>());
 
         return services;
     }

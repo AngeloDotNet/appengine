@@ -23,6 +23,9 @@ public static class LicensingErrorKeys
     /// <summary>A limit is negative, or a quota or feature is repeated.</summary>
     public const string Limit = "ERROR_LICENSING_LIMIT";
 
+    /// <summary>No valid license of the user includes the feature required by a hub method.</summary>
+    public const string FeatureNotIncluded = "ERROR_FEATURE_NOT_INCLUDED";
+
     /// <summary>The quota is used up.</summary>
     public const string QuotaExceeded = "ERROR_QUOTA_EXCEEDED";
 

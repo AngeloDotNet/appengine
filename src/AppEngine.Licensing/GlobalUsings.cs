@@ -1,3 +1,4 @@
+global using System.Reflection;
 global using System.Security.Claims;
 global using AppEngine.Licensing;
 global using AppEngine.Licensing.Authorization;

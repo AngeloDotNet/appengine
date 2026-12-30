@@ -18,7 +18,8 @@ internal sealed class LicensingSession<TDbContext>(TDbContext context, IDisposab
 
         if (CreateFromRequest(services, current.GetType()) is { } created)
         {
-            if (IsSameDatabase(created, current))
+            // Sulla connessione condivisa della richiesta si finirebbe nella transazione di chi chiama
+            if (IsSameDatabase(created, current) && !SharesConnection(created, current))
             {
                 return new LicensingSession<TDbContext>(created, created);
             }
@@ -39,6 +40,9 @@ internal sealed class LicensingSession<TDbContext>(TDbContext context, IDisposab
         throw new InvalidOperationException(
             "Licensing cannot reach the database of the current request: choose the connection when the DbContext is configured.");
     }
+
+    private static bool SharesConnection(DbContext context, DbContext current)
+        => ReferenceEquals(context.Database.GetDbConnection(), current.Database.GetDbConnection());
 
     // Il modello cambia, per esempio, quando l'applicazione sceglie lo schema in base alla richiesta
     private static bool IsSameDatabase(DbContext context, DbContext current)
