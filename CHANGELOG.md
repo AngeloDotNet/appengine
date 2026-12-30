@@ -7,9 +7,12 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 ### Chiave della cache dei permessi con SQLite
 
 **Perché:** con un percorso relativo la chiave cambiava tra connessione aperta e chiusa: l'amministrazione si fermava con un errore e una revoca poteva non svuotare la cache.
+
 **Cosa:** il file del database si legge dalla stringa di connessione.
+
 **Dove:** `src/AppEngine.Permissions`, `tests/AppEngine.Permissions.Tests`.
-**Verifica:** due test visti fallire prima della correzione; build e tutti i test verdi.
+
+**Verifica:** tre test visti fallire prima della correzione; build e tutti i test verdi.
 
 ---
 
