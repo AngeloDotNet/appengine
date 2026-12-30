@@ -4,6 +4,22 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-30
 
+### Licensing 2.0
+
+**Perché:** togliere la libreria di Marco Minerva dall'ultimo pacchetto che la usava (#339, #344).
+
+**Cosa:**
+
+- **Rottura:** `ILicenseAdminService` restituisce i `Result` di `TinyAppEngine.Results.Abstractions`: `FailureReasons.ClientError`, `ItemNotFound` e `Conflict` diventano `FailureReason.Validation`, `NotFound` e `Conflict`;
+- gli stati HTTP restano 422, 404 e 409;
+- nessun pacchetto di AppEngine dipende più da `OperationResultTools`.
+
+**Dove:** `src/AppEngine.Licensing/`, `tests/AppEngine.Licensing.Tests/`, test di architettura.
+
+**Verifica:** build senza warning, `dotnet test` e `dotnet format` puliti, nessun pacchetto vulnerabile.
+
+---
+
 ### EFCore 5.0 ed EFCore.Repositories 3.0
 
 **Perché:** togliere la libreria di Marco Minerva anche dall'accesso ai dati (#339, #343).

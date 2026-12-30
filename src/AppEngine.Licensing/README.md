@@ -115,14 +115,15 @@ Il consumo è salvato subito, in una transazione propria e su un `DbContext` dis
 
 - Serve un provider relazionale di EF Core; la concorrenza è stata provata su PostgreSQL e SQLite, non su SQL Server.
 - Non ci sono endpoint di amministrazione.
+- `ILicenseAdminService` restituisce `Result` (namespace `AppEngine.Results`): `Validation` con gli errori per campo, `NotFound` o `Conflict`. Con [`TinyAppEngine.Results`](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Results/README.md) diventano 422, 404 e 409.
 - `ConsumeQuota` è un filtro delle minimal API: sui controller MVC si usa `IQuotaService`.
 - Se il processo si ferma durante la richiesta, l'unità scalata non viene restituita.
 
 ## Compatibilità
 
 - **Framework:** .NET 10 (`net10.0`), con il framework ASP.NET Core.
-- **Dipendenze:** `Microsoft.EntityFrameworkCore` e `Microsoft.EntityFrameworkCore.Relational` 10.0.16, `OperationResultTools` 1.0.39. Il motore del database lo sceglie l'applicazione.
-- **Pacchetti AppEngine:** nessuno.
+- **Dipendenze:** `Microsoft.EntityFrameworkCore` e `Microsoft.EntityFrameworkCore.Relational` 10.0.16. Il motore del database lo sceglie l'applicazione.
+- **Pacchetti AppEngine:** `TinyAppEngine.Results.Abstractions`.
 
 ## Licenza
 
