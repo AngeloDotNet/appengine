@@ -10,12 +10,12 @@ public static class DateTimeOffsetExtensions
         /// <summary>
         /// Converts the value to the given time zone and extracts its date part.
         /// </summary>
-        /// <param name="zone">The target time zone; UTC when <see langword="null"/>.</param>
-        /// <returns>The date in the target time zone.</returns>
+        /// <param name="zone">The target time zone; when <see langword="null"/> the value keeps its own offset.</param>
+        /// <returns>The date part as a <see cref="DateOnly"/>.</returns>
         public DateOnly ToDateOnly(TimeZoneInfo? zone = null)
         {
-            var inTargetZone = TimeZoneInfo.ConvertTime(dateTimeOffset, zone ?? TimeZoneInfo.Utc);
-            return DateOnly.FromDateTime(inTargetZone.Date);
+            var inTargetZone = zone is null ? dateTimeOffset : TimeZoneInfo.ConvertTime(dateTimeOffset, zone);
+            return DateOnly.FromDateTime(inTargetZone.DateTime);
         }
 
         /// <summary>

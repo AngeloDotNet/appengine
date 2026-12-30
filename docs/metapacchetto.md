@@ -45,7 +45,7 @@ var hasItems = names.HasItems();                            // true
 | Date e orari | `ToDateOnly`, `ToTimeOnly`, `ToDateTimeOffset`, con fuso orario facoltativo |
 | Enum | `GetDescription`, `GetDescriptions`, `GetFlags` |
 | GUID | `IsEmpty`, `HasValue`, `GetValueOrDefault`, `GetValueOrCreateNew` (versione 4 o 7) |
-| Collezioni | `WhereIf`, `ForEach`, `ForEachAsync`, `SelectAsync`, `ToListAsync`, `EmptyIfNull`, `IsNullOrEmpty`, `HasItems`, `GetCount`, `Remove` |
+| Collezioni | `WhereIf`, `ForEach`, `ForEachAsync`, `SelectAsync`, `EmptyIfNull`, `IsNullOrEmpty`, `HasItems`, `GetCount`, `Remove` |
 | Confronti | `IsBetween`, con estremi inclusi o esclusi (`BoundaryType`) |
 
 `FirstCharToUpper` non dipende dalla cultura corrente.

@@ -2,6 +2,7 @@
 
 /// <summary>
 /// JSON converter that reads a <see cref="DateTime"/> as UTC and writes it in a UTC format.
+/// A value without offset is read as UTC.
 /// </summary>
 public sealed class UtcDateTimeConverter(string? serializationFormat) : JsonConverter<DateTime>
 {
@@ -15,7 +16,12 @@ public sealed class UtcDateTimeConverter(string? serializationFormat) : JsonConv
 
     /// <inheritdoc />
     public override DateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-        => reader.GetDateTime().ToUniversalTime();
+    {
+        var value = reader.GetDateTime();
+
+        // Senza offset il valore è già UTC, come in scrittura: convertirlo dipenderebbe dal fuso del server
+        return value.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(value, DateTimeKind.Utc) : value.ToUniversalTime();
+    }
 
     /// <inheritdoc />
     public override void Write(Utf8JsonWriter writer, DateTime value, JsonSerializerOptions options)

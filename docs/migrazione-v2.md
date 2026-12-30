@@ -1,12 +1,12 @@
 # Migrazione da AppEngine v1 a v2
 
-La v2 divide le librerie in pacchetti più piccoli e introduce rotture volute. I pacchetti 1.x già pubblicati restano disponibili sul feed. Questa guida elenca i cambi di pacchetto, di namespace e di comportamento; il dettaglio di ogni modifica è nel [CHANGELOG](../CHANGELOG.md). Namespace e versioni sono quelli attuali (`TinyAppEngine` 4.0).
+La v2 divide le librerie in pacchetti più piccoli e introduce rotture volute. I pacchetti 1.x già pubblicati restano disponibili sul feed. Questa guida elenca i cambi di pacchetto, di namespace e di comportamento; il dettaglio di ogni modifica è nel [CHANGELOG](../CHANGELOG.md). Namespace e versioni sono quelli attuali (`TinyAppEngine` 5.0).
 
 ## Pacchetti
 
 | v1 | v2 |
 |---|---|
-| `TinyAppEngine` | `TinyAppEngine` 4.0, ora metapacchetto: porta `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Serialization`, `Tools` e `Validations` |
+| `TinyAppEngine` | `TinyAppEngine` 5.0, ora metapacchetto: porta `Auth`, `EFCore`, `Errors`, `Localization`, `OpenApi`, `Results`, `Serialization`, `Tools` e `Validations` |
 | `TinyAppEngine.EFCore` | `TinyAppEngine.EFCore` 4.0; repository e unit of work in `TinyAppEngine.EFCore.Repositories` e `TinyAppEngine.EFCore.UnitOfWork` (opzionali) |
 | `TinyAppEngine.Tools` | `TinyAppEngine.Tools` 4.0 (solo schemi di sicurezza OpenAPI), più `Auth`, `OpenApi`, `Results`, `Errors`, `Serialization` e `Localization` |
 | `TinyAppEngine.Validations` | `TinyAppEngine.Validations` |
@@ -69,6 +69,7 @@ Questi non sempre producono un errore di compilazione: vanno controllati.
 | Eccezioni | Tipo e messaggio escono solo in Development; le richieste annullate rispondono `499`; un JSON non valido nei convertitori produce `JsonException`. |
 | Cancellazione logica | Vale anche per `SaveChanges`; i record cancellati rispondono `404` negli endpoint CRUD; i dati collegati al record sono conservati. |
 | CRUD | `MapCrudEndpoints` genera un errore all’avvio se l’entità non ha una chiave singola del tipo `TKey` (per esempio una chiave composta); il `DbContext` deve potersi creare fuori da una richiesta HTTP (`EFCore` 4.0). |
+| CRUD | La `POST` risponde `422` (`ERROR_KEY_NOT_ALLOWED`) se il testo della chiave è vuoto, è `.` o `..` oppure contiene `/`, anche quando la genera un value generator: la risorsa non sarebbe raggiungibile da `/{id}` (`EFCore` 4.0). |
 | Utente corrente | `AddInterceptors` non sostituisce più un `ICurrentUserService` già registrato: i campi di audit usano quello dell’applicazione (`EFCore` 4.0). |
 | Unit of work | `IUnitOfWork` ha il nuovo membro `ExecuteInTransactionAsync`: chi implementa l’interfaccia a mano deve aggiungerlo (`EFCore.UnitOfWork` 4.0). |
 | Concorrenza | Con un token di concorrenza nel modello il CRUD onora `If-Match` (`412`) e un salvataggio sovrapposto risponde `409` anziché `500`; senza token un `If-Match` diverso da `*` riceve `412` (`EFCore` 4.0). |
@@ -121,3 +122,15 @@ Con `SwaggerSettings.RequireAuthentication` attivo, `UserName` e `Password` sono
 ## Da TinyAppEngine.Tools 4.x a 5.0 e da TinyAppEngine 3.x a 4.0
 
 I due pacchetti dipendono da `Auth` 3.0 e `OpenApi` 3.0 e ne ereditano le rotture descritte sopra: `ExpirationTime` obbligatorio e, con `RequireAuthentication`, credenziali di Swagger UI obbligatorie. `MapDocumentationTool` usa le credenziali ricevute come argomento, se complete, anche quando quelle registrate con `Configure<SwaggerSettings>` o `PostConfigure` sono diverse; solo se mancano usa quelle registrate.
+
+## Da TinyAppEngine 4.x a 5.0
+
+`CollectionExtensions.ToListAsync` è rimosso: aveva la stessa firma di `System.Linq.AsyncEnumerable.ToListAsync` di .NET 10 e la chiamata non compilava (`CS0121`). Si usa il metodo di .NET (`using System.Linq;`), che restituisce `List<T>` invece di `IEnumerable<T>`. Le chiamate statiche `CollectionExtensions.ToListAsync(source)` diventano `source.ToListAsync()`; chi conserva il risultato senza `await` in una variabile `ValueTask<IEnumerable<T>>` deve cambiarne il tipo in `ValueTask<List<T>>`.
+
+`DateTimeOffset.ToDateOnly()` senza fuso restituisce la data scritta nel valore, come fa già `ToTimeOnly()`; prima la convertiva in UTC. Per `2026-01-01T00:30+01:00` il risultato passa da `2025-12-31` a `2026-01-01`. Chi vuole la data in UTC usa `value.ToDateOnly(TimeZoneInfo.Utc)`. Il codice continua a compilare: va controllato.
+
+## Da TinyAppEngine.Serialization 2.x a 3.0
+
+`UtcDateTimeConverter` legge come UTC una data senza offset, per esempio `2026-01-15T10:00:00`. Prima la interpretava come ora locale del server. Le date con `Z` o con offset non cambiano. Un client che invia la propria ora locale senza offset deve aggiungerlo, per esempio `2026-01-15T10:00:00+01:00`. La modifica non produce errori di compilazione; il metapacchetto `TinyAppEngine` 5.0 la include.
+
+`AddHttpJsonOptions()` omette solo i valori `null`. Prima ometteva anche `0`, `false`, il primo valore di un enum e gli altri valori predefiniti, che ora compaiono nelle risposte e nel documento JSON. Chi controlla la presenza di un campo per capire se vale zero o `false` deve leggerne il valore.

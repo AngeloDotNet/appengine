@@ -4,6 +4,45 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-29
 
+### Location del CRUD generico con chiavi di tipo data
+
+**Perché:** con una chiave di tipo data o orario il `Location` della `POST` non si poteva leggere o perdeva precisione, e una chiave generata o fortemente tipizzata con `/` superava il controllo.
+**Cosa:** date e orari sono scritti in formato ISO 8601; il controllo sulla chiave avviene dopo `Add` e vale per ogni tipo di chiave.
+**Dove:** `src/AppEngine.EFCore`.
+**Verifica:** test di integrazione, 6 visti fallire prima della correzione.
+
+### Data e ora dallo stesso orologio
+
+**Perché:** senza fuso `ToDateOnly` convertiva in UTC e `ToTimeOnly` usava l'ora del valore, e la coppia poteva indicare un istante diverso.
+**Cosa:** `ToDateOnly()` usa la data del valore; la modifica fa parte di `TinyAppEngine` 5.0.
+**Dove:** `src/AppEngine`, `docs/migrazione-v2.md`.
+**Verifica:** test su data e ora dello stesso valore, visto fallire prima della correzione.
+**Note:** per la data in UTC si indica `TimeZoneInfo.Utc`.
+
+### Zero e false non più omessi dalle risposte
+
+**Perché:** con `AddHttpJsonOptions()` un valore `0`, `false` o il primo valore di un enum spariva dal JSON, e il client non lo distingueva da un valore assente.
+**Cosa:** si omettono solo i `null`, oltre ai `JsonElement`, agli `ImmutableArray` e agli `ArraySegment` non assegnati, che non si possono scrivere, anche con un `JsonSerializerContext` aggiunto dopo; la modifica fa parte di `TinyAppEngine.Serialization` 3.0.
+**Dove:** `src/AppEngine.Serialization`, `docs/migrazione-v2.md`.
+**Verifica:** test sulle opzioni registrate, visto fallire prima della correzione.
+**Note:** le risposte contengono più campi di prima.
+
+### Date senza offset lette come UTC
+
+**Perché:** `UtcDateTimeConverter` interpretava una data senza offset come ora locale del server, ma in scrittura la trattava come UTC.
+**Cosa:** la data senza offset è letta come UTC; `TinyAppEngine.Serialization` passa alla versione 3.0.
+**Dove:** `src/AppEngine.Serialization`, `docs/migrazione-v2.md`.
+**Verifica:** test di lettura senza offset, visto fallire prima della correzione su un server con fuso diverso da UTC.
+**Note:** cambia il comportamento per chi invia l'ora locale senza offset.
+
+### Rimosso ToListAsync dalle estensioni delle collezioni
+
+**Perché:** con `using AppEngine.Extensions;` la chiamata `ToListAsync()` su un `IAsyncEnumerable<T>` non compilava, per via del metodo identico di .NET 10.
+**Cosa:** `CollectionExtensions.ToListAsync` è rimosso; `TinyAppEngine` passa alla versione 5.0.
+**Dove:** `src/AppEngine`, `docs/metapacchetto.md`, `docs/migrazione-v2.md`.
+**Verifica:** test che chiama il metodo con il namespace importato, visto fallire con `CS0121` prima della rimozione.
+**Note:** rottura dell'API pubblica; vedi la guida di migrazione.
+
 ### Sorgenti dei pacchetti nell'esempio di installazione
 
 **Perché:** chi usa il feed BaGet in Visual Studio vuole vedere insieme i pacchetti di tutte le sorgenti.
