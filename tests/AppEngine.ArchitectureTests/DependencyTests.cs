@@ -25,6 +25,7 @@ public sealed class DependencyTests
         ["AppEngine.OpenApi"] = [],
         ["AppEngine.Permissions"] = ["Caching", "Results"],
         ["AppEngine.Results"] = [],
+        ["AppEngine.Results.Abstractions"] = [],
         ["AppEngine.Security"] = [],
         ["AppEngine.Serialization"] = [],
         ["AppEngine.Tools"] = ["Auth", "OpenApi"],
