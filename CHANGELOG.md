@@ -13,7 +13,7 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 - `AddEngineIdempotency`, `UseEngineIdempotency`, `WithEngineIdempotency()` e l'attributo `[EngineIdempotency]`;
 - chiave `Idempotency-Key` valida per utente, metodo e percorso; 422 se cambia la richiesta, 409 se la prima è ancora in corso, 503 se l'archivio non si può usare;
 - risposte sotto 500 salvate, salvo 408, 409, 425 e 429; durata, limiti, claim dell'utente e intestazioni ripetute nella sezione `Idempotency`;
-- archivio in memoria dietro `IIdempotencyStore`.
+- archivio in memoria dietro `IIdempotencyStore`, con una quota per utente (`MemoryStoreMaxBytesPerUser`), così un utente non blocca gli altri.
 
 **Dove:** `src/AppEngine.Idempotency/`, `tests/AppEngine.Idempotency.Tests/`, `.github/workflows/publish_idempotency.yml`, `README.md`, `docs/`.
 

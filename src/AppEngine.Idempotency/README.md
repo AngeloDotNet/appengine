@@ -78,7 +78,7 @@ La chiave si accetta con o senza virgolette, con al massimo 128 caratteri tra le
 | Risposta sotto 500 | salvata, salvo 408, 409, 425 e 429 |
 | Risposta 408, 409, 425, 429, 5xx o eccezione | chiave liberata |
 | Risposta oltre il limite di dimensione | inviata al primo tentativo; i successivi ricevono 409 |
-| Archivio non disponibile o pieno | 503, operazione non eseguita |
+| Archivio non disponibile, pieno o quota dell'utente esaurita | 503, operazione non eseguita |
 
 Le risposte di errore del pacchetto sono `ProblemDetails`, con il titolo `ERROR_IDEMPOTENCY_…`.
 
@@ -103,6 +103,7 @@ Se un utente autenticato invia la chiave ma non ha il claim, la richiesta fallis
     "KeyLifetimeHours": 24,
     "MaxResponseBodyBytes": 1048576,
     "MemoryStoreMaxBytes": 104857600,
+    "MemoryStoreMaxBytesPerUser": 10485760,
     "UserIdClaimType": null,
     "AdditionalReplayedHeaders": []
   }
@@ -115,6 +116,7 @@ Se un utente autenticato invia la chiave ma non ha il claim, la richiesta fallis
 | `KeyLifetimeHours` | 24 | Durata di chiave e risposta, da 1 a 720 ore |
 | `MaxResponseBodyBytes` | 1048576 (1 MB) | Corpo di risposta più grande che viene salvato, al massimo 100 MB |
 | `MemoryStoreMaxBytes` | 104857600 (100 MB) | Spazio dell'archivio in memoria |
+| `MemoryStoreMaxBytesPerUser` | 10485760 (10 MB) | Parte dell'archivio in memoria che un solo utente può occupare |
 | `UserIdClaimType` | vuoto | Claim che identifica l'utente |
 | `AdditionalReplayedHeaders` | vuoto | Altre intestazioni di risposta da salvare e ripetere |
 
