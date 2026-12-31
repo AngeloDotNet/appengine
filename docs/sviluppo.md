@@ -4,6 +4,8 @@
 
 ## Struttura del repository
 
+In `AppEngine.slnx` i progetti di `src/` sono divisi in due cartelle di soluzione: `metapackage` (il metapacchetto e ciò che porta con sé) e `optional`. Su disco stanno tutti in `src/`. Un pacchetto nuovo va nella cartella giusta.
+
 ```
 src/
 ├── AppEngine/                 # TinyAppEngine

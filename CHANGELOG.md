@@ -4,6 +4,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-31
 
+### Progetti raggruppati nella soluzione
+
+**Perché:** con 25 pacchetti non si distingueva cosa porta con sé il metapacchetto.
+
+**Cosa:** cartelle di soluzione `metapackage` e `optional`; nessun file spostato.
+
+**Dove:** `AppEngine.slnx`, `docs/sviluppo.md`.
+
+**Verifica:** restore e build della soluzione, test di architettura superati.
+
+---
+
 ### README principale più breve
 
 **Perché:** le tabelle dei pacchetti occupavano gran parte del README.
