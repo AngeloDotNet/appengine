@@ -88,11 +88,19 @@ builder.Services.AddEngineHealthChecks(builder.Configuration, settings => settin
 ## Sicurezza
 
 - Per impostazione predefinita gli endpoint sono **anonimi**, anche se l'applicazione protegge tutto il resto, così orchestratori e load balancer funzionano senza credenziali.
-- `/health/ready` interroga il database a ogni chiamata: conviene non esporlo a Internet. `MapEngineHealthChecks` restituisce il gruppo dei due endpoint, da limitare per esempio a una porta interna:
+- `/health/ready` interroga il database a ogni chiamata: conviene non esporlo a Internet. Il modo più semplice è non inoltrare `/health` dal reverse proxy. Senza proxy si può rispondere solo sulla porta locale di una rete interna:
 
 ```csharp
-app.MapEngineHealthChecks().RequireHost("*:8081");
+app.UseWhen(
+    context => context.Request.Path.StartsWithSegments("/health") && context.Connection.LocalPort != 8081,
+    branch => branch.Run(context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return Task.CompletedTask;
+    }));
 ```
+
+`RequireHost` da solo non basta: controlla l'intestazione `Host`, che il client può scrivere come vuole.
 
 - Per richiedere un utente autenticato basta impostare `AllowAnonymous` a `false`; l'applicazione deve avere autenticazione e autorizzazione registrate. Per una policy precisa si aggiunge da codice:
 
