@@ -5,6 +5,9 @@ internal sealed class HealthCheckSettingsValidator : IValidateOptions<HealthChec
     // Limite di CancellationTokenSource.CancelAfter: oltre, ogni controllo fallirebbe con un errore
     private const int MaxTimeoutSeconds = 4_294_967;
 
+    // Una chiave più corta si potrebbe indovinare per tentativi
+    private const int MinApiKeyLength = 32;
+
     // Caratteri ammessi in un nome di header (token, RFC 9110)
     private static readonly SearchValues<char> HeaderNameChars =
         SearchValues.Create("!#$%&'*+-.^_`|~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
@@ -27,9 +30,10 @@ internal sealed class HealthCheckSettingsValidator : IValidateOptions<HealthChec
         }
 
         // Solo ASCII stampabile: con spazi o altri caratteri la chiave non arriverebbe mai uguale. Il valore non va nel messaggio
-        if (options.ApiKey is { Length: > 0 } apiKey && apiKey.AsSpan().ContainsAnyExceptInRange('!', '~'))
+        if (options.ApiKey is { Length: > 0 } apiKey
+            && (apiKey.Length < MinApiKeyLength || apiKey.AsSpan().ContainsAnyExceptInRange('!', '~')))
         {
-            failures.Add($"{HealthCheckSettings.SectionName}:{nameof(options.ApiKey)} must contain only printable ASCII characters, without spaces.");
+            failures.Add($"{HealthCheckSettings.SectionName}:{nameof(options.ApiKey)} must be at least {MinApiKeyLength} printable ASCII characters, without spaces.");
         }
 
         if (string.IsNullOrEmpty(options.ApiKeyHeader) || options.ApiKeyHeader.AsSpan().ContainsAnyExcept(HeaderNameChars))

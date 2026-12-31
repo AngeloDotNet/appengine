@@ -3,7 +3,8 @@ namespace AppEngine.HealthChecks.Tests;
 public sealed class HealthEndpointsTests
 {
     private const string Secret = "Server=db01;Password=not-to-be-shown";
-    private const string ApiKey = "test-key";
+    // Chiave finta, della lunghezza minima ammessa
+    private const string ApiKey = "test-key-test-key-test-key-test-";
 
     [Theory]
     [InlineData("/health/live")]
@@ -89,9 +90,10 @@ public sealed class HealthEndpointsTests
     [InlineData("HealthChecks:DatabaseTimeoutSeconds", "0")]
     [InlineData("HealthChecks:DatabaseTimeoutSeconds", "2147483647")]
     [InlineData("HealthChecks:ApiKey", "   ")]
-    [InlineData("HealthChecks:ApiKey", "key with spaces")]
-    [InlineData("HealthChecks:ApiKey", "key\r\n")]
-    [InlineData("HealthChecks:ApiKey", "chiave-à")]
+    [InlineData("HealthChecks:ApiKey", "test-key-test-key-test-key-test")]
+    [InlineData("HealthChecks:ApiKey", "a key with spaces long enough to pass")]
+    [InlineData("HealthChecks:ApiKey", "test-key-test-key-test-key-test-\r\n")]
+    [InlineData("HealthChecks:ApiKey", "una-chiave-lunga-abbastanza-con-à")]
     [InlineData("HealthChecks:ApiKeyHeader", "")]
     [InlineData("HealthChecks:ApiKeyHeader", "X Health")]
     [InlineData("HealthChecks:ApiKeyHeader", "X-Health:Key")]
@@ -146,9 +148,9 @@ public sealed class HealthEndpointsTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("wrong-key")]
-    [InlineData("test-ke")]
-    [InlineData("test-key-and-more")]
-    [InlineData("TEST-KEY")]
+    [InlineData("test-key-test-key-test-key-test")]
+    [InlineData(ApiKey + "and-more")]
+    [InlineData("TEST-KEY-TEST-KEY-TEST-KEY-TEST-")]
     public async Task Readiness_refuses_a_missing_or_wrong_api_key_without_running_the_checks(string? sent)
     {
         var runs = 0;

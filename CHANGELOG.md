@@ -13,7 +13,7 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 - `AddEngineHealthChecks` e `MapEngineHealthChecks`, con `/health/live` e `/health/ready`;
 - `AddEngineDatabaseCheck<TContext>`, con un tempo massimo;
 - risposta con il solo stato; endpoint anonimi, salvo `AllowAnonymous` a `false`;
-- API key opzionale su `/health/ready` (`ApiKey`, `ApiKeyHeader`), confrontata a tempo costante;
+- API key opzionale su `/health/ready` (`ApiKey`, `ApiKeyHeader`), di almeno 32 caratteri e confrontata a tempo costante;
 - le policy aggiunte da codice o da un gruppo valgono anche con l'accesso anonimo; risposte escluse dall'output cache;
 - valori letti dalla sezione `HealthChecks`, validati all'avvio.
 

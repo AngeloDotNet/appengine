@@ -34,7 +34,7 @@ public sealed class HealthCheckSettings
     /// <summary>
     /// The key the readiness endpoint requires. With <see langword="null"/> or empty no key is asked.
     /// </summary>
-    /// <remarks>It is a secret: set it with the <c>HealthChecks__ApiKey</c> environment variable or with user secrets.</remarks>
+    /// <remarks>At least 32 printable ASCII characters, without spaces. It is a secret: set it with the <c>HealthChecks__ApiKey</c> environment variable or with user secrets.</remarks>
     public string? ApiKey { get; set; }
 
     /// <summary>

@@ -81,7 +81,7 @@ Il motivo di un fallimento si legge nei log, non nella risposta.
 | `ReadyPath` | `/health/ready` | percorso di readiness, diverso dal precedente |
 | `AllowAnonymous` | `true` | gli endpoint non richiedono autorizzazione; con `false` richiedono un utente autenticato |
 | `DatabaseTimeoutSeconds` | `5` | tempo massimo del controllo del database |
-| `ApiKey` | vuoto | chiave richiesta da `/health/ready`; vuota, non si chiede. È un segreto |
+| `ApiKey` | vuoto | chiave richiesta da `/health/ready`; vuota, non si chiede. È un segreto, di almeno 32 caratteri |
 | `ApiKeyHeader` | `X-Health-Key` | intestazione che porta la chiave |
 
 Una chiave sconosciuta o un valore non valido fermano l'avvio. La configurazione si può completare da codice:
@@ -116,7 +116,7 @@ app.MapEngineHealthChecks().RequireAuthorization("Operations");
 - Se il monitor sta fuori dalla rete interna, `/health/ready` si protegge con una **API key**. La chiave è un segreto: in `appsettings.json` resta vuota e il valore arriva dalla variabile d'ambiente `HealthChecks__ApiKey` (in sviluppo dagli User Secrets).
   - Il monitor la invia nell'intestazione `X-Health-Key`, o in quella indicata da `ApiKeyHeader`; se manca o è sbagliata la risposta è `401` e nessun controllo viene eseguito.
   - `/health/live` non la chiede.
-  - Si usa una chiave lunga e casuale, per esempio generata con `openssl rand -hex 32`, e solo su HTTPS. Sono ammessi caratteri ASCII stampabili, senza spazi.
+  - La chiave ha almeno 32 caratteri ASCII stampabili, senza spazi; altrimenti l'applicazione non parte. Si usa una chiave casuale, per esempio generata con `openssl rand -hex 32`, e solo su HTTPS.
   - Per cambiarla si aggiorna la variabile e si riavvia l'applicazione.
   - Con `AllowAnonymous` a `false` servono sia l'utente autenticato sia la chiave.
   - La chiave serve a un monitor esterno. Per orchestratori e load balancer si usa `/health/live`: non tutti sanno inviare un'intestazione, e le sonde di Kubernetes la vogliono scritta in chiaro nel manifest (`httpHeaders` non legge dai Secret).
