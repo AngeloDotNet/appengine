@@ -100,6 +100,20 @@ public sealed class HealthEndpointsTests
     public async Task Invalid_settings_stop_the_startup(string key, string value)
         => await Assert.ThrowsAsync<OptionsValidationException>(() => StartAsync(new() { [key] = value }));
 
+    // Con il solo AddHealthChecks la sezione non verrebbe letta e la chiave configurata sarebbe ignorata
+    [Fact]
+    public async Task Mapping_without_the_registration_stops_the_startup()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Configuration["HealthChecks:ApiKey"] = "test-key-test-key-test-key-test-key";
+        builder.Services.AddHealthChecks();
+        await using var app = builder.Build();
+
+        var exception = Assert.Throws<InvalidOperationException>(() => app.MapEngineHealthChecks());
+
+        Assert.Contains("AddEngineHealthChecks", exception.Message);
+    }
+
     [Fact]
     public async Task An_unknown_setting_stops_the_startup()
         => await Assert.ThrowsAsync<InvalidOperationException>(() => StartAsync(new() { ["HealthChecks:LivPath"] = "/alive" }));
@@ -258,6 +272,20 @@ public sealed class HealthEndpointsTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData("/health/live")]
+    [InlineData("/health/ready")]
+    public async Task A_requirement_added_as_metadata_protects_the_endpoints(string path)
+    {
+        await using var app = await StartAsync(
+            services: AddDenyingAuthorization,
+            map: app => app.MapEngineHealthChecks().WithMetadata(new OperationsRequirement()));
+
+        var response = await app.GetTestClient().GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
     [Fact]
     public async Task Output_caching_does_not_serve_readiness_to_callers_without_the_key()
     {
@@ -333,6 +361,11 @@ public sealed class HealthEndpointsTests
     }
 
     private sealed class ShopContext(DbContextOptions<ShopContext> options) : DbContext(options);
+
+    private sealed class OperationsRequirement : Attribute, IAuthorizationRequirementData
+    {
+        public IEnumerable<IAuthorizationRequirement> GetRequirements() => [new Microsoft.AspNetCore.Authorization.Infrastructure.DenyAnonymousAuthorizationRequirement()];
+    }
 
     private sealed class NoUserHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
         : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
