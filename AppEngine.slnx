@@ -22,6 +22,7 @@
     <Project Path="tests/AppEngine.Errors.Tests/AppEngine.Errors.Tests.csproj" />
     <Project Path="tests/AppEngine.CorrelationId.Tests/AppEngine.CorrelationId.Tests.csproj" />
     <Project Path="tests/AppEngine.HealthChecks.Tests/AppEngine.HealthChecks.Tests.csproj" />
+    <Project Path="tests/AppEngine.Idempotency.Tests/AppEngine.Idempotency.Tests.csproj" />
     <Project Path="tests/AppEngine.Security.Tests/AppEngine.Security.Tests.csproj" />
     <Project Path="tests/AppEngine.IntegrationTests/AppEngine.IntegrationTests.csproj" />
     <Project Path="tests/AppEngine.ArchitectureTests/AppEngine.ArchitectureTests.csproj" />
@@ -61,4 +62,5 @@
   <Project Path="src/AppEngine.Caching.Redis/AppEngine.Caching.Redis.csproj" />
   <Project Path="src/AppEngine.CorrelationId/AppEngine.CorrelationId.csproj" />
   <Project Path="src/AppEngine.HealthChecks/AppEngine.HealthChecks.csproj" />
+  <Project Path="src/AppEngine.Idempotency/AppEngine.Idempotency.csproj" />
 </Solution>

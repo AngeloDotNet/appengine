@@ -20,6 +20,7 @@ src/
 ├── AppEngine.Errors/          # TinyAppEngine.Errors
 ├── AppEngine.CorrelationId/   # TinyAppEngine.CorrelationId (opzionale)
 ├── AppEngine.HealthChecks/    # TinyAppEngine.HealthChecks (opzionale)
+├── AppEngine.Idempotency/     # TinyAppEngine.Idempotency (opzionale)
 ├── AppEngine.Security/        # TinyAppEngine.Security
 ├── AppEngine.Localization/    # TinyAppEngine.Localization
 ├── AppEngine.Logging.Serilog/ # TinyAppEngine.Logging.Serilog (opzionale)
