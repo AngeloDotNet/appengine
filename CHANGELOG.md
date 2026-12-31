@@ -4,6 +4,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-31
 
+### Il banner principale mostra tutti i pacchetti
+
+**Perché:** mancavano le icone dei quattro pacchetti nuovi.
+
+**Cosa:** il banner riporta le 25 icone, nell'ordine delle tabelle del README.
+
+**Dove:** `docs/images/banner.png`.
+
+**Verifica:** immagine controllata a vista.
+
+---
+
 ### Il 422 sulla chiave ha la forma dichiarata in OpenAPI
 
 **Perché:** il rifiuto di una chiave non indirizzabile non aveva `errors`, quindi un client generato non trovava messaggi per campo.
