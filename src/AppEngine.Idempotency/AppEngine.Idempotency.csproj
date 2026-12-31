@@ -9,7 +9,7 @@
         <Company>Angelo Pirola</Company>
         <Product>AppEngine.Idempotency</Product>
         <Title>AppEngine Idempotency</Title>
-        <Description>Optional idempotency for ASP.NET Core POST requests: a repeated Idempotency-Key returns the saved response instead of running the operation again.</Description>
+        <Description>Optional idempotency for ASP.NET Core write requests: a repeated Idempotency-Key returns the saved response instead of running the operation again.</Description>
         <PackageTags>idempotency;idempotency-key;retry;middleware;aspnetcore</PackageTags>
         <PackageId>TinyAppEngine.Idempotency</PackageId>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>

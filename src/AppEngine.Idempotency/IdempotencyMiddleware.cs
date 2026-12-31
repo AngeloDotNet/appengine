@@ -31,7 +31,7 @@ internal sealed partial class IdempotencyMiddleware(
         var authenticated = context.User.Identity?.IsAuthenticated == true;
         context.Items[SeenKey] = authenticated;
 
-        if (!authenticated || !context.Request.Headers.TryGetValue(settings.HeaderName, out var values))
+        if (!authenticated || IsReadOnly(context.Request.Method) || !context.Request.Headers.TryGetValue(settings.HeaderName, out var values))
         {
             await next(context);
             return;
@@ -70,6 +70,10 @@ internal sealed partial class IdempotencyMiddleware(
 
         await ExecuteAsync(context, store, key, reservation.Token);
     }
+
+    // Una lettura non va salvata: chi ripete la stessa chiave riceverebbe dati vecchi
+    private static bool IsReadOnly(string method)
+        => HttpMethods.IsGet(method) || HttpMethods.IsHead(method) || HttpMethods.IsOptions(method) || HttpMethods.IsTrace(method);
 
     private static bool TryParseKey(string? value, out string key)
     {
