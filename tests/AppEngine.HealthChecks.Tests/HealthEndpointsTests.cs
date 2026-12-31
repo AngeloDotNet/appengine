@@ -3,6 +3,7 @@ namespace AppEngine.HealthChecks.Tests;
 public sealed class HealthEndpointsTests
 {
     private const string Secret = "Server=db01;Password=not-to-be-shown";
+    private const string ApiKey = "test-key";
 
     [Theory]
     [InlineData("/health/live")]
@@ -87,6 +88,13 @@ public sealed class HealthEndpointsTests
     [InlineData("HealthChecks:ReadyPath", "/HEALTH/live/")]
     [InlineData("HealthChecks:DatabaseTimeoutSeconds", "0")]
     [InlineData("HealthChecks:DatabaseTimeoutSeconds", "2147483647")]
+    [InlineData("HealthChecks:ApiKey", "   ")]
+    [InlineData("HealthChecks:ApiKey", "key with spaces")]
+    [InlineData("HealthChecks:ApiKey", "key\r\n")]
+    [InlineData("HealthChecks:ApiKey", "chiave-à")]
+    [InlineData("HealthChecks:ApiKeyHeader", "")]
+    [InlineData("HealthChecks:ApiKeyHeader", "X Health")]
+    [InlineData("HealthChecks:ApiKeyHeader", "X-Health:Key")]
     public async Task Invalid_settings_stop_the_startup(string key, string value)
         => await Assert.ThrowsAsync<OptionsValidationException>(() => StartAsync(new() { [key] = value }));
 
@@ -132,6 +140,103 @@ public sealed class HealthEndpointsTests
         var response = await app.GetTestClient().GetAsync(path);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("wrong-key")]
+    [InlineData("test-ke")]
+    [InlineData("test-key-and-more")]
+    [InlineData("TEST-KEY")]
+    public async Task Readiness_refuses_a_missing_or_wrong_api_key_without_running_the_checks(string? sent)
+    {
+        var runs = 0;
+        await using var app = await StartAsync(
+            new() { ["HealthChecks:ApiKey"] = ApiKey },
+            checks: checks => checks.AddCheck("counter", () =>
+            {
+                runs++;
+                return HealthCheckResult.Healthy();
+            }));
+
+        var response = await GetAsync(app, "/health/ready", "X-Health-Key", sent is null ? [] : [sent]);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Empty(await response.Content.ReadAsStringAsync());
+        Assert.Equal(0, runs);
+    }
+
+    [Fact]
+    public async Task Readiness_refuses_a_repeated_api_key_header()
+    {
+        await using var app = await StartAsync(new() { ["HealthChecks:ApiKey"] = ApiKey });
+
+        var response = await GetAsync(app, "/health/ready", "X-Health-Key", ApiKey, ApiKey);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(null, "X-Health-Key")]
+    [InlineData("X-Monitor-Key", "X-Monitor-Key")]
+    public async Task Readiness_accepts_the_api_key_in_the_configured_header(string? configured, string header)
+    {
+        var settings = new Dictionary<string, string?> { ["HealthChecks:ApiKey"] = ApiKey };
+        if (configured is not null)
+        {
+            settings["HealthChecks:ApiKeyHeader"] = configured;
+        }
+
+        await using var app = await StartAsync(settings, protectByDefault: true);
+
+        var response = await GetAsync(app, "/health/ready", header, ApiKey);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Liveness_does_not_ask_for_the_api_key()
+    {
+        await using var app = await StartAsync(new() { ["HealthChecks:ApiKey"] = ApiKey });
+
+        var response = await app.GetTestClient().GetAsync("/health/live");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task An_empty_api_key_leaves_readiness_open()
+    {
+        await using var app = await StartAsync(new() { ["HealthChecks:ApiKey"] = "" });
+
+        var response = await app.GetTestClient().GetAsync("/health/ready");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_api_key_does_not_replace_the_authenticated_user()
+    {
+        await using var app = await StartAsync(
+            new() { ["HealthChecks:ApiKey"] = ApiKey, ["HealthChecks:AllowAnonymous"] = "false" },
+            protectByDefault: true);
+
+        var response = await GetAsync(app, "/health/ready", "X-Health-Key", ApiKey);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    private static async Task<HttpResponseMessage> GetAsync(WebApplication app, string path, string header, params string[] values)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        foreach (var value in values)
+        {
+            request.Headers.TryAddWithoutValidation(header, value);
+        }
+
+        return await app.GetTestClient().SendAsync(request);
     }
 
     private static async Task<WebApplication> StartAsync(
