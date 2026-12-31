@@ -146,9 +146,10 @@ Con la risposta salvata si ripetono `Content-Type`, `Content-Language`, `Content
 L'applicazione non parte se:
 
 - un valore non è ammesso o la sezione ha una chiave sconosciuta;
-- manca `AddEngineIdempotency`.
+- manca `AddEngineIdempotency`;
+- un endpoint è marcato e manca `UseEngineIdempotency`.
 
-Una richiesta a un endpoint marcato fallisce, senza eseguire l'operazione, se `UseEngineIdempotency` manca o sta prima dell'autenticazione.
+Una richiesta a un endpoint marcato fallisce, senza eseguire l'operazione, se `UseEngineIdempotency` sta prima dell'autenticazione o su un ramo della pipeline che la richiesta non attraversa.
 
 ---
 
