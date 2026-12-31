@@ -433,6 +433,38 @@ public sealed class IdempotencyTests
         Assert.Contains("UseEngineIdempotency", exception.Message);
     }
 
+    // Su un handler minimal API l'attributo non controlla l'ordine: con il middleware prima dell'autenticazione
+    // i doppioni passerebbero in silenzio
+    [Fact]
+    public async Task AttributeOnMinimalApiHandler_FailsAtStartup()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Logging.ClearProviders();
+        builder.Services.AddEngineIdempotency(builder.Configuration);
+        await using var app = builder.Build();
+        app.UseEngineIdempotency();
+        app.MapPost("/orders", [EngineIdempotency] () => "ok");
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync());
+
+        Assert.Contains("WithEngineIdempotency", exception.Message);
+    }
+
+    [Fact]
+    public async Task AttributeTogetherWithTheConvention_Starts()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Logging.ClearProviders();
+        builder.Services.AddEngineIdempotency(builder.Configuration);
+        await using var app = builder.Build();
+        app.UseEngineIdempotency();
+        app.MapPost("/orders", [EngineIdempotency] () => "ok").WithEngineIdempotency();
+
+        await app.StartAsync();
+    }
+
     [Fact]
     public async Task NoMarkedEndpointWithoutMiddleware_Starts()
     {
