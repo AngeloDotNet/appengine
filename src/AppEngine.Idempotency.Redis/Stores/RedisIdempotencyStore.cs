@@ -22,7 +22,7 @@ internal sealed partial class RedisIdempotencyStore(
         var token = Guid.NewGuid().ToString("N");
         var size = EntryOverhead + entry.Length + fingerprint.Length;
 
-        var result = (RedisResult[])(await EvaluateAsync(RedisScripts.Reserve, keys,
+        var result = (RedisResult[])(await ReserveScriptAsync(keys, token,
             [token, fingerprint, (long)Shorter(reservationTime, lifetime).TotalMilliseconds, size, settings.Value.MaxStoredBytesPerUser],
             cancellationToken))!;
 
@@ -42,8 +42,10 @@ internal sealed partial class RedisIdempotencyStore(
 
     public async Task CompleteAsync(string key, string token, IdempotentResponse response, TimeSpan lifetime, CancellationToken cancellationToken)
     {
+        // Senza prenotazione la risposta non si può salvare: un nuovo tentativo eseguirà di nuovo l'operazione
         if (Find(token) is not { } reservation)
         {
+            LogNotSaved();
             return;
         }
 
@@ -52,9 +54,13 @@ internal sealed partial class RedisIdempotencyStore(
         var stripped = JsonSerializer.SerializeToUtf8Bytes(response with { Headers = new Dictionary<string, string[]>(), Body = null });
 
         // Se il salvataggio fallisce il rinnovo continua: l'operazione è eseguita e non va ripetuta
-        await EvaluateAsync(RedisScripts.Complete, reservation.Keys,
+        var saved = await EvaluateAsync(RedisScripts.Complete, reservation.Keys,
             [token, full, full.Length, stripped, stripped.Length, settings.Value.MaxStoredBytesPerUser, (long)lifetime.TotalMilliseconds],
             cancellationToken);
+        if ((int)saved == 0)
+        {
+            LogNotSaved();
+        }
 
         await StopAsync(token);
     }
@@ -118,6 +124,36 @@ internal sealed partial class RedisIdempotencyStore(
         var server = await Connect().WaitAsync(cancellationToken);
 
         return await server.GetDatabase().ScriptEvaluateAsync(script, keys, values).WaitAsync(cancellationToken);
+    }
+
+    // Se l'attesa si interrompe, Redis può eseguire lo stesso lo script: la prenotazione resterebbe senza proprietario
+    private async Task<RedisResult> ReserveScriptAsync(RedisKey[] keys, string token, RedisValue[] values, CancellationToken cancellationToken)
+    {
+        var database = (await Connect().WaitAsync(cancellationToken)).GetDatabase();
+
+        try
+        {
+            return await database.ScriptEvaluateAsync(RedisScripts.Reserve, keys, values).WaitAsync(cancellationToken);
+        }
+        catch
+        {
+            await AbandonAsync(database, keys, token);
+            throw;
+        }
+    }
+
+    // Stessa connessione, quindi Redis lo esegue dopo la prenotazione. Non si attende la risposta
+    private async Task AbandonAsync(IDatabase database, RedisKey[] keys, string token)
+    {
+        try
+        {
+            await database.ScriptEvaluateAsync(RedisScripts.Release, keys, [token], CommandFlags.FireAndForget);
+        }
+        catch (Exception exception)
+        {
+            // La chiave scade comunque dopo ReservationSeconds; al chiamante va l'errore originale
+            LogNotReleased(exception);
+        }
     }
 
     // Una sola connessione, riusata; dopo un tentativo fallito se ne apre un'altra
@@ -206,10 +242,33 @@ internal sealed partial class RedisIdempotencyStore(
         {
             // La richiesta è finita o l'applicazione si sta chiudendo
         }
+
+        // Il rinnovo è terminato da solo: la voce non serve più
+        if (!stop.IsCancellationRequested)
+        {
+            Forget(token);
+        }
+    }
+
+    private void Forget(string token)
+    {
+        lock (gate)
+        {
+            if (running.Remove(token, out var reservation))
+            {
+                reservation.Stop.Dispose();
+            }
+        }
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The reservation of an idempotency key could not be renewed")]
     private partial void LogNotRenewed(Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The response of an idempotency key was not saved: the reservation had expired")]
+    private partial void LogNotSaved();
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The reservation of an interrupted request could not be released")]
+    private partial void LogNotReleased(Exception exception);
 
     private sealed record Reservation(RedisKey[] Keys, CancellationTokenSource Stop, Task Renewal);
 }
