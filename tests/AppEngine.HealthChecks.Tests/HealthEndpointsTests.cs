@@ -86,6 +86,7 @@ public sealed class HealthEndpointsTests
     [InlineData("HealthChecks:ReadyPath", "/{*path}")]
     [InlineData("HealthChecks:ReadyPath", "/HEALTH/live/")]
     [InlineData("HealthChecks:DatabaseTimeoutSeconds", "0")]
+    [InlineData("HealthChecks:DatabaseTimeoutSeconds", "2147483647")]
     public async Task Invalid_settings_stop_the_startup(string key, string value)
         => await Assert.ThrowsAsync<OptionsValidationException>(() => StartAsync(new() { [key] = value }));
 
@@ -109,6 +110,24 @@ public sealed class HealthEndpointsTests
     public async Task The_endpoints_can_be_protected_from_the_configuration(string path)
     {
         await using var app = await StartAsync(new() { ["HealthChecks:AllowAnonymous"] = "false" }, protectByDefault: true);
+
+        var response = await app.GetTestClient().GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/health/live")]
+    [InlineData("/health/ready")]
+    public async Task The_configuration_alone_protects_the_endpoints_without_a_fallback_policy(string path)
+    {
+        await using var app = await StartAsync(
+            new() { ["HealthChecks:AllowAnonymous"] = "false" },
+            services: services =>
+            {
+                services.AddAuthentication("none").AddScheme<AuthenticationSchemeOptions, NoUserHandler>("none", null);
+                services.AddAuthorization();
+            });
 
         var response = await app.GetTestClient().GetAsync(path);
 
