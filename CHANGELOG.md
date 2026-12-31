@@ -4,6 +4,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-31
 
+### Il 422 sulla chiave ha la forma dichiarata in OpenAPI
+
+**Perché:** il rifiuto di una chiave non indirizzabile non aveva `errors`, quindi un client generato non trovava messaggi per campo.
+
+**Cosa:** `POST` del CRUD generico risponde con `errors` sul campo della chiave, nel formato scelto con `ConfigureValidation`.
+
+**Dove:** `src/AppEngine.EFCore/`, `tests/AppEngine.EFCore.Tests/`.
+
+**Verifica:** test visto fallire prima della correzione, build Release senza avvisi e tutti i test superati.
+
+---
+
 ### L'idempotenza va dopo l'autorizzazione
 
 **Perché:** con il middleware prima di `UseAuthorization` un 403 veniva salvato e ripetuto anche dopo aver ottenuto il permesso, e una risposta salvata veniva restituita anche dopo averlo perso.
