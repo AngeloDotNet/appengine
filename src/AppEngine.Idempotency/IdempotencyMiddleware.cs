@@ -166,10 +166,14 @@ internal sealed partial class IdempotencyMiddleware(
         request.Body.Position = 0;
 
         // Un corpo già consumato darebbe la stessa impronta a richieste diverse
-        return total == 0 && request.ContentLength > 0
+        return total == 0 && (request.ContentLength > 0 || HasReadForm(request))
             ? throw new InvalidOperationException("The request body was read before UseEngineIdempotency. Move the middleware earlier.")
             : Convert.ToHexString(hash.GetHashAndReset());
     }
+
+    // Senza Content-Length l'unica traccia di un form già letto è il form tenuto in memoria
+    private static bool HasReadForm(HttpRequest request)
+        => request.HttpContext.Features.Get<IFormFeature>()?.Form is { } form && (form.Count > 0 || form.Files.Count > 0);
 
     private static async Task AnswerRepeatedAsync(HttpContext context, IdempotencyReservation reservation, string fingerprint)
     {
