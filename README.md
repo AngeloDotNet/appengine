@@ -32,11 +32,14 @@ dotnet add package TinyAppEngine
 > [!WARNING]
 > Il feed usa HTTP, quindi la connessione non è cifrata: va usato solo da reti fidate.
 
+> [!IMPORTANT]
+> **Le versioni 1.x sono sconsigliate.** Le versioni 1.x di `TinyAppEngine`, `TinyAppEngine.EFCore`, `TinyAppEngine.Tools` e `TinyAppEngine.Validations` non sono più sviluppate. Nei progetti nuovi usa le versioni correnti; in quelli esistenti pianifica l'aggiornamento con la [guida di migrazione](https://github.com/AngeloDotNet/appengine/blob/main/docs/migrazione-v2.md).
+
 ## Documentazione
 
 - [Elenco dei pacchetti](https://github.com/AngeloDotNet/appengine/blob/main/docs/pacchetti.md), [metapacchetto](https://github.com/AngeloDotNet/appengine/blob/main/docs/metapacchetto.md) e [concorrenza](https://github.com/AngeloDotNet/appengine/blob/main/docs/concorrenza.md)
 - [Wiki di AppEngine](http://wiki.aepserver.it/appengine/intro): le pagine dei pacchetti raccolte per area
-- [Migrazione dalla v1](https://github.com/AngeloDotNet/appengine/blob/main/docs/migrazione-v2.md) e [decisioni di architettura](https://github.com/AngeloDotNet/appengine/blob/main/docs/adr/0001-refactoring-di-appengine-in-engine.md)
+- [Guida di migrazione](https://github.com/AngeloDotNet/appengine/blob/main/docs/migrazione-v2.md) e [decisioni di architettura](https://github.com/AngeloDotNet/appengine/blob/main/docs/adr/0001-refactoring-di-appengine-in-engine.md)
 - [Sviluppo](https://github.com/AngeloDotNet/appengine/blob/main/docs/sviluppo.md): struttura del repository, build, test e compatibilità
 - [Dipendenze](https://github.com/AngeloDotNet/appengine/blob/main/docs/dipendenze.md): solo pacchetti NuGet con licenza MIT o Apache-2.0
 - [CHANGELOG](https://github.com/AngeloDotNet/appengine/blob/main/CHANGELOG.md) e [CONTRIBUTING](https://github.com/AngeloDotNet/appengine/blob/main/CONTRIBUTING.md)

@@ -4,6 +4,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-31
 
+### Avviso sulle versioni 1.x
+
+**Perché:** chi parte oggi non deve usare le versioni 1.x.
+
+**Cosa:** il README le sconsiglia per i quattro pacchetti che le hanno e rimanda alla guida di migrazione.
+
+**Dove:** `README.md`.
+
+**Verifica:** testo e link controllati.
+
+---
+
 ### Progetti raggruppati nella soluzione
 
 **Perché:** con 25 pacchetti non si distingueva cosa porta con sé il metapacchetto.
