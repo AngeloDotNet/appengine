@@ -43,6 +43,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ---
 
+### Gli health check rispettano i requisiti aggiunti come metadata
+
+**Perché:** un'autorizzazione chiesta con `IAuthorizationRequirementData` veniva annullata e gli endpoint restavano pubblici.
+
+**Cosa:** `MapEngineHealthChecks` non aggiunge l'accesso anonimo quando trova quel tipo di requisito.
+
+**Dove:** `src/AppEngine.HealthChecks/`, `tests/AppEngine.HealthChecks.Tests/`.
+
+**Verifica:** test che riproduce il caso, build Release senza avvisi e tutti i test superati.
+
+---
+
 ### Nuovo pacchetto TinyAppEngine.Idempotency
 
 **Perché:** una richiesta ripetuta, dopo un timeout o un doppio invio, non deve eseguire due volte l'operazione (#367).
