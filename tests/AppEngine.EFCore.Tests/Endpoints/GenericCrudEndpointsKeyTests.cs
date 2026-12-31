@@ -193,8 +193,34 @@ public class GenericCrudEndpointsKeyTests
         var response = await client.PostAsJsonAsync("/items", new Country { Id = key });
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
-        Assert.Contains("ERROR_KEY_NOT_ALLOWED", await response.Content.ReadAsStringAsync());
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        Assert.Equal("ERROR_KEY_NOT_ALLOWED", problem!.Title);
+        Assert.Equal(["ERROR_KEY_NOT_ALLOWED"], problem.Errors["Id"]);
         Assert.Empty(await db.Countries.ToListAsync());
+    }
+
+    [Fact]
+    public async Task Create_UnaddressableKey_WithListFormat_ReturnsAListOfErrors()
+    {
+        await using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddDbContext<CountryContext>(options => options.UseSqlite(connection));
+        builder.Services.AddScoped<IValidator<Country>>(_ => new InlineValidator<Country>());
+        builder.Services.Configure<AppEngine.Validations.Options.ValidationOptions>(options =>
+            options.ErrorResponseFormat = AppEngine.Validations.Validation.ErrorResponseFormat.List);
+        await using var app = builder.Build();
+        MapCrud<Country, string, CountryContext>(app, e => e.Id);
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+
+        var response = await client.PostAsJsonAsync("/items", new Country { Id = "a/b" });
+
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var error = Assert.Single(problem.RootElement.GetProperty("errors").EnumerateArray());
+        Assert.Equal("Id", error.GetProperty("name").GetString());
+        Assert.Equal("ERROR_KEY_NOT_ALLOWED", error.GetProperty("message").GetString());
     }
 
     // La chiave vuota non va rifiutata quando è EF a generarla
