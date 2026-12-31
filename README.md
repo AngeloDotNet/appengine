@@ -55,6 +55,7 @@ Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso co
 | `TinyAppEngine.HealthChecks` | Endpoint di liveness e readiness, controllo del database | no | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.HealthChecks/README.md) |
 | `TinyAppEngine.CorrelationId` | Identificativo di richiesta in risposta e nei log | no | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.CorrelationId/README.md) |
 | `TinyAppEngine.Idempotency` | Una sola esecuzione per le richieste ripetute con `Idempotency-Key` | no | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Idempotency/README.md) |
+| `TinyAppEngine.Idempotency.Redis` | Chiavi di idempotenza su Redis, condivise tra più istanze | no | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Idempotency.Redis/README.md) |
 
 ## Installazione
 

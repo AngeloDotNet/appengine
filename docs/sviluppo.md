@@ -21,6 +21,7 @@ src/
 ├── AppEngine.CorrelationId/   # TinyAppEngine.CorrelationId (opzionale)
 ├── AppEngine.HealthChecks/    # TinyAppEngine.HealthChecks (opzionale)
 ├── AppEngine.Idempotency/     # TinyAppEngine.Idempotency (opzionale)
+├── AppEngine.Idempotency.Redis/ # TinyAppEngine.Idempotency.Redis (opzionale)
 ├── AppEngine.Security/        # TinyAppEngine.Security
 ├── AppEngine.Localization/    # TinyAppEngine.Localization
 ├── AppEngine.Logging.Serilog/ # TinyAppEngine.Logging.Serilog (opzionale)
@@ -48,6 +49,8 @@ dotnet test AppEngine.slnx
 ```
 
 Alcuni test usano un server vero e risultano saltati se la variabile manca: `TestRedis__Host` e `TestRedis__Password` per Redis, `TestSqlServer__ConnectionString` e `TestPostgreSql__ConnectionString` (senza nome del database: ogni test ne crea uno e lo rimuove) per il blocco di riga.
+
+Senza un server Redis, per i test si può usare [Garnet](https://github.com/microsoft/garnet) (MIT), installato come strumento `dotnet` e avviato con `--lua --lua-transaction-mode`, così gli script restano atomici come in Redis.
 
 Il branch di integrazione è `develop`; `main` contiene il codice rilasciato. La versione dei pacchetti è calcolata da Nerdbank.GitVersioning. Le modifiche sono registrate nel [CHANGELOG](../CHANGELOG.md). Per proporre modifiche vedi [CONTRIBUTING](../CONTRIBUTING.md).
 

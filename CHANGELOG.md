@@ -4,6 +4,23 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-31
 
+### Nuovo pacchetto TinyAppEngine.Idempotency.Redis
+
+**Perché:** con più istanze le chiavi di idempotenza devono stare in un archivio condiviso (#368).
+
+**Cosa:**
+
+- `AddEngineRedisIdempotencyStore`, con la connessione dalla sezione `Redis`;
+- prenotazione atomica di breve durata, rinnovata finché l'istanza è viva;
+- quota per utente in byte; nuove impostazioni `Idempotency:KeyPrefix` (obbligatoria con Redis) e `Idempotency:ReservationSeconds`;
+- l'impostazione della quota si chiama `MaxStoredBytesPerUser`.
+
+**Dove:** `src/AppEngine.Idempotency.Redis/`, `tests/AppEngine.Idempotency.Redis.Tests/`, `.github/workflows/publish_idempotency_redis.yml`, `README.md`, `docs/`.
+
+**Verifica:** build Release senza avvisi, tutti i test superati; quelli su Redis eseguiti con Garnet in locale.
+
+---
+
 ### Nuovo pacchetto TinyAppEngine.Idempotency
 
 **Perché:** una richiesta ripetuta, dopo un timeout o un doppio invio, non deve eseguire due volte l'operazione (#367).
