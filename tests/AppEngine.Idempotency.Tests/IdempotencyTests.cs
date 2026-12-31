@@ -454,6 +454,115 @@ public sealed class IdempotencyTests
         => await Assert.ThrowsAsync<InvalidOperationException>(
             () => TestApp.StartAsync(settings: new() { ["Idempotency:KeyLifetime"] = "1" }));
 
+    [Fact]
+    public async Task RequestTimeout_StillCancelsTheOperationAndFreesTheKey()
+    {
+        await using var app = await TestApp.StartAsync(
+            (web, counter) => web.MapPost("/timeout", async (HttpContext context) =>
+            {
+                if (counter.Next() == 1)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(5), context.RequestAborted);
+                }
+
+                return "done";
+            }).WithRequestTimeout(TimeSpan.FromMilliseconds(100)).WithEngineIdempotency(),
+            services: services => services.AddRequestTimeouts(),
+            pipeline: web =>
+            {
+                web.UseRouting();
+                web.UseRequestTimeouts();
+                web.UseAuthentication();
+                web.UseAuthorization();
+                web.UseEngineIdempotency();
+            });
+
+        using var first = await app.PostAsync("/timeout");
+        using var second = await app.PostAsync("/timeout");
+
+        Assert.Equal(HttpStatusCode.GatewayTimeout, first.StatusCode);
+        Assert.Equal("done", await second.Content.ReadAsStringAsync());
+        Assert.Equal(2, app.Counter.Value);
+    }
+
+    [Fact]
+    public async Task ScopedStore_IsResolvedForEveryRequest()
+    {
+        var created = new Counter();
+        await using var app = await TestApp.StartAsync(services: services => services.AddScoped<IIdempotencyStore>(_ =>
+        {
+            created.Next();
+            return new BrokenStore();
+        }));
+
+        using var first = await app.PostAsync();
+        using var second = await app.PostAsync();
+
+        Assert.Equal(2, created.Value);
+    }
+
+    [Fact]
+    public async Task ResponseNotFittingTheMemoryStore_DoesNotKeepItsHeaders()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Idempotency:MemoryStoreMaxBytes"] = "700" })
+            .Build();
+        await using var services = new ServiceCollection().AddEngineIdempotency(configuration).BuildServiceProvider();
+        var store = services.GetRequiredService<IIdempotencyStore>();
+        var headers = new Dictionary<string, string[]> { ["Location"] = [new string('a', 1000)] };
+
+        var reservation = await store.ReserveAsync("key", "print", TimeSpan.FromHours(1), CancellationToken.None);
+        await store.CompleteAsync("key", reservation.Token!, new IdempotentResponse(201, headers, [1]), TimeSpan.FromHours(1), CancellationToken.None);
+        var saved = await store.ReserveAsync("key", "print", TimeSpan.FromHours(1), CancellationToken.None);
+
+        Assert.Null(saved.Response!.Body);
+        Assert.Empty(saved.Response.Headers);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ClientDisconnection_DoesNotCancelTheOperation(bool withTimeouts)
+    {
+        var entered = new TaskCompletionSource();
+        var disconnected = new TaskCompletionSource();
+        var cancelled = new TaskCompletionSource<bool>();
+        await using var app = await TestApp.StartAsync(
+            (web, _) => web.MapPost("/slow", async (HttpContext context) =>
+            {
+                entered.SetResult();
+                await disconnected.Task;
+                cancelled.SetResult(context.RequestAborted.IsCancellationRequested);
+                return "done";
+            }).WithEngineIdempotency(),
+            services: services => services.AddRequestTimeouts(options => options.DefaultPolicy = new() { Timeout = TimeSpan.FromMinutes(1) }),
+            pipeline: web =>
+            {
+                web.Use(async (context, next) =>
+                {
+                    using var registration = context.RequestAborted.Register(() => disconnected.TrySetResult());
+                    await next(context);
+                });
+                web.UseRouting();
+                if (withTimeouts)
+                {
+                    web.UseRequestTimeouts();
+                }
+
+                web.UseAuthentication();
+                web.UseAuthorization();
+                web.UseEngineIdempotency();
+            });
+        using var client = new CancellationTokenSource();
+
+        var request = app.PostAsync("/slow", cancellationToken: client.Token);
+        await entered.Task;
+        await client.CancelAsync();
+
+        Assert.False(await cancelled.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => request);
+    }
+
     private sealed class BrokenStore : IIdempotencyStore
     {
         public Task<IdempotencyReservation> ReserveAsync(string key, string fingerprint, TimeSpan lifetime, CancellationToken cancellationToken)

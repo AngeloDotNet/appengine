@@ -73,7 +73,8 @@ internal sealed class TestApp : IAsyncDisposable
         string? key = "key-1",
         string body = "{\"item\":1}",
         string? user = "alice",
-        string claim = "sub")
+        string claim = "sub",
+        CancellationToken cancellationToken = default)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, path);
         request.Content = new StringContent(body, Encoding.UTF8, "application/json");
@@ -88,7 +89,7 @@ internal sealed class TestApp : IAsyncDisposable
             request.Headers.Add("X-Claim", claim);
         }
 
-        return await Client.SendAsync(request);
+        return await Client.SendAsync(request, cancellationToken);
     }
 
     public async ValueTask DisposeAsync()
