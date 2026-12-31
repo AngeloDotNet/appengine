@@ -272,6 +272,20 @@ public sealed class HealthEndpointsTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData("/health/live")]
+    [InlineData("/health/ready")]
+    public async Task A_requirement_added_as_metadata_protects_the_endpoints(string path)
+    {
+        await using var app = await StartAsync(
+            services: AddDenyingAuthorization,
+            map: app => app.MapEngineHealthChecks().WithMetadata(new OperationsRequirement()));
+
+        var response = await app.GetTestClient().GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
     [Fact]
     public async Task Output_caching_does_not_serve_readiness_to_callers_without_the_key()
     {
@@ -347,6 +361,11 @@ public sealed class HealthEndpointsTests
     }
 
     private sealed class ShopContext(DbContextOptions<ShopContext> options) : DbContext(options);
+
+    private sealed class OperationsRequirement : Attribute, IAuthorizationRequirementData
+    {
+        public IEnumerable<IAuthorizationRequirement> GetRequirements() => [new Microsoft.AspNetCore.Authorization.Infrastructure.DenyAnonymousAuthorizationRequirement()];
+    }
 
     private sealed class NoUserHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
         : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
