@@ -38,6 +38,9 @@ public static class IdempotencyExtensions
 
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IIdempotencyStore, MemoryIdempotencyStore>();
+        services.TryAddSingleton<IdempotencyStartupCheck>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, IdempotencyStartupCheck>(
+            provider => provider.GetRequiredService<IdempotencyStartupCheck>()));
 
         return services;
     }
@@ -49,7 +52,7 @@ public static class IdempotencyExtensions
     /// <returns>The same application builder.</returns>
     /// <remarks>
     /// Call it after authentication and authorization, and before anything that reads the request body. Anonymous requests
-    /// are not deduplicated.
+    /// are not deduplicated. The application does not start when an endpoint is marked and this method is never called.
     /// </remarks>
     /// <exception cref="ArgumentNullException">The builder is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException"><c>AddEngineIdempotency</c> has not been called.</exception>
@@ -63,6 +66,8 @@ public static class IdempotencyExtensions
             throw new InvalidOperationException($"Call {nameof(AddEngineIdempotency)} on the service collection before {nameof(UseEngineIdempotency)}.");
         }
 
+        app.ApplicationServices.GetRequiredService<IdempotencyStartupCheck>().MiddlewareAdded = true;
+
         return app.UseMiddleware<IdempotencyMiddleware>();
     }
 
@@ -73,7 +78,8 @@ public static class IdempotencyExtensions
     /// <param name="builder">The endpoint or the group.</param>
     /// <returns>The same builder.</returns>
     /// <remarks>
-    /// A request to the endpoint fails when <c>UseEngineIdempotency</c> is missing or runs before authentication.
+    /// The application does not start without <c>UseEngineIdempotency</c>. A request to the endpoint fails when the middleware
+    /// runs before authentication, or on a branch the request does not take.
     /// </remarks>
     /// <exception cref="ArgumentNullException">The builder is <see langword="null"/>.</exception>
     public static TBuilder WithEngineIdempotency<TBuilder>(this TBuilder builder)
