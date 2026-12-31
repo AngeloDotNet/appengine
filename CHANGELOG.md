@@ -4,6 +4,22 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-31
 
+### Nuovo pacchetto TinyAppEngine.CorrelationId
+
+**Perché:** per collegare i log di una stessa richiesta, anche tra più servizi (#366).
+
+**Cosa:**
+
+- `AddEngineCorrelationId` e `UseEngineCorrelationId`, con `GetCorrelationId()`;
+- intestazione `X-Correlation-Id` (`CorrelationId:HeaderName`), restituita in risposta e aggiunta allo scope dei log;
+- valore del client mantenuto solo se unico, di al massimo 128 caratteri tra lettere, numeri, `-`, `_`, `.`; altrimenti generato.
+
+**Dove:** `src/AppEngine.CorrelationId/`, `tests/AppEngine.CorrelationId.Tests/`, `.github/workflows/publish_correlationid.yml`, `README.md`, `docs/`.
+
+**Verifica:** build Release senza avvisi, tutti i test superati.
+
+---
+
 ### Controllo di salute di Redis
 
 **Perché:** la readiness deve dire se Redis risponde, senza togliere traffico all'applicazione, che continua con la cache in memoria (#365).
