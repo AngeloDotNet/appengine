@@ -719,6 +719,26 @@ public sealed class IdempotencyTests
         }
     }
 
+    [Theory]
+    [InlineData("GET")]
+    [InlineData("HEAD")]
+    [InlineData("OPTIONS")]
+    [InlineData("TRACE")]
+    public async Task ReadOnlyMethodOfAMarkedGroup_RunsEveryTime(string method)
+    {
+        await using var app = await TestApp.StartAsync((web, counter) => web
+            .MapGroup("/group").WithEngineIdempotency()
+            .MapMethods("/", [method], () => $"{counter.Next()}"));
+        app.Client.DefaultRequestHeaders.Add(TestApp.Key, "key-1");
+        app.Client.DefaultRequestHeaders.Add("X-User", "alice");
+        app.Client.DefaultRequestHeaders.Add("X-Claim", "sub");
+
+        using var first = await app.Client.SendAsync(new HttpRequestMessage(new HttpMethod(method), "/group/"));
+        using var second = await app.Client.SendAsync(new HttpRequestMessage(new HttpMethod(method), "/group/"));
+
+        Assert.Equal(2, app.Counter.Value);
+    }
+
     private sealed class BrokenStore : IIdempotencyStore
     {
         public Task<IdempotencyReservation> ReserveAsync(string key, string owner, string fingerprint, TimeSpan lifetime, CancellationToken cancellationToken)
