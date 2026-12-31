@@ -90,6 +90,10 @@ public static class HealthCheckExtensions
         {
             group.AllowAnonymous();
         }
+        else
+        {
+            group.RequireAuthorization();
+        }
 
         return group;
     }

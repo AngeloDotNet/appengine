@@ -76,7 +76,7 @@ Il motivo di un fallimento si legge nei log, non nella risposta.
 |---|---|---|
 | `LivePath` | `/health/live` | percorso di liveness; inizia con `/`, senza parametri di route |
 | `ReadyPath` | `/health/ready` | percorso di readiness, diverso dal precedente |
-| `AllowAnonymous` | `true` | gli endpoint non richiedono autorizzazione |
+| `AllowAnonymous` | `true` | gli endpoint non richiedono autorizzazione; con `false` richiedono un utente autenticato |
 | `DatabaseTimeoutSeconds` | `5` | tempo massimo del controllo del database |
 
 Una chiave sconosciuta o un valore non valido fermano l'avvio. La configurazione si può completare da codice:
@@ -94,8 +94,10 @@ builder.Services.AddEngineHealthChecks(builder.Configuration, settings => settin
 app.MapEngineHealthChecks().RequireHost("*:8081");
 ```
 
-- Per richiedere l'autorizzazione si imposta `AllowAnonymous` a `false` e, se non c'è una policy di fallback, si aggiunge `RequireAuthorization()`:
+- Per richiedere un utente autenticato basta impostare `AllowAnonymous` a `false`; l'applicazione deve avere autenticazione e autorizzazione registrate. Per una policy precisa si aggiunge da codice:
 
 ```csharp
-app.MapEngineHealthChecks().RequireAuthorization();
+app.MapEngineHealthChecks().RequireAuthorization("Operations");
 ```
+
+- Gli endpoint sono soggetti al rate limiting dell'applicazione, per esempio a quello di `AddDefaultRateLimiting`. Se le sonde condividono il limite con altro traffico possono ricevere `429`: in quel caso si separa la rete delle sonde oppure si aggiunge `DisableRateLimiting()` agli endpoint, meglio se raggiungibili solo dalla rete interna.

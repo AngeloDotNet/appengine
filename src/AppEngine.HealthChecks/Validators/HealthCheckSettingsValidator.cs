@@ -2,6 +2,9 @@ namespace AppEngine.HealthChecks.Validators;
 
 internal sealed class HealthCheckSettingsValidator : IValidateOptions<HealthCheckSettings>
 {
+    // Limite di CancellationTokenSource.CancelAfter: oltre, ogni controllo fallirebbe con un errore
+    private const int MaxTimeoutSeconds = 4_294_967;
+
     public ValidateOptionsResult Validate(string? name, HealthCheckSettings options)
     {
         var failures = new List<string>();
@@ -14,9 +17,9 @@ internal sealed class HealthCheckSettingsValidator : IValidateOptions<HealthChec
             failures.Add($"{HealthCheckSettings.SectionName}: LivePath and ReadyPath must be different.");
         }
 
-        if (options.DatabaseTimeoutSeconds <= 0)
+        if (options.DatabaseTimeoutSeconds is <= 0 or > MaxTimeoutSeconds)
         {
-            failures.Add($"{HealthCheckSettings.SectionName}:{nameof(options.DatabaseTimeoutSeconds)} must be greater than zero.");
+            failures.Add($"{HealthCheckSettings.SectionName}:{nameof(options.DatabaseTimeoutSeconds)} must be between 1 and {MaxTimeoutSeconds}.");
         }
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
