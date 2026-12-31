@@ -5,9 +5,10 @@ internal sealed class TestStore : IAsyncDisposable
 {
     private readonly ServiceProvider services;
 
-    private TestStore(ServiceProvider services, string prefix)
+    private TestStore(ServiceProvider services, string prefix, Warnings warnings)
     {
         this.services = services;
+        Messages = warnings.Messages;
         Prefix = prefix;
         Store = services.GetRequiredService<IIdempotencyStore>();
     }
@@ -15,6 +16,8 @@ internal sealed class TestStore : IAsyncDisposable
     public string Prefix { get; }
 
     public IIdempotencyStore Store { get; }
+
+    public IReadOnlyCollection<string> Messages { get; }
 
     public static TestStore Create(Action<Dictionary<string, string?>>? configure = null, string? prefix = null)
     {
@@ -26,13 +29,14 @@ internal sealed class TestStore : IAsyncDisposable
             .AddInMemoryCollection(settings)
             .Build();
 
+        var warnings = new Warnings();
         var services = new ServiceCollection()
-            .AddLogging()
+            .AddLogging(logging => logging.AddProvider(warnings))
             .AddEngineIdempotency(configuration)
             .AddEngineRedisIdempotencyStore(configuration)
             .BuildServiceProvider();
 
-        return new TestStore(services, prefix);
+        return new TestStore(services, prefix, warnings);
     }
 
     public Task<IdempotencyReservation> ReserveAsync(string key = "key", string owner = "alice", string fingerprint = "print")
@@ -45,4 +49,29 @@ internal sealed class TestStore : IAsyncDisposable
         => new(201, new Dictionary<string, string[]> { ["Location"] = ["/orders/1"] }, new byte[bodyBytes]);
 
     public ValueTask DisposeAsync() => services.DisposeAsync();
+
+    // Raccoglie gli avvisi scritti dall'archivio
+    private sealed class Warnings : ILoggerProvider, ILogger
+    {
+        public ConcurrentQueue<string> Messages { get; } = new();
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (IsEnabled(logLevel))
+            {
+                Messages.Enqueue(formatter(state, exception));
+            }
+        }
+
+        public void Dispose()
+        {
+        }
+    }
 }

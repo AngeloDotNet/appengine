@@ -1,3 +1,4 @@
+global using System.Collections.Concurrent;
 global using System.Net;
 global using System.Security.Claims;
 global using System.Text;

@@ -136,6 +136,34 @@ public sealed class RedisIdempotencyStoreTests
         Assert.NotNull(seenByOther.Token);
     }
 
+    [RealRedisFact]
+    public async Task ResponseOfAnExpiredReservation_IsNotSaved_AndIsLogged()
+    {
+        await using var redis = TestStore.Create();
+        var first = await redis.Store.ReserveAsync("key", "alice", "print", TimeSpan.FromMilliseconds(500), CancellationToken.None);
+
+        await Task.Delay(TimeSpan.FromSeconds(1)); // kit-allow: test-sleep — scadenza misurata dal server Redis
+        await redis.CompleteAsync("key", first, TestStore.Response());
+
+        Assert.Contains(redis.Messages, message => message.Contains("not saved", StringComparison.Ordinal));
+    }
+
+    [RealRedisFact]
+    public async Task CancelledReservation_DoesNotKeepTheKey()
+    {
+        await using var redis = TestStore.Create();
+        // La connessione è già aperta: l'annullamento arriva dopo l'invio dello script
+        await redis.ReserveAsync("warm-up");
+        using var cancellation = new CancellationTokenSource();
+
+        var pending = redis.Store.ReserveAsync("key", "alice", "print", TimeSpan.FromHours(1), cancellation.Token);
+        await cancellation.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
+        var again = await redis.ReserveAsync();
+
+        Assert.NotNull(again.Token);
+    }
+
     [Fact]
     public async Task UnreachableServer_Throws()
     {
