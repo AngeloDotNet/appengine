@@ -13,6 +13,7 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 - `AddEngineHealthChecks` e `MapEngineHealthChecks`, con `/health/live` e `/health/ready`;
 - `AddEngineDatabaseCheck<TContext>`, con un tempo massimo;
 - risposta con il solo stato; endpoint anonimi, salvo `AllowAnonymous` a `false`;
+- API key opzionale su `/health/ready` (`ApiKey`, `ApiKeyHeader`), confrontata a tempo costante;
 - valori letti dalla sezione `HealthChecks`, validati all'avvio.
 
 **Dove:** `src/AppEngine.HealthChecks/`, `tests/AppEngine.HealthChecks.Tests/`, `Directory.Packages.props`, `.github/workflows/publish_healthchecks.yml`, `README.md`, `docs/`.

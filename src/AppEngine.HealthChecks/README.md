@@ -13,6 +13,7 @@ Non fa parte del metapacchetto `TinyAppEngine`: si installa da solo.
 - `/health/live`: dice che il processo risponde, senza eseguire controlli;
 - `/health/ready`: esegue tutti i controlli registrati e dice se l'applicazione può ricevere richieste;
 - `AddEngineDatabaseCheck<TContext>`: verifica che il database di un `DbContext` sia raggiungibile, con un tempo massimo;
+- API key opzionale sulla readiness;
 - percorsi, accesso anonimo e timeout configurabili, validati all'avvio.
 
 ## Installazione
@@ -67,7 +68,9 @@ Il motivo di un fallimento si legge nei log, non nella risposta.
     "LivePath": "/health/live",
     "ReadyPath": "/health/ready",
     "AllowAnonymous": true,
-    "DatabaseTimeoutSeconds": 5
+    "DatabaseTimeoutSeconds": 5,
+    "ApiKey": "",
+    "ApiKeyHeader": "X-Health-Key"
   }
 }
 ```
@@ -78,6 +81,8 @@ Il motivo di un fallimento si legge nei log, non nella risposta.
 | `ReadyPath` | `/health/ready` | percorso di readiness, diverso dal precedente |
 | `AllowAnonymous` | `true` | gli endpoint non richiedono autorizzazione; con `false` richiedono un utente autenticato |
 | `DatabaseTimeoutSeconds` | `5` | tempo massimo del controllo del database |
+| `ApiKey` | vuoto | chiave richiesta da `/health/ready`; vuota, non si chiede. È un segreto |
+| `ApiKeyHeader` | `X-Health-Key` | intestazione che porta la chiave |
 
 Una chiave sconosciuta o un valore non valido fermano l'avvio. La configurazione si può completare da codice:
 
@@ -107,5 +112,13 @@ app.UseWhen(
 ```csharp
 app.MapEngineHealthChecks().RequireAuthorization("Operations");
 ```
+
+- Se il monitor sta fuori dalla rete interna, `/health/ready` si protegge con una **API key**. La chiave è un segreto: in `appsettings.json` resta vuota e il valore arriva dalla variabile d'ambiente `HealthChecks__ApiKey` (in sviluppo dagli User Secrets).
+  - Il monitor la invia nell'intestazione `X-Health-Key`, o in quella indicata da `ApiKeyHeader`; se manca o è sbagliata la risposta è `401` e nessun controllo viene eseguito.
+  - `/health/live` non la chiede.
+  - Si usa una chiave lunga e casuale, per esempio generata con `openssl rand -hex 32`, e solo su HTTPS. Sono ammessi caratteri ASCII stampabili, senza spazi.
+  - Per cambiarla si aggiorna la variabile e si riavvia l'applicazione.
+  - Con `AllowAnonymous` a `false` servono sia l'utente autenticato sia la chiave.
+  - Non tutti i load balancer sanno inviare un'intestazione: le sonde di Kubernetes sì, con `httpHeaders`.
 
 - Gli endpoint sono soggetti al rate limiting dell'applicazione, per esempio a quello di `AddDefaultRateLimiting`. Se le sonde condividono il limite con altro traffico possono ricevere `429`: in quel caso si separa la rete delle sonde oppure si aggiunge `DisableRateLimiting()` agli endpoint, meglio se raggiungibili solo dalla rete interna.
