@@ -628,6 +628,50 @@ public sealed class IdempotencyTests
         Assert.Equal("{\"number\":2}", await repeated.Content.ReadAsStringAsync());
     }
 
+    [Fact]
+    public async Task FormReadBeforeTheMiddleware_WithoutContentLength_FailsWithoutRunning()
+    {
+        await using var app = await TestApp.StartAsync(pipeline: web =>
+        {
+            web.UseAuthentication();
+            web.UseAuthorization();
+            web.Use(async (context, next) =>
+            {
+                await context.Request.ReadFormAsync();
+                await next(context);
+            });
+            web.UseEngineIdempotency();
+        });
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/orders");
+        request.Content = new ChunkedFormContent("item=1");
+        request.Headers.Add(TestApp.Key, "key-1");
+        request.Headers.Add("X-User", "alice");
+        request.Headers.Add("X-Claim", "sub");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => app.Client.SendAsync(request));
+        Assert.Equal(0, app.Counter.Value);
+    }
+
+    // Contenuto di lunghezza sconosciuta: la richiesta parte senza Content-Length
+    private sealed class ChunkedFormContent : HttpContent
+    {
+        private readonly byte[] body;
+
+        public ChunkedFormContent(string form)
+        {
+            body = Encoding.UTF8.GetBytes(form);
+            Headers.ContentType = new("application/x-www-form-urlencoded");
+        }
+
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) => stream.WriteAsync(body).AsTask();
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = 0;
+            return false;
+        }
+    }
+
     private sealed class BrokenStore : IIdempotencyStore
     {
         public Task<IdempotencyReservation> ReserveAsync(string key, string owner, string fingerprint, TimeSpan lifetime, CancellationToken cancellationToken)
