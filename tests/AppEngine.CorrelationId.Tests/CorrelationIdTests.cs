@@ -128,6 +128,23 @@ public sealed class CorrelationIdTests
         Assert.Contains("CorrelationId:HeaderName", exception.Message);
     }
 
+    [Theory]
+    [InlineData("Authorization")]
+    [InlineData("authorization")]
+    [InlineData("Cookie")]
+    [InlineData("Set-Cookie")]
+    [InlineData("Host")]
+    [InlineData("Content-Length")]
+    [InlineData("Content-Type")]
+    [InlineData("Transfer-Encoding")]
+    [InlineData("Connection")]
+    public async Task ReservedHeaderName_FailsAtStartup(string name)
+    {
+        var exception = await Assert.ThrowsAsync<OptionsValidationException>(() => StartAsync(("CorrelationId:HeaderName", name)));
+
+        Assert.Contains("CorrelationId:HeaderName", exception.Message);
+    }
+
     [Fact]
     public async Task UnknownKey_FailsAtStartup()
         => await Assert.ThrowsAsync<InvalidOperationException>(() => StartAsync(("CorrelationId:Header", "typo")));
