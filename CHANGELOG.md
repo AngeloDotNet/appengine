@@ -2,6 +2,27 @@
 
 Registro degli interventi sul progetto, uno per intervento, con i giorni più recenti in alto.
 
+## 2026-12-31
+
+### Nuovo pacchetto TinyAppEngine.HealthChecks
+
+**Perché:** le applicazioni in container hanno bisogno di endpoint di liveness e readiness uniformi (#364).
+
+**Cosa:**
+
+- `AddEngineHealthChecks` e `MapEngineHealthChecks`, con `/health/live` e `/health/ready`;
+- `AddEngineDatabaseCheck<TContext>`, con un tempo massimo;
+- risposta con il solo stato; endpoint anonimi, salvo `AllowAnonymous` a `false`;
+- API key opzionale su `/health/ready` (`ApiKey`, `ApiKeyHeader`), di almeno 32 caratteri e confrontata a tempo costante;
+- le policy aggiunte da codice o da un gruppo valgono anche con l'accesso anonimo; risposte escluse dall'output cache;
+- valori letti dalla sezione `HealthChecks`, validati all'avvio.
+
+**Dove:** `src/AppEngine.HealthChecks/`, `tests/AppEngine.HealthChecks.Tests/`, `Directory.Packages.props`, `.github/workflows/publish_healthchecks.yml`, `README.md`, `docs/`.
+
+**Verifica:** build Release senza avvisi, tutti i test superati, formattazione pulita, nessun pacchetto vulnerabile.
+
+---
+
 ## 2026-12-30
 
 ### FusionCache 2.11.0 e raggruppamento in Dependabot
