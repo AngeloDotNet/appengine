@@ -443,6 +443,7 @@ public sealed class IdempotencyTests
     [InlineData("KeyLifetimeHours", "721")]
     [InlineData("MaxResponseBodyBytes", "-1")]
     [InlineData("MemoryStoreMaxBytes", "0")]
+    [InlineData("MemoryStoreMaxBytesPerUser", "0")]
     [InlineData("AdditionalReplayedHeaders:0", "set-cookie")]
     [InlineData("AdditionalReplayedHeaders:0", "bad header")]
     public async Task InvalidSettings_FailAtStartup(string name, string value)
@@ -511,9 +512,9 @@ public sealed class IdempotencyTests
         var store = services.GetRequiredService<IIdempotencyStore>();
         var headers = new Dictionary<string, string[]> { ["Location"] = [new string('a', 1000)] };
 
-        var reservation = await store.ReserveAsync("key", "print", TimeSpan.FromHours(1), CancellationToken.None);
+        var reservation = await store.ReserveAsync("key", "owner", "print", TimeSpan.FromHours(1), CancellationToken.None);
         await store.CompleteAsync("key", reservation.Token!, new IdempotentResponse(201, headers, [1]), TimeSpan.FromHours(1), CancellationToken.None);
-        var saved = await store.ReserveAsync("key", "print", TimeSpan.FromHours(1), CancellationToken.None);
+        var saved = await store.ReserveAsync("key", "owner", "print", TimeSpan.FromHours(1), CancellationToken.None);
 
         Assert.Null(saved.Response!.Body);
         Assert.Empty(saved.Response.Headers);
@@ -563,9 +564,29 @@ public sealed class IdempotencyTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => request);
     }
 
+    [Fact]
+    public async Task UserOverTheirQuota_DoesNotBlockOtherUsers()
+    {
+        var time = new ManualTimeProvider();
+        // Spazio per una sola prenotazione con la sua risposta per ogni utente
+        await using var app = await TestApp.StartAsync(
+            settings: new() { ["Idempotency:MemoryStoreMaxBytesPerUser"] = "700" },
+            services: services => services.AddSingleton<TimeProvider>(time));
+
+        using var first = await app.PostAsync(key: "key-1");
+        using var over = await app.PostAsync(key: "key-2");
+        using var other = await app.PostAsync(key: "key-2", user: "bob");
+        time.Advance(TimeSpan.FromHours(25));
+        using var later = await app.PostAsync(key: "key-3");
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, over.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, other.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, later.StatusCode);
+    }
+
     private sealed class BrokenStore : IIdempotencyStore
     {
-        public Task<IdempotencyReservation> ReserveAsync(string key, string fingerprint, TimeSpan lifetime, CancellationToken cancellationToken)
+        public Task<IdempotencyReservation> ReserveAsync(string key, string owner, string fingerprint, TimeSpan lifetime, CancellationToken cancellationToken)
             => throw new TimeoutException("secret server name");
 
         public Task CompleteAsync(string key, string token, IdempotentResponse response, TimeSpan lifetime, CancellationToken cancellationToken)
