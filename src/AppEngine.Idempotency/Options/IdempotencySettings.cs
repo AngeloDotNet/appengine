@@ -41,6 +41,16 @@ public sealed class IdempotencySettings
     public string? UserIdClaimType { get; set; }
 
     /// <summary>
+    /// Claims whose values separate the keys, besides the user and the request host: for example the tenant.
+    /// </summary>
+    public IList<string> ScopeClaimTypes { get; set; } = [];
+
+    /// <summary>
+    /// Request headers whose values separate the keys, for example the one that selects the tenant.
+    /// </summary>
+    public IList<string> ScopeHeaderNames { get; set; } = [];
+
+    /// <summary>
     /// Response headers saved and returned on a retry, besides <c>Content-Type</c>, <c>Content-Language</c>,
     /// <c>Content-Disposition</c>, <c>Location</c> and <c>ETag</c>.
     /// </summary>

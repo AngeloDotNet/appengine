@@ -50,6 +50,16 @@ internal sealed class IdempotencySettingsValidator : IValidateOptions<Idempotenc
             failures.Add($"{Key(nameof(options.MemoryStoreMaxBytesPerUser))} must be greater than 0.");
         }
 
+        if (options.ScopeClaimTypes.Any(string.IsNullOrWhiteSpace))
+        {
+            failures.Add($"{Key(nameof(options.ScopeClaimTypes))} cannot contain empty values.");
+        }
+
+        if (options.ScopeHeaderNames.Any(header => !IsHeaderName(header)))
+        {
+            failures.Add($"{Key(nameof(options.ScopeHeaderNames))} accepts valid header names.");
+        }
+
         if (options.AdditionalReplayedHeaders.Any(header => !IsHeaderName(header) || NeverReplayedHeaders.Contains(header)))
         {
             failures.Add($"{Key(nameof(options.AdditionalReplayedHeaders))} accepts valid header names, except {string.Join(", ", NeverReplayedHeaders)}.");

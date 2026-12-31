@@ -45,7 +45,7 @@ internal sealed partial class IdempotencyMiddleware(
         }
 
         var (issuer, userId) = FindUser(context.User);
-        var key = Hash(issuer, userId, context.Request.Method, context.Request.PathBase.Add(context.Request.Path).Value ?? "", clientKey);
+        var key = Hash([issuer, userId, .. Scope(context), context.Request.Method, context.Request.PathBase.Add(context.Request.Path).Value ?? "", clientKey]);
         var owner = Hash(issuer, userId);
         var fingerprint = await FingerprintAsync(context.Request);
 
@@ -90,6 +90,33 @@ internal sealed partial class IdempotencyMiddleware(
                 "The authenticated user has no identifier claim, so the request cannot be deduplicated. "
                 + $"Set {IdempotencySettings.SectionName}:{nameof(IdempotencySettings.UserIdClaimType)}.")
             : (claim.Issuer, claim.Value);
+    }
+
+    // Separa le chiavi di tenant diversi. Il numero dei valori evita che liste diverse diano la stessa sequenza
+    private IEnumerable<string> Scope(HttpContext context)
+    {
+        // I nomi host non distinguono maiuscole e minuscole
+        yield return context.Request.Host.Value?.ToUpperInvariant() ?? "";
+
+        foreach (var type in settings.ScopeClaimTypes)
+        {
+            var values = context.User.FindAll(type).Select(claim => claim.Value).Order(StringComparer.Ordinal).ToArray();
+            yield return values.Length.ToString(CultureInfo.InvariantCulture);
+            foreach (var value in values)
+            {
+                yield return value;
+            }
+        }
+
+        foreach (var name in settings.ScopeHeaderNames)
+        {
+            var values = context.Request.Headers[name];
+            yield return values.Count.ToString(CultureInfo.InvariantCulture);
+            foreach (var value in values)
+            {
+                yield return value ?? "";
+            }
+        }
     }
 
     // Ogni parte è preceduta dalla sua lunghezza: parti diverse non possono dare la stessa sequenza
