@@ -4,6 +4,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-31
 
+### L'idempotenza va dopo l'autorizzazione
+
+**Perché:** con il middleware prima di `UseAuthorization` un 403 veniva salvato e ripetuto anche dopo aver ottenuto il permesso, e una risposta salvata veniva restituita anche dopo averlo perso.
+
+**Cosa:** in quella posizione le richieste agli endpoint che richiedono autorizzazione vanno in errore, senza essere eseguite.
+
+**Dove:** `src/AppEngine.Idempotency/`, `tests/AppEngine.Idempotency.Tests/`.
+
+**Verifica:** test visti fallire prima della correzione, build Release senza avvisi e tutti i test superati.
+
+---
+
 ### L'attributo di idempotenza da solo ferma l'avvio sulle minimal API
 
 **Perché:** con `[EngineIdempotency]` su un handler minimal API e il middleware prima dell'autenticazione, le richieste ripetute venivano rieseguite senza errori.
