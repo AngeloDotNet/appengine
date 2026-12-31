@@ -399,17 +399,64 @@ public sealed class IdempotencyTests
     }
 
     [Theory]
-    [InlineData("/orders")]
-    [InlineData("/mvc")]
-    public async Task MissingMiddleware_FailsWithoutRunning(string path)
+    [InlineData("convention")]
+    [InlineData("attribute")]
+    [InlineData("controller")]
+    public async Task MarkedEndpointWithoutMiddleware_FailsAtStartup(string marked)
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Logging.ClearProviders();
+        var controllers = builder.Services.AddControllers();
+        if (marked == "controller")
+        {
+            controllers.AddApplicationPart(typeof(TestApp).Assembly);
+        }
+
+        builder.Services.AddEngineIdempotency(builder.Configuration);
+        await using var app = builder.Build();
+        if (marked == "convention")
+        {
+            app.MapPost("/orders", () => "ok").WithEngineIdempotency();
+        }
+        else if (marked == "attribute")
+        {
+            app.MapPost("/orders", [EngineIdempotency] () => "ok");
+        }
+        else
+        {
+            app.MapControllers();
+        }
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync());
+
+        Assert.Contains("UseEngineIdempotency", exception.Message);
+    }
+
+    [Fact]
+    public async Task NoMarkedEndpointWithoutMiddleware_Starts()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Logging.ClearProviders();
+        builder.Services.AddEngineIdempotency(builder.Configuration);
+        await using var app = builder.Build();
+        app.MapPost("/plain", () => "ok");
+
+        await app.StartAsync();
+    }
+
+    [Fact]
+    public async Task MiddlewareOnAnotherBranch_FailsWithoutRunning()
     {
         await using var app = await TestApp.StartAsync(pipeline: web =>
         {
             web.UseAuthentication();
             web.UseAuthorization();
+            web.UseWhen(context => context.Request.Path.StartsWithSegments("/other"), branch => branch.UseEngineIdempotency());
         });
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => app.PostAsync(path, body: "{\"name\":\"pen\"}"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => app.PostAsync());
         Assert.Equal(0, app.Counter.Value);
     }
 
