@@ -74,6 +74,8 @@ public static class HealthCheckExtensions
     /// <returns>The group of the two endpoints, to add conventions such as <c>RequireHost</c>.</returns>
     /// <remarks>
     /// The response is only the status: <c>Healthy</c> or <c>Degraded</c> with <c>200</c>, <c>Unhealthy</c> with <c>503</c>.
+    /// With <see cref="HealthCheckSettings.ApiKey"/> set, readiness answers <c>401</c> without running any check
+    /// when the key is missing or wrong.
     /// </remarks>
     /// <exception cref="ArgumentNullException">The builder is <see langword="null"/>.</exception>
     public static IEndpointConventionBuilder MapEngineHealthChecks(this IEndpointRouteBuilder endpoints)
@@ -84,7 +86,12 @@ public static class HealthCheckExtensions
         var group = endpoints.MapGroup(string.Empty);
 
         group.MapHealthChecks(settings.LivePath, new HealthCheckOptions { Predicate = _ => false });
-        group.MapHealthChecks(settings.ReadyPath);
+        var ready = group.MapHealthChecks(settings.ReadyPath);
+
+        if (!string.IsNullOrEmpty(settings.ApiKey))
+        {
+            RequireApiKey(ready, settings.ApiKeyHeader, settings.ApiKey);
+        }
 
         if (settings.AllowAnonymous)
         {
@@ -96,5 +103,29 @@ public static class HealthCheckExtensions
         }
 
         return group;
+    }
+
+    // L'endpoint dei controlli non è un route handler, quindi gli endpoint filter non si applicano: si avvolge il delegate
+    private static void RequireApiKey(IEndpointConventionBuilder builder, string header, string apiKey)
+    {
+        // Si confrontano gli hash, di lunghezza fissa: il tempo di confronto non rivela nemmeno la lunghezza della chiave
+        var expected = SHA256.HashData(Encoding.UTF8.GetBytes(apiKey));
+
+        builder.Add(endpoint =>
+        {
+            var next = endpoint.RequestDelegate!;
+            endpoint.RequestDelegate = context =>
+            {
+                var sent = context.Request.Headers[header];
+
+                if (sent.Count == 1 && CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(sent.ToString())), expected))
+                {
+                    return next(context);
+                }
+
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                return Task.CompletedTask;
+            };
+        });
     }
 }

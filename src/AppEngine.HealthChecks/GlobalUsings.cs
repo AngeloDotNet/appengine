@@ -1,7 +1,11 @@
+global using System.Buffers;
+global using System.Security.Cryptography;
+global using System.Text;
 global using AppEngine.HealthChecks.Options;
 global using AppEngine.HealthChecks.Validators;
 global using Microsoft.AspNetCore.Builder;
 global using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+global using Microsoft.AspNetCore.Http;
 global using Microsoft.AspNetCore.Routing;
 global using Microsoft.EntityFrameworkCore;
 global using Microsoft.Extensions.Configuration;

@@ -29,4 +29,15 @@ public sealed class HealthCheckSettings
     /// The seconds after which the database check fails.
     /// </summary>
     public int DatabaseTimeoutSeconds { get; set; } = 5;
+
+    /// <summary>
+    /// The key the readiness endpoint requires. With <see langword="null"/> or empty no key is asked.
+    /// </summary>
+    /// <remarks>It is a secret: set it with the <c>HealthChecks__ApiKey</c> environment variable or with user secrets.</remarks>
+    public string? ApiKey { get; set; }
+
+    /// <summary>
+    /// The request header that carries <see cref="ApiKey"/>.
+    /// </summary>
+    public string ApiKeyHeader { get; set; } = "X-Health-Key";
 }
