@@ -45,9 +45,9 @@ internal sealed class IdempotencySettingsValidator : IValidateOptions<Idempotenc
             failures.Add($"{Key(nameof(options.MemoryStoreMaxBytes))} must be greater than 0.");
         }
 
-        if (options.MemoryStoreMaxBytesPerUser < 1)
+        if (options.MaxStoredBytesPerUser < 1)
         {
-            failures.Add($"{Key(nameof(options.MemoryStoreMaxBytesPerUser))} must be greater than 0.");
+            failures.Add($"{Key(nameof(options.MaxStoredBytesPerUser))} must be greater than 0.");
         }
 
         if (options.ScopeClaimTypes.Any(string.IsNullOrWhiteSpace))

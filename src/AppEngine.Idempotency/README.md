@@ -117,7 +117,7 @@ Dietro un reverse proxy serve `UseForwardedHeaders`, con i proxy fidati, perché
     "KeyLifetimeHours": 24,
     "MaxResponseBodyBytes": 1048576,
     "MemoryStoreMaxBytes": 104857600,
-    "MemoryStoreMaxBytesPerUser": 10485760,
+    "MaxStoredBytesPerUser": 10485760,
     "UserIdClaimType": null,
     "ScopeClaimTypes": [],
     "ScopeHeaderNames": [],
@@ -132,7 +132,7 @@ Dietro un reverse proxy serve `UseForwardedHeaders`, con i proxy fidati, perché
 | `KeyLifetimeHours` | 24 | Durata di chiave e risposta, da 1 a 720 ore |
 | `MaxResponseBodyBytes` | 1048576 (1 MB) | Corpo di risposta più grande che viene salvato, al massimo 100 MB |
 | `MemoryStoreMaxBytes` | 104857600 (100 MB) | Spazio dell'archivio in memoria |
-| `MemoryStoreMaxBytesPerUser` | 10485760 (10 MB) | Parte dell'archivio in memoria che un solo utente può occupare |
+| `MaxStoredBytesPerUser` | 10485760 (10 MB) | Spazio dell'archivio che un solo utente può occupare |
 | `UserIdClaimType` | vuoto | Claim che identifica l'utente |
 | `ScopeClaimTypes` | vuoto | Claim che separano le chiavi, per esempio il tenant |
 | `ScopeHeaderNames` | vuoto | Intestazioni della richiesta che separano le chiavi |
