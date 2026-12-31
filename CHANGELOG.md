@@ -4,6 +4,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-31
 
+### README principale più breve
+
+**Perché:** le tabelle dei pacchetti occupavano gran parte del README.
+
+**Cosa:** una sola tabella per area con i link ai README; le descrizioni passano in un elenco a parte; tolte le ripetizioni.
+
+**Dove:** `README.md`, `docs/pacchetti.md`, `docs/metapacchetto.md`.
+
+**Verifica:** tutti i pacchetti presenti e link ai file controllati.
+
+---
+
 ### Il banner principale mostra tutti i pacchetti
 
 **Perché:** mancavano le icone dei quattro pacchetti nuovi.
