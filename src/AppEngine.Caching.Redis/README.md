@@ -11,6 +11,7 @@ Aggiunge Redis a [TinyAppEngine.Caching](https://github.com/AngeloDotNet/appengi
 - `WithEngineRedis`, per aggiungere Redis alla cache predefinita e a quelle con nome, da configurazione e da codice;
 - livello distribuito (L2) e backplane tra le istanze;
 - serializzazione con `System.Text.Json`;
+- controllo di salute del server per `/health/ready`, con stato `Degraded` se non risponde;
 - validazione delle opzioni di connessione all'avvio.
 
 ## Installazione
@@ -45,7 +46,8 @@ La connessione si può impostare o completare da codice con `WithEngineRedis(bui
     "Host": "redis",
     "Port": 6379,
     "Password": "CHANGE-ME-placeholder",
-    "UseTls": false
+    "UseTls": false,
+    "HealthCheckTimeoutSeconds": 5
   }
 }
 ```
@@ -56,6 +58,7 @@ La connessione si può impostare o completare da codice con `WithEngineRedis(bui
 | `Port` | `6379` | Porta |
 | `Password` | nessuna, **obbligatoria** | Password del server |
 | `UseTls` | `false` | Cifra la connessione: obbligatorio se il traffico esce dalla rete interna |
+| `HealthCheckTimeoutSeconds` | `5` | Secondi dopo i quali il controllo di salute rinuncia |
 
 - La password non va in un file versionato: passala con la variabile d'ambiente `Redis__Password` o da un archivio di segreti.
 - L'applicazione non parte se manca un valore, se è fuori dai limiti o se la sezione ha una chiave sconosciuta. I messaggi di validazione non riportano i valori.
@@ -69,6 +72,22 @@ Con il pacchetto, la cache accetta nella sezione `Caching` (o `Caching:<nome>`) 
 `CacheKeyPrefix` separa sia le chiavi sia le notifiche: ogni applicazione deve avere il suo. Il canale del backplane è il prefisso, salvo che si imposti `BackplaneChannelPrefix`. Le istanze di una stessa applicazione devono avere lo stesso prefisso.
 
 Il prefisso separa i dati, non li protegge: chi ha la password di Redis legge le voci di tutte le applicazioni.
+
+## Controllo di salute
+
+`AddEngineRedisCheck` aggiunge agli health check di ASP.NET Core un `PING` al server della sezione `Redis`. Con [TinyAppEngine.HealthChecks](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.HealthChecks/README.md):
+
+```csharp
+builder.Services.AddEngineCaching(builder.Configuration).WithEngineRedis(builder.Configuration);
+
+builder.Services.AddEngineHealthChecks(builder.Configuration)
+    .AddEngineRedisCheck();
+```
+
+- Il controllo si chiama `redis`; il nome si cambia con `AddEngineRedisCheck("cache")`.
+- Se Redis non risponde entro `HealthCheckTimeoutSeconds` il risultato è `Degraded`, non `Unhealthy`: la cache continua a funzionare con il livello in memoria e `/health/ready` risponde `200`.
+- Il controllo apre una connessione propria, in aggiunta a quelle della cache e del backplane.
+- Funziona anche senza TinyAppEngine.HealthChecks, con `AddHealthChecks()`: serve comunque `WithEngineRedis` o la sezione `Redis`.
 
 ## Note e limiti
 

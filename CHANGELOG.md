@@ -4,6 +4,21 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-31
 
+### Controllo di salute di Redis
+
+**Perché:** la readiness deve dire se Redis risponde, senza togliere traffico all'applicazione, che continua con la cache in memoria (#365).
+
+**Cosa:**
+
+- `AddEngineRedisCheck` in `TinyAppEngine.Caching.Redis`, con stato `Degraded` se il server non risponde;
+- tempo massimo `Redis:HealthCheckTimeoutSeconds` (5 secondi), validato all'avvio.
+
+**Dove:** `src/AppEngine.Caching.Redis/`, `tests/AppEngine.Caching.Redis.Tests/`, `README.md`.
+
+**Verifica:** build Release senza avvisi, tutti i test superati; quelli che richiedono un Redis vero sono saltati.
+
+---
+
 ### Nuovo pacchetto TinyAppEngine.HealthChecks
 
 **Perché:** le applicazioni in container hanno bisogno di endpoint di liveness e readiness uniformi (#364).

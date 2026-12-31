@@ -50,7 +50,7 @@ Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso co
 | Pacchetto | Contenuto | Nel metapacchetto | Documentazione |
 |---|---|---|---|
 | `TinyAppEngine.Caching` | Cache in memoria con FusionCache | no | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Caching/README.md) |
-| `TinyAppEngine.Caching.Redis` | Redis come livello distribuito e backplane della cache | no | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Caching.Redis/README.md) |
+| `TinyAppEngine.Caching.Redis` | Redis come livello distribuito e backplane della cache, controllo di salute | no | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Caching.Redis/README.md) |
 | `TinyAppEngine.Logging.Serilog` | Arricchimento dei log Serilog con i dati HTTP | no | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Logging.Serilog/README.md) |
 | `TinyAppEngine.HealthChecks` | Endpoint di liveness e readiness, controllo del database | no | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.HealthChecks/README.md) |
 
