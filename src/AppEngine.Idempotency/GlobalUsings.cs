@@ -8,6 +8,7 @@ global using AppEngine.Idempotency.Interfaces;
 global using AppEngine.Idempotency.Options;
 global using AppEngine.Idempotency.Stores;
 global using AppEngine.Idempotency.Validators;
+global using Microsoft.AspNetCore.Authorization;
 global using Microsoft.AspNetCore.Builder;
 global using Microsoft.AspNetCore.Http;
 global using Microsoft.AspNetCore.Http.Features;

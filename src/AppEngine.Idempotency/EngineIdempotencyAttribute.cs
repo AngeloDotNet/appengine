@@ -5,7 +5,7 @@ namespace AppEngine.Idempotency;
 /// <see cref="IdempotencyExtensions.WithEngineIdempotency{TBuilder}(TBuilder)"/>.
 /// </summary>
 /// <remarks>
-/// <c>UseEngineIdempotency</c> must be in the pipeline, after authentication. The application does not start when the
+/// <c>UseEngineIdempotency</c> must be in the pipeline, after authorization. The application does not start when the
 /// attribute is on a minimal API handler without <c>WithEngineIdempotency</c>.
 /// </remarks>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, Inherited = true)]

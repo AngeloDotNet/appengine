@@ -508,6 +508,79 @@ public sealed class IdempotencyTests
     }
 
     [Fact]
+    public async Task MiddlewareBeforeAuthorization_FailsWithoutRunning()
+    {
+        await using var app = await TestApp.StartAsync(MapProtected, pipeline: BeforeAuthorization);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => app.PostAsync("/protected", tenant: "acme"));
+        Assert.Equal(0, app.Counter.Value);
+    }
+
+    [Fact]
+    public async Task MiddlewareBeforeAuthorization_WithFallbackPolicy_FailsWithoutRunning()
+    {
+        await using var app = await TestApp.StartAsync(
+            services: services => services.AddAuthorizationBuilder()
+                .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build()),
+            pipeline: BeforeAuthorization);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => app.PostAsync());
+        Assert.Equal(0, app.Counter.Value);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MiddlewareBeforeAuthorization_OnOpenEndpoints_Runs(bool withFallbackPolicy)
+    {
+        await using var app = await TestApp.StartAsync(
+            // kit-allow: anonimo — il test verifica un endpoint aperto
+            (web, counter) => web.MapPost("/open", () => $"{counter.Next()}").AllowAnonymous().WithEngineIdempotency(),
+            services: services =>
+            {
+                if (withFallbackPolicy)
+                {
+                    services.AddAuthorizationBuilder()
+                        .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+                }
+            },
+            pipeline: BeforeAuthorization);
+
+        using var first = await app.PostAsync("/open");
+        using var second = await app.PostAsync("/open");
+
+        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
+        Assert.Equal(1, app.Counter.Value);
+    }
+
+    [Fact]
+    public async Task RefusedRequest_IsNotSaved()
+    {
+        await using var app = await TestApp.StartAsync(MapProtected);
+
+        using var refused = await app.PostAsync("/protected");
+        using var allowed = await app.PostAsync("/protected", tenant: "acme");
+        using var revoked = await app.PostAsync("/protected");
+
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, revoked.StatusCode);
+        Assert.Equal(1, app.Counter.Value);
+    }
+
+    private static void MapProtected(WebApplication web, Counter counter)
+        => web.MapPost("/protected", () => $"{counter.Next()}")
+            .RequireAuthorization(policy => policy.RequireClaim("tenant_id"))
+            .WithEngineIdempotency();
+
+    private static void BeforeAuthorization(WebApplication web)
+    {
+        web.UseAuthentication();
+        web.UseEngineIdempotency();
+        web.UseAuthorization();
+    }
+
+    [Fact]
     public void UseWithoutAdd_Fails()
     {
         var app = WebApplication.CreateBuilder().Build();

@@ -38,12 +38,16 @@ var app = builder.Build();
 
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseEngineIdempotency(); // dopo l'autenticazione e prima di chi legge il corpo della richiesta
+app.UseEngineIdempotency(); // dopo l'autorizzazione e prima di chi legge il corpo della richiesta
 
 app.MapPost("/orders", CreateOrderAsync)
     .RequireAuthorization()
     .WithEngineIdempotency();
 ```
+
+`UseEngineIdempotency` va dopo `UseAuthorization`. Se sta prima, le richieste agli endpoint che richiedono autorizzazione vanno in errore: un rifiuto verrebbe salvato e una risposta salvata verrebbe ripetuta senza controllare i permessi.
+
+Una risposta ripetuta non riesegue l'endpoint, quindi neanche i controlli scritti al suo interno.
 
 `WithEngineIdempotency` vale anche per un gruppo di endpoint. Nei controller MVC si usa l'attributo, sull'azione o sulla classe:
 
@@ -156,7 +160,7 @@ L'applicazione non parte se:
 - manca `AddEngineIdempotency`;
 - un endpoint è marcato e manca `UseEngineIdempotency`.
 
-Una richiesta a un endpoint marcato fallisce, senza eseguire l'operazione, se `UseEngineIdempotency` sta prima dell'autenticazione o su un ramo della pipeline che la richiesta non attraversa.
+Una richiesta a un endpoint marcato fallisce, senza eseguire l'operazione, se `UseEngineIdempotency` sta prima dell'autenticazione, prima di `UseAuthorization` su un endpoint che richiede autorizzazione, o su un ramo della pipeline che la richiesta non attraversa.
 
 ---
 
