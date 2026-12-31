@@ -136,7 +136,7 @@ Una richiesta a un endpoint marcato fallisce, senza eseguire l'operazione, se `U
 ## Note e limiti
 
 - L'archivio in memoria vale per **un solo container** e si svuota al riavvio. Con più istanze serve un archivio condiviso.
-- Quando il client si disconnette l'operazione prosegue: nell'endpoint `RequestAborted` non viene mai annullato. In questo modo il nuovo tentativo trova il risultato.
+- Quando il client si disconnette l'operazione prosegue: nell'endpoint `RequestAborted` viene annullato solo dal timeout della richiesta (`UseRequestTimeouts`), che libera la chiave. In questo modo il nuovo tentativo trova il risultato.
 - La risposta viene trattenuta e inviata a operazione finita: sugli endpoint marcati non si fa streaming.
 - La risposta salvata passa di nuovo da autenticazione e autorizzazione, ma non dai controlli fatti dentro l'endpoint.
 - Se `UseResponseCompression` sta dopo `UseEngineIdempotency`, la risposta compressa non viene salvata: va messo prima.
