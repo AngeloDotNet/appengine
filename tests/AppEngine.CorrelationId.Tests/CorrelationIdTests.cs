@@ -133,6 +133,16 @@ public sealed class CorrelationIdTests
         => await Assert.ThrowsAsync<InvalidOperationException>(() => StartAsync(("CorrelationId:Header", "typo")));
 
     [Fact]
+    public async Task MiddlewareWithoutRegistration_FailsAtStartup()
+    {
+        await using var app = WebApplication.CreateBuilder().Build();
+
+        var exception = Assert.Throws<InvalidOperationException>(() => app.UseEngineCorrelationId());
+
+        Assert.Contains(nameof(CorrelationIdExtensions.AddEngineCorrelationId), exception.Message);
+    }
+
+    [Fact]
     public void WithoutTheMiddleware_ThereIsNoId()
         => Assert.Null(new DefaultHttpContext().GetCorrelationId());
 
