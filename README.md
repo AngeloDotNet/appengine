@@ -4,7 +4,7 @@
 
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
 
-Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso comune, registrazione automatica degli endpoint minimal API, accesso ai dati con Entity Framework Core, infrastruttura per OpenAPI e autenticazione, serializzazione JSON, localizzazione, gestione delle eccezioni, validazione delle richieste, header di sicurezza e rate limiting, permessi, licenze, multi-tenancy, cache.
+Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso comune, registrazione automatica degli endpoint minimal API, accesso ai dati con Entity Framework Core, infrastruttura per OpenAPI e autenticazione, serializzazione JSON, localizzazione, gestione delle eccezioni, validazione delle richieste, header di sicurezza e rate limiting, permessi, licenze, multi-tenancy, cache, health check.
 
 [Pacchetti](#pacchetti) · [Installazione](#installazione) · [Documentazione](#documentazione) · [Struttura](#struttura-del-repository) · [Sicurezza](#sicurezza) · [Dipendenze](#dipendenze) · [Licenza](#licenza)
 
@@ -45,13 +45,14 @@ Insieme di librerie per costruire Web API con ASP.NET Core: estensioni di uso co
 | `TinyAppEngine.EFCore.Repositories` | Repository che non salva mai, paginazione ordinata con allow-list | no | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore.Repositories/README.md) |
 | `TinyAppEngine.EFCore.UnitOfWork` | Unit of work con transazioni esplicite | no | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.EFCore.UnitOfWork/README.md) |
 
-### Cache e log
+### Cache, log e diagnostica
 
 | Pacchetto | Contenuto | Nel metapacchetto | Documentazione |
 |---|---|---|---|
 | `TinyAppEngine.Caching` | Cache in memoria con FusionCache | no | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Caching/README.md) |
 | `TinyAppEngine.Caching.Redis` | Redis come livello distribuito e backplane della cache | no | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Caching.Redis/README.md) |
 | `TinyAppEngine.Logging.Serilog` | Arricchimento dei log Serilog con i dati HTTP | no | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Logging.Serilog/README.md) |
+| `TinyAppEngine.HealthChecks` | Endpoint di liveness e readiness, controllo del database | no | [README](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.HealthChecks/README.md) |
 
 ## Installazione
 

@@ -18,6 +18,7 @@ src/
 ├── AppEngine.EFCore.Repositories/  # TinyAppEngine.EFCore.Repositories (opzionale)
 ├── AppEngine.EFCore.UnitOfWork/    # TinyAppEngine.EFCore.UnitOfWork (opzionale)
 ├── AppEngine.Errors/          # TinyAppEngine.Errors
+├── AppEngine.HealthChecks/    # TinyAppEngine.HealthChecks (opzionale)
 ├── AppEngine.Security/        # TinyAppEngine.Security
 ├── AppEngine.Localization/    # TinyAppEngine.Localization
 ├── AppEngine.Logging.Serilog/ # TinyAppEngine.Logging.Serilog (opzionale)
