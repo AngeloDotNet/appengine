@@ -100,6 +100,20 @@ public sealed class HealthEndpointsTests
     public async Task Invalid_settings_stop_the_startup(string key, string value)
         => await Assert.ThrowsAsync<OptionsValidationException>(() => StartAsync(new() { [key] = value }));
 
+    // Con il solo AddHealthChecks la sezione non verrebbe letta e la chiave configurata sarebbe ignorata
+    [Fact]
+    public async Task Mapping_without_the_registration_stops_the_startup()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Configuration["HealthChecks:ApiKey"] = "test-key-test-key-test-key-test-key";
+        builder.Services.AddHealthChecks();
+        await using var app = builder.Build();
+
+        var exception = Assert.Throws<InvalidOperationException>(() => app.MapEngineHealthChecks());
+
+        Assert.Contains("AddEngineHealthChecks", exception.Message);
+    }
+
     [Fact]
     public async Task An_unknown_setting_stops_the_startup()
         => await Assert.ThrowsAsync<InvalidOperationException>(() => StartAsync(new() { ["HealthChecks:LivPath"] = "/alive" }));
