@@ -28,6 +28,16 @@ internal sealed class RedisHealthCheck(IServiceProvider provider) : IHealthCheck
         }
     }
 
+    // I timeout predefiniti del client (5 secondi) chiuderebbero il controllo prima di un tempo configurato più lungo.
+    internal static ConfigurationOptions Connection(IServiceProvider provider)
+    {
+        var options = RedisCachingExtensions.Connection(provider);
+        var seconds = provider.GetRequiredService<IOptions<RedisConnectionOptions>>().Value.HealthCheckTimeoutSeconds;
+        options.ConnectTimeout = options.AsyncTimeout = (int)Math.Min(seconds * 1000L, int.MaxValue);
+
+        return options;
+    }
+
     // Una sola connessione, riusata a ogni controllo; dopo un tentativo fallito se ne apre un'altra.
     private Task<ConnectionMultiplexer> Connect()
     {
@@ -35,7 +45,7 @@ internal sealed class RedisHealthCheck(IServiceProvider provider) : IHealthCheck
         {
             if (connection is null || connection.IsFaulted || connection.IsCanceled)
             {
-                connection = ConnectionMultiplexer.ConnectAsync(RedisCachingExtensions.Connection(provider));
+                connection = ConnectionMultiplexer.ConnectAsync(Connection(provider));
             }
 
             return connection;
