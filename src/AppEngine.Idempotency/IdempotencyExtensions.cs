@@ -79,7 +79,8 @@ public static class IdempotencyExtensions
     /// <returns>The same builder.</returns>
     /// <remarks>
     /// The application does not start without <c>UseEngineIdempotency</c>. A request to the endpoint fails when the middleware
-    /// runs before authentication, or on a branch the request does not take.
+    /// runs before authentication, before <c>UseAuthorization</c> on an endpoint that requires authorization, or on a branch
+    /// the request does not take.
     /// </remarks>
     /// <exception cref="ArgumentNullException">The builder is <see langword="null"/>.</exception>
     public static TBuilder WithEngineIdempotency<TBuilder>(this TBuilder builder)

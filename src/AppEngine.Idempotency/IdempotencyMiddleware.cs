@@ -10,6 +10,9 @@ internal sealed partial class IdempotencyMiddleware(
 
     private const int MaxKeyLength = 128;
 
+    // La scrive il middleware di autorizzazione di ASP.NET Core, e la legge il suo EndpointMiddleware
+    private const string AuthorizationRanKey = "__AuthorizationMiddlewareWithEndpointInvoked";
+
     private static readonly SearchValues<char> KeyChars =
         SearchValues.Create("-._0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
 
@@ -22,11 +25,13 @@ internal sealed partial class IdempotencyMiddleware(
 
     public async Task InvokeAsync(HttpContext context, IIdempotencyStore store)
     {
-        if (context.GetEndpoint()?.Metadata.GetMetadata<EngineIdempotencyAttribute>() is null)
+        if (context.GetEndpoint() is not { } endpoint || endpoint.Metadata.GetMetadata<EngineIdempotencyAttribute>() is null)
         {
             await next(context);
             return;
         }
+
+        await EnsureAuthorizationRanAsync(context, endpoint);
 
         var authenticated = context.User.Identity?.IsAuthenticated == true;
         context.Items[SeenKey] = authenticated;
@@ -69,6 +74,28 @@ internal sealed partial class IdempotencyMiddleware(
         }
 
         await ExecuteAsync(context, store, key, reservation.Token);
+    }
+
+    // Prima di UseAuthorization un rifiuto verrebbe salvato e una risposta salvata ripetuta senza controllare i permessi
+    private static async Task EnsureAuthorizationRanAsync(HttpContext context, Endpoint endpoint)
+    {
+        if (context.Items.ContainsKey(AuthorizationRanKey) || endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null)
+        {
+            return;
+        }
+
+        var requiresAuthorization = endpoint.Metadata.GetMetadata<IAuthorizeData>() is not null
+            || endpoint.Metadata.GetMetadata<IAuthorizationRequirementData>() is not null
+            || endpoint.Metadata.GetMetadata<AuthorizationPolicy>() is not null
+            || (context.RequestServices.GetService<IAuthorizationPolicyProvider>() is { } policies
+                && await policies.GetFallbackPolicyAsync() is not null);
+
+        if (requiresAuthorization)
+        {
+            throw new InvalidOperationException(
+                $"Call {nameof(IdempotencyExtensions.UseEngineIdempotency)} after UseAuthorization: "
+                + $"the endpoint '{endpoint.DisplayName}' requires authorization.");
+        }
     }
 
     // Una lettura non va salvata: chi ripete la stessa chiave riceverebbe dati vecchi
