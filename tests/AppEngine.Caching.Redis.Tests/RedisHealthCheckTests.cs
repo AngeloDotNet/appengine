@@ -47,6 +47,19 @@ public sealed class RedisHealthCheckTests
         Assert.DoesNotContain(Password, exception.Message);
     }
 
+    [Theory]
+    [InlineData("30", 30_000)]
+    [InlineData("4294967", int.MaxValue)]
+    public void ClientTimeouts_DoNotCutTheCheckShort(string seconds, int expected)
+    {
+        using var provider = Provider(("Redis:HealthCheckTimeoutSeconds", seconds));
+
+        var connection = RedisHealthCheck.Connection(provider);
+
+        Assert.Equal(expected, connection.ConnectTimeout);
+        Assert.Equal(expected, connection.AsyncTimeout);
+    }
+
     [Fact]
     public void InvalidArguments_Throw()
     {
