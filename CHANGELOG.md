@@ -4,6 +4,21 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-31
 
+### Documentazione allineata prima del rilascio
+
+**Perché:** il README di HealthChecks non aveva le sezioni finali e la struttura del repository non segnava tre pacchetti opzionali.
+
+**Cosa:**
+
+- sezioni «Compatibilità» e «Licenza» e separatori nel README di HealthChecks;
+- `Auth.Identity`, `Auth.Keycloak` e `Permissions` indicati come opzionali in `docs/sviluppo.md`.
+
+**Dove:** `src/AppEngine.HealthChecks/README.md`, `docs/sviluppo.md`.
+
+**Verifica:** link dei file markdown controllati.
+
+---
+
 ### Avviso sulle versioni 1.x
 
 **Perché:** chi parte oggi non deve usare le versioni 1.x.

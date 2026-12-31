@@ -10,9 +10,9 @@ In `AppEngine.slnx` i progetti di `src/` sono divisi in due cartelle di soluzion
 src/
 ├── AppEngine/                 # TinyAppEngine
 ├── AppEngine.Auth/            # TinyAppEngine.Auth
-├── AppEngine.Auth.Identity/   # TinyAppEngine.Auth.Identity
-├── AppEngine.Auth.Keycloak/   # TinyAppEngine.Auth.Keycloak
-├── AppEngine.Permissions/     # TinyAppEngine.Permissions
+├── AppEngine.Auth.Identity/   # TinyAppEngine.Auth.Identity (opzionale)
+├── AppEngine.Auth.Keycloak/   # TinyAppEngine.Auth.Keycloak (opzionale)
+├── AppEngine.Permissions/     # TinyAppEngine.Permissions (opzionale)
 ├── AppEngine.Licensing/       # TinyAppEngine.Licensing (opzionale)
 ├── AppEngine.Caching/         # TinyAppEngine.Caching (opzionale)
 ├── AppEngine.Caching.Redis/   # TinyAppEngine.Caching.Redis (opzionale)
