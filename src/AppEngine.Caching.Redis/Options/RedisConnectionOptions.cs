@@ -31,6 +31,11 @@ public sealed record RedisConnectionOptions
     public bool UseTls { get; set; }
 
     /// <summary>
+    /// The seconds after which the health check added by <c>AddEngineRedisCheck</c> gives up on the server.
+    /// </summary>
+    public int HealthCheckTimeoutSeconds { get; set; } = 5;
+
+    /// <summary>
     /// Returns the server address, without the password.
     /// </summary>
     /// <returns>The host and the port.</returns>
