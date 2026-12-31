@@ -7,6 +7,14 @@ internal sealed class RealRedisFactAttribute : FactAttribute
 {
     public const string Prefix = "TestRedis__";
 
+    /// <summary>Builds the <c>Redis</c> section from the <c>TestRedis__*</c> environment variables.</summary>
+    public static IConfiguration Configuration() => new ConfigurationBuilder()
+        .AddInMemoryCollection(Environment.GetEnvironmentVariables()
+            .Cast<System.Collections.DictionaryEntry>()
+            .Where(variable => ((string)variable.Key).StartsWith(Prefix, StringComparison.OrdinalIgnoreCase))
+            .Select(variable => KeyValuePair.Create("Redis:" + ((string)variable.Key)[Prefix.Length..], (string?)variable.Value)))
+        .Build();
+
     public RealRedisFactAttribute()
     {
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(Prefix + "Host")))

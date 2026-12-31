@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Confronta l'API pubblica dei pacchetti con quella del branch di destinazione (Package Validation dell'SDK).
-# Una rottura è ammessa solo se la major in version.json è superiore a quella rilasciata.
+# Una rottura è ammessa solo se la major in version.json è superiore a quella rilasciata,
+# oppure se il pacchetto non è ancora nella versione rilasciata: nessuno può usarlo.
 # Uso: check-public-api.sh <ref-base> <ref-rilasciato>, dalla radice del repository e dopo la build Release.
 set -euo pipefail
 
@@ -44,7 +45,12 @@ for project in src/*/*.csproj; do
 
   current_major="$(major_of < "$dir/version.json")"
   released_major="$({ git show "$released_ref:$dir/version.json" 2> /dev/null || true; } | major_of)"
-  if [[ -n "$released_major" && "$current_major" -gt "$released_major" ]]; then
+  if [[ -z "$released_major" ]]; then
+    echo "$id: not released yet, nothing to compare."
+    continue
+  fi
+
+  if [[ "$current_major" -gt "$released_major" ]]; then
     echo "$id: major raised from $released_major to $current_major, breaking changes allowed."
     continue
   fi

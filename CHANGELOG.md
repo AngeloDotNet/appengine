@@ -2,6 +2,244 @@
 
 Registro degli interventi sul progetto, uno per intervento, con i giorni più recenti in alto.
 
+## 2026-12-31
+
+### Rilascio 6.1.0
+
+**Aggiunto:**
+
+- nuovo pacchetto `TinyAppEngine.HealthChecks` 1.0: endpoint di liveness e readiness, controllo del database e API key opzionale;
+- nuovo pacchetto `TinyAppEngine.CorrelationId` 1.0: identificativo di richiesta in risposta e nei log;
+- nuovo pacchetto `TinyAppEngine.Idempotency` 1.0: una sola esecuzione per le richieste ripetute con `Idempotency-Key`;
+- nuovo pacchetto `TinyAppEngine.Idempotency.Redis` 1.0: chiavi di idempotenza condivise tra più istanze;
+- controllo di salute di Redis in `TinyAppEngine.Caching.Redis`.
+
+**Corretto:**
+
+- `TinyAppEngine.EFCore`: il `422` per una chiave rifiutata dal CRUD ha `errors` sul campo della chiave, come dichiarato in OpenAPI.
+
+I pacchetti nuovi sono opzionali: `TinyAppEngine` non cambia e 6.1.0 è il numero del rilascio del repository.
+
+---
+
+### Documentazione allineata prima del rilascio
+
+**Perché:** il README di HealthChecks non aveva le sezioni finali e la struttura del repository non segnava tre pacchetti opzionali.
+
+**Cosa:**
+
+- sezioni «Compatibilità» e «Licenza» e separatori nel README di HealthChecks;
+- `Auth.Identity`, `Auth.Keycloak` e `Permissions` indicati come opzionali in `docs/sviluppo.md`.
+
+**Dove:** `src/AppEngine.HealthChecks/README.md`, `docs/sviluppo.md`.
+
+**Verifica:** link dei file markdown controllati.
+
+---
+
+### Avviso sulle versioni 1.x
+
+**Perché:** chi parte oggi non deve usare le versioni 1.x.
+
+**Cosa:** il README le sconsiglia per i quattro pacchetti che le hanno e rimanda alla guida di migrazione.
+
+**Dove:** `README.md`.
+
+**Verifica:** testo e link controllati.
+
+---
+
+### Progetti raggruppati nella soluzione
+
+**Perché:** con 25 pacchetti non si distingueva cosa porta con sé il metapacchetto.
+
+**Cosa:** cartelle di soluzione `metapackage` e `optional`; nessun file spostato.
+
+**Dove:** `AppEngine.slnx`, `docs/sviluppo.md`.
+
+**Verifica:** restore e build della soluzione, test di architettura superati.
+
+---
+
+### README principale più breve
+
+**Perché:** le tabelle dei pacchetti occupavano gran parte del README.
+
+**Cosa:** una sola tabella per area con i link ai README; le descrizioni passano in un elenco a parte; tolte le ripetizioni.
+
+**Dove:** `README.md`, `docs/pacchetti.md`, `docs/metapacchetto.md`.
+
+**Verifica:** tutti i pacchetti presenti e link ai file controllati.
+
+---
+
+### Il banner principale mostra tutti i pacchetti
+
+**Perché:** mancavano le icone dei quattro pacchetti nuovi.
+
+**Cosa:** il banner riporta le 25 icone, nell'ordine delle tabelle del README.
+
+**Dove:** `docs/images/banner.png`.
+
+**Verifica:** immagine controllata a vista.
+
+---
+
+### Il 422 sulla chiave ha la forma dichiarata in OpenAPI
+
+**Perché:** il rifiuto di una chiave non indirizzabile non aveva `errors`, quindi un client generato non trovava messaggi per campo.
+
+**Cosa:** `POST` del CRUD generico risponde con `errors` sul campo della chiave, nel formato scelto con `ConfigureValidation`.
+
+**Dove:** `src/AppEngine.EFCore/`, `tests/AppEngine.EFCore.Tests/`.
+
+**Verifica:** test visto fallire prima della correzione, build Release senza avvisi e tutti i test superati.
+
+---
+
+### L'idempotenza va dopo l'autorizzazione
+
+**Perché:** con il middleware prima di `UseAuthorization` un 403 veniva salvato e ripetuto anche dopo aver ottenuto il permesso, e una risposta salvata veniva restituita anche dopo averlo perso.
+
+**Cosa:** in quella posizione le richieste agli endpoint che richiedono autorizzazione vanno in errore, senza essere eseguite.
+
+**Dove:** `src/AppEngine.Idempotency/`, `tests/AppEngine.Idempotency.Tests/`.
+
+**Verifica:** test visti fallire prima della correzione, build Release senza avvisi e tutti i test superati.
+
+---
+
+### L'attributo di idempotenza da solo ferma l'avvio sulle minimal API
+
+**Perché:** con `[EngineIdempotency]` su un handler minimal API e il middleware prima dell'autenticazione, le richieste ripetute venivano rieseguite senza errori.
+
+**Cosa:** su un endpoint minimal API serve `WithEngineIdempotency()`, altrimenti l'applicazione non parte. Sui controller l'attributo resta invariato.
+
+**Dove:** `src/AppEngine.Idempotency/`, `tests/AppEngine.Idempotency.Tests/`.
+
+**Verifica:** test che riproduce il caso, build Release senza avvisi e tutti i test superati.
+
+---
+
+### Il controllo dell'API salta i pacchetti non rilasciati
+
+**Perché:** un pacchetto presente in `develop` ma non ancora su `main` non ha utenti, eppure una rinomina prima del primo rilascio fermava la PR.
+
+**Cosa:** `.github/scripts/check-public-api.sh` confronta solo i pacchetti che su `main` hanno un `version.json`.
+
+**Verifica:** script eseguito in locale rispetto a `origin/develop` e `origin/main`.
+
+---
+
+### Nuovo pacchetto TinyAppEngine.Idempotency.Redis
+
+**Perché:** con più istanze le chiavi di idempotenza devono stare in un archivio condiviso (#368).
+
+**Cosa:**
+
+- `AddEngineRedisIdempotencyStore`, con la connessione dalla sezione `Redis`;
+- prenotazione atomica di breve durata, rinnovata finché l'istanza è viva;
+- quota per utente in byte; nuove impostazioni `Idempotency:KeyPrefix` (obbligatoria con Redis) e `Idempotency:ReservationSeconds`;
+- l'impostazione della quota si chiama `MaxStoredBytesPerUser`.
+
+**Dove:** `src/AppEngine.Idempotency.Redis/`, `tests/AppEngine.Idempotency.Redis.Tests/`, `.github/workflows/publish_idempotency_redis.yml`, `README.md`, `docs/`.
+
+**Verifica:** build Release senza avvisi, tutti i test superati; quelli su Redis eseguiti con Garnet in locale.
+
+---
+
+### Gli health check richiedono la loro registrazione
+
+**Perché:** con il solo `AddHealthChecks()` la sezione `HealthChecks` non veniva letta e una chiave di accesso configurata era ignorata senza errori.
+
+**Cosa:** `MapEngineHealthChecks` ferma l'avvio se manca `AddEngineHealthChecks`.
+
+**Dove:** `src/AppEngine.HealthChecks/`, `tests/AppEngine.HealthChecks.Tests/`.
+
+**Verifica:** test che riproduce il caso, build Release senza avvisi e tutti i test superati.
+
+---
+
+### Gli health check rispettano i requisiti aggiunti come metadata
+
+**Perché:** un'autorizzazione chiesta con `IAuthorizationRequirementData` veniva annullata e gli endpoint restavano pubblici.
+
+**Cosa:** `MapEngineHealthChecks` non aggiunge l'accesso anonimo quando trova quel tipo di requisito.
+
+**Dove:** `src/AppEngine.HealthChecks/`, `tests/AppEngine.HealthChecks.Tests/`.
+
+**Verifica:** test che riproduce il caso, build Release senza avvisi e tutti i test superati.
+
+---
+
+### Nuovo pacchetto TinyAppEngine.Idempotency
+
+**Perché:** una richiesta ripetuta, dopo un timeout o un doppio invio, non deve eseguire due volte l'operazione (#367).
+
+**Cosa:**
+
+- `AddEngineIdempotency`, `UseEngineIdempotency`, `WithEngineIdempotency()` e l'attributo `[EngineIdempotency]`;
+- chiave `Idempotency-Key` valida per utente, host, metodo e percorso, più i claim (`ScopeClaimTypes`) e le intestazioni (`ScopeHeaderNames`) configurati, per separare i tenant; 422 se cambia la richiesta, 409 se la prima è ancora in corso, 503 se l'archivio non si può usare;
+- risposte sotto 500 salvate, salvo 408, 409, 425 e 429; durata, limiti, claim dell'utente e intestazioni ripetute nella sezione `Idempotency`;
+- `GET`, `HEAD`, `OPTIONS` e `TRACE` non sono mai deduplicati, e senza il middleware un endpoint marcato ferma l'avvio;
+- archivio in memoria dietro `IIdempotencyStore`, con una quota per utente (`MaxStoredBytesPerUser`), così un utente non blocca gli altri.
+
+**Dove:** `src/AppEngine.Idempotency/`, `tests/AppEngine.Idempotency.Tests/`, `.github/workflows/publish_idempotency.yml`, `README.md`, `docs/`.
+
+**Verifica:** build Release senza avvisi, tutti i test superati.
+
+---
+
+### Nuovo pacchetto TinyAppEngine.CorrelationId
+
+**Perché:** per collegare i log di una stessa richiesta, anche tra più servizi (#366).
+
+**Cosa:**
+
+- `AddEngineCorrelationId` e `UseEngineCorrelationId`, con `GetCorrelationId()`;
+- intestazione `X-Correlation-Id` (`CorrelationId:HeaderName`), restituita in risposta e aggiunta allo scope dei log;
+- valore del client mantenuto solo se unico, di al massimo 128 caratteri tra lettere, numeri, `-`, `_`, `.`; altrimenti generato.
+
+**Dove:** `src/AppEngine.CorrelationId/`, `tests/AppEngine.CorrelationId.Tests/`, `.github/workflows/publish_correlationid.yml`, `README.md`, `docs/`.
+
+**Verifica:** build Release senza avvisi, tutti i test superati.
+
+---
+
+### Controllo di salute di Redis
+
+**Perché:** la readiness deve dire se Redis risponde, senza togliere traffico all'applicazione, che continua con la cache in memoria (#365).
+
+**Cosa:**
+
+- `AddEngineRedisCheck` in `TinyAppEngine.Caching.Redis`, con stato `Degraded` se il server non risponde;
+- tempo massimo `Redis:HealthCheckTimeoutSeconds` (5 secondi), validato all'avvio.
+
+**Dove:** `src/AppEngine.Caching.Redis/`, `tests/AppEngine.Caching.Redis.Tests/`, `README.md`.
+
+**Verifica:** build Release senza avvisi, tutti i test superati; quelli che richiedono un Redis vero sono saltati.
+
+---
+
+### Nuovo pacchetto TinyAppEngine.HealthChecks
+
+**Perché:** le applicazioni in container hanno bisogno di endpoint di liveness e readiness uniformi (#364).
+
+**Cosa:**
+
+- `AddEngineHealthChecks` e `MapEngineHealthChecks`, con `/health/live` e `/health/ready`;
+- `AddEngineDatabaseCheck<TContext>`, con un tempo massimo;
+- risposta con il solo stato; endpoint anonimi, salvo `AllowAnonymous` a `false`;
+- API key opzionale su `/health/ready` (`ApiKey`, `ApiKeyHeader`), di almeno 32 caratteri e confrontata a tempo costante;
+- le policy aggiunte da codice o da un gruppo valgono anche con l'accesso anonimo; risposte escluse dall'output cache;
+- valori letti dalla sezione `HealthChecks`, validati all'avvio.
+
+**Dove:** `src/AppEngine.HealthChecks/`, `tests/AppEngine.HealthChecks.Tests/`, `Directory.Packages.props`, `.github/workflows/publish_healthchecks.yml`, `README.md`, `docs/`.
+
+**Verifica:** build Release senza avvisi, tutti i test superati, formattazione pulita, nessun pacchetto vulnerabile.
+
+---
+
 ## 2026-12-30
 
 ### FusionCache 2.11.0 e raggruppamento in Dependabot

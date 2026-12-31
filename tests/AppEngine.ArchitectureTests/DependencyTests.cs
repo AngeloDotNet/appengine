@@ -15,10 +15,14 @@ public sealed class DependencyTests
         ["AppEngine.Auth.Keycloak"] = [],
         ["AppEngine.Caching"] = [],
         ["AppEngine.Caching.Redis"] = ["Caching"],
+        ["AppEngine.CorrelationId"] = [],
         ["AppEngine.EFCore"] = ["Results.Abstractions", "Validations"],
         ["AppEngine.EFCore.Repositories"] = ["EFCore", "Results.Abstractions"],
         ["AppEngine.EFCore.UnitOfWork"] = [],
+        ["AppEngine.HealthChecks"] = [],
         ["AppEngine.Errors"] = [],
+        ["AppEngine.Idempotency"] = [],
+        ["AppEngine.Idempotency.Redis"] = ["Idempotency"],
         ["AppEngine.Licensing"] = ["Results.Abstractions"],
         ["AppEngine.Localization"] = [],
         ["AppEngine.Logging.Serilog"] = [],
@@ -35,9 +39,9 @@ public sealed class DependencyTests
     // Pacchetti facoltativi: chi installa il metapacchetto non li deve ricevere
     private static readonly string[] Optional =
     [
-        "AppEngine.Auth.Identity", "AppEngine.Auth.Keycloak", "AppEngine.Caching", "AppEngine.Caching.Redis", "AppEngine.EFCore.Repositories",
+        "AppEngine.Auth.Identity", "AppEngine.Auth.Keycloak", "AppEngine.Caching", "AppEngine.Caching.Redis", "AppEngine.CorrelationId", "AppEngine.EFCore.Repositories",
         "AppEngine.EFCore.UnitOfWork",
-        "AppEngine.Licensing", "AppEngine.Logging.Serilog", "AppEngine.Permissions"
+        "AppEngine.HealthChecks", "AppEngine.Idempotency", "AppEngine.Idempotency.Redis", "AppEngine.Licensing", "AppEngine.Logging.Serilog", "AppEngine.Permissions"
     ];
 
     private static readonly Dictionary<string, XDocument> Projects = Directory
@@ -66,7 +70,7 @@ public sealed class DependencyTests
     [Theory]
     [InlineData("Serilog", "AppEngine.Logging.Serilog")]
     [InlineData("ZiggyCreatures", "AppEngine.Caching")]
-    [InlineData("StackExchange", "AppEngine.Caching.Redis")]
+    [InlineData("StackExchange", "AppEngine.Caching.Redis", "AppEngine.Idempotency.Redis")]
     [InlineData("Microsoft.EntityFrameworkCore", "AppEngine.EFCore", "AppEngine.Licensing", "AppEngine.Permissions")]
     [InlineData("Scalar", "AppEngine.OpenApi")]
     [InlineData("Swashbuckle", "AppEngine.OpenApi")]

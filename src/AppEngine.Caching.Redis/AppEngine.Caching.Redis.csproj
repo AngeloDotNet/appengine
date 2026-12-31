@@ -9,8 +9,8 @@
         <Company>Angelo Pirola</Company>
         <Product>AppEngine.Caching.Redis</Product>
         <Title>AppEngine Caching Redis</Title>
-        <Description>Redis distributed level (L2) and backplane for TinyAppEngine.Caching.</Description>
-        <PackageTags>cache;caching;fusioncache;redis;backplane</PackageTags>
+        <Description>Redis distributed level (L2), backplane and health check for TinyAppEngine.Caching.</Description>
+        <PackageTags>cache;caching;fusioncache;redis;backplane;health-checks</PackageTags>
         <PackageId>TinyAppEngine.Caching.Redis</PackageId>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageProjectUrl>https://github.com/AngeloDotNet/AppEngine</PackageProjectUrl>

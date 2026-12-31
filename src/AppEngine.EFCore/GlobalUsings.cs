@@ -12,6 +12,8 @@ global using AppEngine.EFCore.Options;
 global using AppEngine.EFCore.Services;
 global using AppEngine.Results;
 global using AppEngine.Validations.DependencyInjection;
+global using AppEngine.Validations.Options;
+global using AppEngine.Validations.Validation;
 global using Microsoft.AspNetCore.Builder;
 global using Microsoft.AspNetCore.Diagnostics;
 global using Microsoft.AspNetCore.Http;

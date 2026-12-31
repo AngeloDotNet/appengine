@@ -4,13 +4,15 @@
 
 ## Struttura del repository
 
+In `AppEngine.slnx` i progetti di `src/` sono divisi in due cartelle di soluzione: `metapackage` (il metapacchetto e ciò che porta con sé) e `optional`. Su disco stanno tutti in `src/`. Un pacchetto nuovo va nella cartella giusta.
+
 ```
 src/
 ├── AppEngine/                 # TinyAppEngine
 ├── AppEngine.Auth/            # TinyAppEngine.Auth
-├── AppEngine.Auth.Identity/   # TinyAppEngine.Auth.Identity
-├── AppEngine.Auth.Keycloak/   # TinyAppEngine.Auth.Keycloak
-├── AppEngine.Permissions/     # TinyAppEngine.Permissions
+├── AppEngine.Auth.Identity/   # TinyAppEngine.Auth.Identity (opzionale)
+├── AppEngine.Auth.Keycloak/   # TinyAppEngine.Auth.Keycloak (opzionale)
+├── AppEngine.Permissions/     # TinyAppEngine.Permissions (opzionale)
 ├── AppEngine.Licensing/       # TinyAppEngine.Licensing (opzionale)
 ├── AppEngine.Caching/         # TinyAppEngine.Caching (opzionale)
 ├── AppEngine.Caching.Redis/   # TinyAppEngine.Caching.Redis (opzionale)
@@ -18,6 +20,10 @@ src/
 ├── AppEngine.EFCore.Repositories/  # TinyAppEngine.EFCore.Repositories (opzionale)
 ├── AppEngine.EFCore.UnitOfWork/    # TinyAppEngine.EFCore.UnitOfWork (opzionale)
 ├── AppEngine.Errors/          # TinyAppEngine.Errors
+├── AppEngine.CorrelationId/   # TinyAppEngine.CorrelationId (opzionale)
+├── AppEngine.HealthChecks/    # TinyAppEngine.HealthChecks (opzionale)
+├── AppEngine.Idempotency/     # TinyAppEngine.Idempotency (opzionale)
+├── AppEngine.Idempotency.Redis/ # TinyAppEngine.Idempotency.Redis (opzionale)
 ├── AppEngine.Security/        # TinyAppEngine.Security
 ├── AppEngine.Localization/    # TinyAppEngine.Localization
 ├── AppEngine.Logging.Serilog/ # TinyAppEngine.Logging.Serilog (opzionale)
@@ -45,6 +51,8 @@ dotnet test AppEngine.slnx
 ```
 
 Alcuni test usano un server vero e risultano saltati se la variabile manca: `TestRedis__Host` e `TestRedis__Password` per Redis, `TestSqlServer__ConnectionString` e `TestPostgreSql__ConnectionString` (senza nome del database: ogni test ne crea uno e lo rimuove) per il blocco di riga.
+
+Senza un server Redis, per i test si può usare [Garnet](https://github.com/microsoft/garnet) (MIT), installato come strumento `dotnet` e avviato con `--lua --lua-transaction-mode`, così gli script restano atomici come in Redis.
 
 Il branch di integrazione è `develop`; `main` contiene il codice rilasciato. La versione dei pacchetti è calcolata da Nerdbank.GitVersioning. Le modifiche sono registrate nel [CHANGELOG](../CHANGELOG.md). Per proporre modifiche vedi [CONTRIBUTING](../CONTRIBUTING.md).
 
