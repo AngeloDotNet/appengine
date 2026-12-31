@@ -47,9 +47,16 @@ public static class CorrelationIdExtensions
     /// also in the request headers, and the request goes on.
     /// </remarks>
     /// <exception cref="ArgumentNullException">The builder is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException"><c>AddEngineCorrelationId</c> has not been called.</exception>
     public static IApplicationBuilder UseEngineCorrelationId(this IApplicationBuilder app)
     {
         ArgumentNullException.ThrowIfNull(app);
+
+        // Le opzioni si risolvono anche senza registrazione: la sezione di configurazione sarebbe ignorata in silenzio
+        if (!app.ApplicationServices.GetServices<IValidateOptions<CorrelationIdSettings>>().OfType<CorrelationIdSettingsValidator>().Any())
+        {
+            throw new InvalidOperationException($"Call {nameof(AddEngineCorrelationId)} on the service collection before {nameof(UseEngineCorrelationId)}.");
+        }
 
         return app.UseMiddleware<CorrelationIdMiddleware>();
     }

@@ -74,7 +74,7 @@ app.MapGet("/orders", async (HttpContext context, IHttpClientFactory factory, IO
 | --- | --- | --- |
 | `HeaderName` | `X-Correlation-Id` | Intestazione di richiesta e di risposta |
 
-L'applicazione non parte se il nome non è valido o se la sezione ha una chiave sconosciuta.
+L'applicazione non parte se il nome non è valido, se la sezione ha una chiave sconosciuta o se manca `AddEngineCorrelationId`.
 
 ---
 
