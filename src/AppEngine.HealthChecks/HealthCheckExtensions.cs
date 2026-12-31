@@ -78,9 +78,16 @@ public static class HealthCheckExtensions
     /// when the key is missing or wrong.
     /// </remarks>
     /// <exception cref="ArgumentNullException">The builder is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException"><c>AddEngineHealthChecks</c> has not been called.</exception>
     public static IEndpointConventionBuilder MapEngineHealthChecks(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
+
+        // Le opzioni si risolvono anche senza registrazione: la sezione sarebbe ignorata, chiave di accesso compresa
+        if (!endpoints.ServiceProvider.GetServices<IValidateOptions<HealthCheckSettings>>().OfType<HealthCheckSettingsValidator>().Any())
+        {
+            throw new InvalidOperationException($"Call {nameof(AddEngineHealthChecks)} on the service collection before {nameof(MapEngineHealthChecks)}.");
+        }
 
         var settings = endpoints.ServiceProvider.GetRequiredService<IOptions<HealthCheckSettings>>().Value;
         var group = endpoints.MapGroup(string.Empty);
