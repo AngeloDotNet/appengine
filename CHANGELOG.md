@@ -31,6 +31,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ---
 
+### Gli health check richiedono la loro registrazione
+
+**Perché:** con il solo `AddHealthChecks()` la sezione `HealthChecks` non veniva letta e una chiave di accesso configurata era ignorata senza errori.
+
+**Cosa:** `MapEngineHealthChecks` ferma l'avvio se manca `AddEngineHealthChecks`.
+
+**Dove:** `src/AppEngine.HealthChecks/`, `tests/AppEngine.HealthChecks.Tests/`.
+
+**Verifica:** test che riproduce il caso, build Release senza avvisi e tutti i test superati.
+
+---
+
 ### Nuovo pacchetto TinyAppEngine.Idempotency
 
 **Perché:** una richiesta ripetuta, dopo un timeout o un doppio invio, non deve eseguire due volte l'operazione (#367).

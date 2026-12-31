@@ -39,6 +39,8 @@ app.MapEngineHealthChecks();
 
 `AddEngineHealthChecks` restituisce l'`IHealthChecksBuilder` di ASP.NET Core: ogni controllo aggiunto, anche tuo, entra in `/health/ready`.
 
+`MapEngineHealthChecks` richiede `AddEngineHealthChecks`: con il solo `AddHealthChecks()` l'applicazione non parte, perché la sezione `HealthChecks`, chiave di accesso compresa, non verrebbe letta.
+
 ```csharp
 builder.Services.AddEngineHealthChecks(builder.Configuration)
     .AddEngineDatabaseCheck<ShopDbContext>()
