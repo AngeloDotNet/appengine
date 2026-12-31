@@ -2,7 +2,6 @@ namespace AppEngine.Idempotency;
 
 internal sealed partial class IdempotencyMiddleware(
     RequestDelegate next,
-    IIdempotencyStore store,
     IOptions<IdempotencySettings> options,
     ILogger<IdempotencyMiddleware> logger)
 {
@@ -21,7 +20,7 @@ internal sealed partial class IdempotencyMiddleware(
     private readonly string[] replayedHeaders = [.. DefaultReplayedHeaders, .. options.Value.AdditionalReplayedHeaders];
     private readonly TimeSpan lifetime = TimeSpan.FromHours(options.Value.KeyLifetimeHours);
 
-    public async Task InvokeAsync(HttpContext context)
+    public async Task InvokeAsync(HttpContext context, IIdempotencyStore store)
     {
         if (context.GetEndpoint()?.Metadata.GetMetadata<EngineIdempotencyAttribute>() is null)
         {
@@ -68,7 +67,7 @@ internal sealed partial class IdempotencyMiddleware(
             return;
         }
 
-        await ExecuteAsync(context, key, reservation.Token);
+        await ExecuteAsync(context, store, key, reservation.Token);
     }
 
     private static bool TryParseKey(string? value, out string key)
@@ -177,7 +176,7 @@ internal sealed partial class IdempotencyMiddleware(
         }
     }
 
-    private async Task ExecuteAsync(HttpContext context, string key, string token)
+    private async Task ExecuteAsync(HttpContext context, IIdempotencyStore store, string key, string token)
     {
         var originalBody = context.Features.GetRequiredFeature<IHttpResponseBodyFeature>();
         var aborted = context.RequestAborted;
@@ -186,8 +185,9 @@ internal sealed partial class IdempotencyMiddleware(
 
         context.Features.Set<IHttpResponseBodyFeature>(captureBody);
 
-        // Se il client si disconnette, l'operazione deve finire e il risultato va salvato per il nuovo tentativo
-        context.RequestAborted = CancellationToken.None;
+        // Se il client si disconnette, l'operazione deve finire e il risultato va salvato per il nuovo tentativo.
+        // Il timeout della richiesta, se c'è, deve invece continuare ad annullarla
+        context.RequestAborted = context.Features.Get<IHttpRequestTimeoutFeature>()?.RequestTimeoutToken ?? CancellationToken.None;
 
         var settled = false;
         try
@@ -196,7 +196,7 @@ internal sealed partial class IdempotencyMiddleware(
             await captureBody.CompleteAsync();
 
             settled = true;
-            await SettleAsync(context.Response, capture, key, token);
+            await SettleAsync(context.Response, capture, store, key, token);
         }
         finally
         {
@@ -205,7 +205,7 @@ internal sealed partial class IdempotencyMiddleware(
 
             if (!settled)
             {
-                await ReleaseAsync(key, token);
+                await ReleaseAsync(store, key, token);
             }
         }
 
@@ -215,11 +215,11 @@ internal sealed partial class IdempotencyMiddleware(
         }
     }
 
-    private async Task SettleAsync(HttpResponse response, ResponseCaptureStream capture, string key, string token)
+    private async Task SettleAsync(HttpResponse response, ResponseCaptureStream capture, IIdempotencyStore store, string key, string token)
     {
         if (IsRetryable(response.StatusCode))
         {
-            await ReleaseAsync(key, token);
+            await ReleaseAsync(store, key, token);
             return;
         }
 
@@ -242,7 +242,7 @@ internal sealed partial class IdempotencyMiddleware(
         }
     }
 
-    private async Task ReleaseAsync(string key, string token)
+    private async Task ReleaseAsync(IIdempotencyStore store, string key, string token)
     {
         try
         {

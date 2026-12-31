@@ -64,8 +64,9 @@ internal sealed class MemoryIdempotencyStore(IOptions<IdempotencySettings> optio
             var size = entry.Size + SizeOf(response);
             if (usedBytes - entry.Size + size > maxBytes)
             {
-                // L'operazione è già eseguita: la chiave va ricordata anche quando il corpo non ci sta
-                response = response with { Body = null };
+                // L'operazione è già eseguita: la chiave va ricordata anche quando la risposta non ci sta.
+                // Senza corpo le intestazioni non vengono mai ripetute, quindi non si tengono
+                response = response with { Headers = new Dictionary<string, string[]>(), Body = null };
                 size = entry.Size;
             }
 

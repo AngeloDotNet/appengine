@@ -1,4 +1,4 @@
-namespace AppEngine.Idempotency.Stores;
+namespace AppEngine.Idempotency.Interfaces;
 
 /// <summary>
 /// Store of the idempotency keys and of the responses saved for them.
