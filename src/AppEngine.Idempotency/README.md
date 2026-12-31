@@ -70,6 +70,7 @@ La chiave si accetta con o senza virgolette, con al massimo 128 caratteri tra le
 | Caso | Esito |
 | --- | --- |
 | Intestazione assente | esecuzione normale |
+| Metodo `GET`, `HEAD`, `OPTIONS` o `TRACE` | esecuzione normale, senza deduplica |
 | Richiesta anonima | esecuzione normale, senza deduplica |
 | Stessa chiave, stessa richiesta | risposta salvata |
 | Stessa chiave, query o corpo diversi | 422 |
