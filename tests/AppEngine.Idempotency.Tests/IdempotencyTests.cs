@@ -444,6 +444,8 @@ public sealed class IdempotencyTests
     [InlineData("MaxResponseBodyBytes", "-1")]
     [InlineData("MemoryStoreMaxBytes", "0")]
     [InlineData("MemoryStoreMaxBytesPerUser", "0")]
+    [InlineData("ScopeClaimTypes:0", " ")]
+    [InlineData("ScopeHeaderNames:0", "bad header")]
     [InlineData("AdditionalReplayedHeaders:0", "set-cookie")]
     [InlineData("AdditionalReplayedHeaders:0", "bad header")]
     public async Task InvalidSettings_FailAtStartup(string name, string value)
@@ -582,6 +584,48 @@ public sealed class IdempotencyTests
         Assert.Equal(HttpStatusCode.ServiceUnavailable, over.StatusCode);
         Assert.Equal(HttpStatusCode.Created, other.StatusCode);
         Assert.Equal(HttpStatusCode.Created, later.StatusCode);
+    }
+
+    [Fact]
+    public async Task SameKey_DifferentHosts_AreSeparate()
+    {
+        await using var app = await TestApp.StartAsync();
+
+        using var first = await app.PostAsync("http://a.example.test/orders");
+        using var second = await app.PostAsync("http://b.example.test/orders");
+        using var repeated = await app.PostAsync("http://A.EXAMPLE.TEST/orders");
+
+        Assert.Equal(2, app.Counter.Value);
+    }
+
+    [Fact]
+    public async Task SameKey_DifferentScopeClaim_IsSeparate()
+    {
+        await using var app = await TestApp.StartAsync(settings: new() { ["Idempotency:ScopeClaimTypes:0"] = "tenant_id" });
+
+        using var first = await app.PostAsync(tenant: "a");
+        using var second = await app.PostAsync(tenant: "b");
+        using var none = await app.PostAsync();
+        using var repeated = await app.PostAsync(tenant: "a");
+
+        Assert.Equal(3, app.Counter.Value);
+        Assert.Equal("{\"number\":1}", await repeated.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task SameKey_DifferentScopeHeader_IsSeparate()
+    {
+        await using var app = await TestApp.StartAsync(settings: new() { ["Idempotency:ScopeHeaderNames:0"] = "X-Shop" });
+
+        app.Client.DefaultRequestHeaders.Add("X-Shop", "a");
+        using var first = await app.PostAsync();
+        app.Client.DefaultRequestHeaders.Remove("X-Shop");
+        app.Client.DefaultRequestHeaders.Add("X-Shop", "b");
+        using var second = await app.PostAsync();
+        using var repeated = await app.PostAsync();
+
+        Assert.Equal(2, app.Counter.Value);
+        Assert.Equal("{\"number\":2}", await repeated.Content.ReadAsStringAsync());
     }
 
     private sealed class BrokenStore : IIdempotencyStore

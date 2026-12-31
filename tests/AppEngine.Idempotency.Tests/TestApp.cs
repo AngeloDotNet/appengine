@@ -74,7 +74,8 @@ internal sealed class TestApp : IAsyncDisposable
         string body = "{\"item\":1}",
         string? user = "alice",
         string claim = "sub",
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? tenant = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, path);
         request.Content = new StringContent(body, Encoding.UTF8, "application/json");
@@ -87,6 +88,11 @@ internal sealed class TestApp : IAsyncDisposable
         {
             request.Headers.Add("X-User", user);
             request.Headers.Add("X-Claim", claim);
+        }
+
+        if (tenant is not null)
+        {
+            request.Headers.Add("X-Tenant", tenant);
         }
 
         return await Client.SendAsync(request, cancellationToken);
@@ -119,6 +125,10 @@ internal sealed class HeaderAuthenticationHandler(IOptionsMonitor<Authentication
         }
 
         var identity = new ClaimsIdentity([new Claim(Request.Headers["X-Claim"].ToString(), user.ToString())], Scheme.Name);
+        foreach (var tenant in Request.Headers["X-Tenant"])
+        {
+            identity.AddClaim(new Claim("tenant_id", tenant!));
+        }
 
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name)));
     }
