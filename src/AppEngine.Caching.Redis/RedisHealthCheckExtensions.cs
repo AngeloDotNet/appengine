@@ -6,13 +6,13 @@ namespace AppEngine.Caching.Redis;
 public static class RedisHealthCheckExtensions
 {
     /// <summary>
-    /// Adds a check that verifies the Redis server of the <c>Redis</c> section answers.
+    /// Adds a check that verifies the Redis server configured by <c>WithEngineRedis</c> answers.
     /// </summary>
     /// <param name="builder">The health checks builder, for example the one returned by <c>AddEngineHealthChecks</c>.</param>
     /// <param name="name">The name of the check.</param>
     /// <returns>The same builder.</returns>
     /// <remarks>
-    /// The connection is the one configured by <c>WithEngineRedis</c>, validated at startup. When Redis does not answer within
+    /// <c>WithEngineRedis</c> is required: the check uses its connection settings, validated at startup. When Redis does not answer within
     /// <see cref="RedisConnectionOptions.HealthCheckTimeoutSeconds"/> the result is <see cref="HealthStatus.Degraded"/>, because
     /// the cache keeps working with its memory level.
     /// </remarks>

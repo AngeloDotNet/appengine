@@ -75,7 +75,7 @@ Il prefisso separa i dati, non li protegge: chi ha la password di Redis legge le
 
 ## Controllo di salute
 
-`AddEngineRedisCheck` aggiunge agli health check di ASP.NET Core un `PING` al server della sezione `Redis`. Con [TinyAppEngine.HealthChecks](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.HealthChecks/README.md):
+`AddEngineRedisCheck` aggiunge agli health check di ASP.NET Core un `PING` al server configurato con `WithEngineRedis`. Con [TinyAppEngine.HealthChecks](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.HealthChecks/README.md):
 
 ```csharp
 builder.Services.AddEngineCaching(builder.Configuration).WithEngineRedis(builder.Configuration);
@@ -87,7 +87,7 @@ builder.Services.AddEngineHealthChecks(builder.Configuration)
 - Il controllo si chiama `redis`; il nome si cambia con `AddEngineRedisCheck("cache")`.
 - Se Redis non risponde entro `HealthCheckTimeoutSeconds` il risultato è `Degraded`, non `Unhealthy`: la cache continua a funzionare con il livello in memoria e `/health/ready` risponde `200`.
 - Il controllo apre una connessione propria, in aggiunta a quelle della cache e del backplane.
-- Funziona anche senza TinyAppEngine.HealthChecks, con `AddHealthChecks()`: serve comunque `WithEngineRedis` o la sezione `Redis`.
+- Funziona anche senza TinyAppEngine.HealthChecks, con `AddHealthChecks()`. Serve sempre `WithEngineRedis`, che legge la connessione: senza, l’applicazione non parte.
 
 ## Note e limiti
 
