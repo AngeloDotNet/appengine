@@ -11,7 +11,7 @@ Evita che una richiesta inviata due volte, per esempio dopo un timeout o un dopp
 ## Funzionalità
 
 - attivazione per endpoint, su minimal API e controller MVC;
-- risposta salvata per utente, metodo e percorso;
+- risposta salvata per utente, host, metodo e percorso, con il tenant se configurato;
 - prenotazione atomica: due richieste contemporanee eseguono l'operazione una volta sola;
 - archivio in memoria, sostituibile con un'implementazione di `IIdempotencyStore`.
 
@@ -82,7 +82,7 @@ La chiave si accetta con o senza virgolette, con al massimo 128 caratteri tra le
 
 Le risposte di errore del pacchetto sono `ProblemDetails`, con il titolo `ERROR_IDEMPOTENCY_…`.
 
-La stessa chiave usata su un altro metodo o percorso, anche solo `/orders/1/pay` e `/orders/2/pay`, o da un altro utente, è una richiesta diversa.
+La stessa chiave usata su un altro host, metodo o percorso, anche solo `/orders/1/pay` e `/orders/2/pay`, o da un altro utente, è una richiesta diversa.
 
 ---
 
@@ -91,6 +91,19 @@ La stessa chiave usata su un altro metodo o percorso, anche solo `/orders/1/pay`
 La deduplica vale per gli utenti autenticati. L'utente si riconosce dal claim `sub` oppure da quello di identificativo (`NameIdentifier`), insieme all'emittente del token. Un altro claim si indica con `UserIdClaimType`.
 
 Se un utente autenticato invia la chiave ma non ha il claim, la richiesta fallisce con un errore 500, descritto nei log, e l'operazione non parte.
+
+---
+
+## Applicazioni multi-tenant
+
+La chiave deve restare separata per tenant, altrimenti lo stesso utente che la riusa in un altro tenant riceve la risposta del primo. L'host della richiesta è sempre incluso, quindi un tenant per sottodominio è già separato; così pure un tenant nel percorso. Negli altri casi:
+
+- tenant nel token: elenca il claim in `ScopeClaimTypes`, per esempio `tenant_id`;
+- tenant scelto con un'intestazione: elencala in `ScopeHeaderNames`, per esempio `X-Tenant`.
+
+Vanno elencati solo valori che restano uguali quando il client ritenta: un'intestazione che cambia a ogni invio farebbe eseguire di nuovo l'operazione.
+
+Dietro un reverse proxy serve `UseForwardedHeaders`, con i proxy fidati, perché l'host sia quello del client.
 
 ---
 
@@ -105,6 +118,8 @@ Se un utente autenticato invia la chiave ma non ha il claim, la richiesta fallis
     "MemoryStoreMaxBytes": 104857600,
     "MemoryStoreMaxBytesPerUser": 10485760,
     "UserIdClaimType": null,
+    "ScopeClaimTypes": [],
+    "ScopeHeaderNames": [],
     "AdditionalReplayedHeaders": []
   }
 }
@@ -118,6 +133,8 @@ Se un utente autenticato invia la chiave ma non ha il claim, la richiesta fallis
 | `MemoryStoreMaxBytes` | 104857600 (100 MB) | Spazio dell'archivio in memoria |
 | `MemoryStoreMaxBytesPerUser` | 10485760 (10 MB) | Parte dell'archivio in memoria che un solo utente può occupare |
 | `UserIdClaimType` | vuoto | Claim che identifica l'utente |
+| `ScopeClaimTypes` | vuoto | Claim che separano le chiavi, per esempio il tenant |
+| `ScopeHeaderNames` | vuoto | Intestazioni della richiesta che separano le chiavi |
 | `AdditionalReplayedHeaders` | vuoto | Altre intestazioni di risposta da salvare e ripetere |
 
 Con la risposta salvata si ripetono `Content-Type`, `Content-Language`, `Content-Disposition`, `Location`, `ETag` e le intestazioni aggiunte. `Set-Cookie`, `Content-Encoding`, `Content-Length` e le intestazioni di connessione non si possono aggiungere.
