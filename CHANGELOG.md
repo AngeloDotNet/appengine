@@ -4,6 +4,16 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-31
 
+### Il controllo dell'API salta i pacchetti non rilasciati
+
+**Perché:** un pacchetto presente in `develop` ma non ancora su `main` non ha utenti, eppure una rinomina prima del primo rilascio fermava la PR.
+
+**Cosa:** `.github/scripts/check-public-api.sh` confronta solo i pacchetti che su `main` hanno un `version.json`.
+
+**Verifica:** script eseguito in locale rispetto a `origin/develop` e `origin/main`.
+
+---
+
 ### Nuovo pacchetto TinyAppEngine.Idempotency.Redis
 
 **Perché:** con più istanze le chiavi di idempotenza devono stare in un archivio condiviso (#368).
