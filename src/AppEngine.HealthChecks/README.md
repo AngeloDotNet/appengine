@@ -1,0 +1,101 @@
+![AppEngine.HealthChecks](https://raw.githubusercontent.com/AngeloDotNet/appengine/main/docs/images/banner-healthchecks.png)
+
+# TinyAppEngine.HealthChecks
+
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
+
+Endpoint di *liveness* e *readiness* per ASP.NET Core, con il controllo del database per Entity Framework Core.
+
+Non fa parte del metapacchetto `TinyAppEngine`: si installa da solo.
+
+## Funzionalità
+
+- `/health/live`: dice che il processo risponde, senza eseguire controlli;
+- `/health/ready`: esegue tutti i controlli registrati e dice se l'applicazione può ricevere richieste;
+- `AddEngineDatabaseCheck<TContext>`: verifica che il database di un `DbContext` sia raggiungibile, con un tempo massimo;
+- percorsi, accesso anonimo e timeout configurabili, validati all'avvio.
+
+## Installazione
+
+Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è in [Installazione](https://github.com/AngeloDotNet/appengine/blob/main/docs/installazione.md).
+
+```bash
+dotnet add package TinyAppEngine.HealthChecks
+```
+
+## Uso
+
+```csharp
+using AppEngine.HealthChecks;
+
+builder.Services.AddEngineHealthChecks(builder.Configuration)
+    .AddEngineDatabaseCheck<ShopDbContext>();
+
+var app = builder.Build();
+
+app.MapEngineHealthChecks();
+```
+
+`AddEngineHealthChecks` restituisce l'`IHealthChecksBuilder` di ASP.NET Core: ogni controllo aggiunto, anche tuo, entra in `/health/ready`.
+
+```csharp
+builder.Services.AddEngineHealthChecks(builder.Configuration)
+    .AddEngineDatabaseCheck<ShopDbContext>()
+    .AddEngineDatabaseCheck<AuditDbContext>("audit")
+    .AddCheck<PaymentGatewayHealthCheck>("payments");
+```
+
+Con più `DbContext` ogni controllo vuole un nome diverso; quello predefinito è `database`.
+
+## Risposte
+
+La risposta è solo lo stato, in testo semplice.
+
+| Stato | Codice | Significato |
+|---|---|---|
+| `Healthy` | `200` | tutti i controlli sono riusciti |
+| `Degraded` | `200` | l'applicazione funziona, ma un controllo segnala un problema |
+| `Unhealthy` | `503` | almeno un controllo è fallito |
+
+Il motivo di un fallimento si legge nei log, non nella risposta.
+
+## Configurazione
+
+```json
+{
+  "HealthChecks": {
+    "LivePath": "/health/live",
+    "ReadyPath": "/health/ready",
+    "AllowAnonymous": true,
+    "DatabaseTimeoutSeconds": 5
+  }
+}
+```
+
+| Chiave | Predefinito | Descrizione |
+|---|---|---|
+| `LivePath` | `/health/live` | percorso di liveness; inizia con `/`, senza parametri di route |
+| `ReadyPath` | `/health/ready` | percorso di readiness, diverso dal precedente |
+| `AllowAnonymous` | `true` | gli endpoint non richiedono autorizzazione |
+| `DatabaseTimeoutSeconds` | `5` | tempo massimo del controllo del database |
+
+Una chiave sconosciuta o un valore non valido fermano l'avvio. La configurazione si può completare da codice:
+
+```csharp
+builder.Services.AddEngineHealthChecks(builder.Configuration, settings => settings.DatabaseTimeoutSeconds = 2);
+```
+
+## Sicurezza
+
+- Per impostazione predefinita gli endpoint sono **anonimi**, anche se l'applicazione protegge tutto il resto, così orchestratori e load balancer funzionano senza credenziali.
+- `/health/ready` interroga il database a ogni chiamata: conviene non esporlo a Internet. `MapEngineHealthChecks` restituisce il gruppo dei due endpoint, da limitare per esempio a una porta interna:
+
+```csharp
+app.MapEngineHealthChecks().RequireHost("*:8081");
+```
+
+- Per richiedere l'autorizzazione si imposta `AllowAnonymous` a `false` e, se non c'è una policy di fallback, si aggiunge `RequireAuthorization()`:
+
+```csharp
+app.MapEngineHealthChecks().RequireAuthorization();
+```
