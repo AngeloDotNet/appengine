@@ -50,6 +50,11 @@ internal sealed class IdempotencySettingsValidator : IValidateOptions<Idempotenc
             failures.Add($"{Key(nameof(options.MaxStoredBytesPerUser))} must be greater than 0.");
         }
 
+        if (options.ReservationSeconds is < 1 or > 3600)
+        {
+            failures.Add($"{Key(nameof(options.ReservationSeconds))} must be between 1 and 3600.");
+        }
+
         if (options.ScopeClaimTypes.Any(string.IsNullOrWhiteSpace))
         {
             failures.Add($"{Key(nameof(options.ScopeClaimTypes))} cannot contain empty values.");

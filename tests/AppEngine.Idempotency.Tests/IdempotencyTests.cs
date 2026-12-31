@@ -492,6 +492,8 @@ public sealed class IdempotencyTests
     [InlineData("MemoryStoreMaxBytes", "0")]
     [InlineData("MaxStoredBytesPerUser", "0")]
     [InlineData("ScopeClaimTypes:0", " ")]
+    [InlineData("ReservationSeconds", "0")]
+    [InlineData("ReservationSeconds", "3601")]
     [InlineData("ScopeHeaderNames:0", "bad header")]
     [InlineData("AdditionalReplayedHeaders:0", "set-cookie")]
     [InlineData("AdditionalReplayedHeaders:0", "bad header")]

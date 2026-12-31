@@ -118,6 +118,8 @@ Dietro un reverse proxy serve `UseForwardedHeaders`, con i proxy fidati, perché
     "MaxResponseBodyBytes": 1048576,
     "MemoryStoreMaxBytes": 104857600,
     "MaxStoredBytesPerUser": 10485760,
+    "KeyPrefix": null,
+    "ReservationSeconds": 60,
     "UserIdClaimType": null,
     "ScopeClaimTypes": [],
     "ScopeHeaderNames": [],
@@ -133,6 +135,8 @@ Dietro un reverse proxy serve `UseForwardedHeaders`, con i proxy fidati, perché
 | `MaxResponseBodyBytes` | 1048576 (1 MB) | Corpo di risposta più grande che viene salvato, al massimo 100 MB |
 | `MemoryStoreMaxBytes` | 104857600 (100 MB) | Spazio dell'archivio in memoria |
 | `MaxStoredBytesPerUser` | 10485760 (10 MB) | Spazio dell'archivio che un solo utente può occupare |
+| `KeyPrefix` | vuoto | Prefisso delle chiavi in un archivio condiviso |
+| `ReservationSeconds` | 60 | Durata della prenotazione rinnovabile di un archivio condiviso, da 1 a 3600 |
 | `UserIdClaimType` | vuoto | Claim che identifica l'utente |
 | `ScopeClaimTypes` | vuoto | Claim che separano le chiavi, per esempio il tenant |
 | `ScopeHeaderNames` | vuoto | Intestazioni della richiesta che separano le chiavi |
@@ -156,7 +160,7 @@ Una richiesta a un endpoint marcato fallisce, senza eseguire l'operazione, se `U
 
 ## Note e limiti
 
-- L'archivio in memoria vale per **un solo container** e si svuota al riavvio. Con più istanze serve un archivio condiviso.
+- L'archivio in memoria vale per **un solo container** e si svuota al riavvio. Con più istanze serve un archivio condiviso, come [`TinyAppEngine.Idempotency.Redis`](https://github.com/AngeloDotNet/appengine/blob/main/src/AppEngine.Idempotency.Redis/README.md).
 - Quando il client si disconnette l'operazione prosegue: nell'endpoint `RequestAborted` viene annullato solo dal timeout della richiesta (`UseRequestTimeouts`), che libera la chiave. In questo modo il nuovo tentativo trova il risultato.
 - La risposta viene trattenuta e inviata a operazione finita: sugli endpoint marcati non si fa streaming.
 - La risposta salvata passa di nuovo da autenticazione e autorizzazione, ma non dai controlli fatti dentro l'endpoint.
