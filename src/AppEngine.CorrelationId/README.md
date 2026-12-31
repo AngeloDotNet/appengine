@@ -42,11 +42,17 @@ app.UseEngineCorrelationId(); // per primo, così i log di ciò che segue hanno 
 Per passarlo a un altro servizio:
 
 ```csharp
-app.MapGet("/orders", async (HttpContext context, HttpClient client, CancellationToken cancellationToken) =>
+using AppEngine.CorrelationId.Options;
+using Microsoft.Extensions.Options;
+
+builder.Services.AddHttpClient();
+
+app.MapGet("/orders", async (HttpContext context, IHttpClientFactory factory, IOptions<CorrelationIdSettings> settings, CancellationToken cancellationToken) =>
 {
     using var request = new HttpRequestMessage(HttpMethod.Get, "https://catalog.internal/products");
-    request.Headers.Add("X-Correlation-Id", context.GetCorrelationId());
+    request.Headers.Add(settings.Value.HeaderName, context.GetCorrelationId());
 
+    using var client = factory.CreateClient();
     using var response = await client.SendAsync(request, cancellationToken);
     // ...
 });
@@ -100,7 +106,14 @@ L'identificativo è nello scope dei log, con il nome `CorrelationId`. Il provide
 }
 ```
 
-Con Serilog è una proprietà dell'evento: compare nei formati JSON, oppure in un `outputTemplate` che contiene `{CorrelationId}`.
+Con Serilog, nei log scritti con `ILogger` è una proprietà dell'evento: compare nei formati JSON, oppure in un `outputTemplate` che contiene `{CorrelationId}`.
+
+Il riepilogo di richiesta di `UseSerilogRequestLogging` non passa da `ILogger` e non la include. Per aggiungerla:
+
+```csharp
+app.UseSerilogRequestLogging(options => options.EnrichDiagnosticContext =
+    (diagnosticContext, context) => diagnosticContext.Set("CorrelationId", context.GetCorrelationId()));
+```
 
 ---
 
@@ -108,6 +121,7 @@ Con Serilog è una proprietà dell'evento: compare nei formati JSON, oppure in u
 
 - L'identificativo serve a collegare i log: lo può scegliere il client, quindi non va usato per autorizzare né considerato unico.
 - Non viene aggiunto da solo alle chiamate in uscita.
+- Un client nel browser, su un'altra origine, legge l'intestazione di risposta solo se la politica CORS la espone, con `WithExposedHeaders("X-Correlation-Id")` (o il nome configurato).
 - Non sostituisce il tracciamento distribuito di OpenTelemetry e non cambia il `traceId` di `ProblemDetails`.
 
 ---
