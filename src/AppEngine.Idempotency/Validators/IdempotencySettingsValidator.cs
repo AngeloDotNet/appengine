@@ -45,6 +45,11 @@ internal sealed class IdempotencySettingsValidator : IValidateOptions<Idempotenc
             failures.Add($"{Key(nameof(options.MemoryStoreMaxBytes))} must be greater than 0.");
         }
 
+        if (options.MemoryStoreMaxBytesPerUser < 1)
+        {
+            failures.Add($"{Key(nameof(options.MemoryStoreMaxBytesPerUser))} must be greater than 0.");
+        }
+
         if (options.AdditionalReplayedHeaders.Any(header => !IsHeaderName(header) || NeverReplayedHeaders.Contains(header)))
         {
             failures.Add($"{Key(nameof(options.AdditionalReplayedHeaders))} accepts valid header names, except {string.Join(", ", NeverReplayedHeaders)}.");

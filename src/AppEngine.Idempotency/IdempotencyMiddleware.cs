@@ -46,12 +46,13 @@ internal sealed partial class IdempotencyMiddleware(
 
         var (issuer, userId) = FindUser(context.User);
         var key = Hash(issuer, userId, context.Request.Method, context.Request.PathBase.Add(context.Request.Path).Value ?? "", clientKey);
+        var owner = Hash(issuer, userId);
         var fingerprint = await FingerprintAsync(context.Request);
 
         IdempotencyReservation reservation;
         try
         {
-            reservation = await store.ReserveAsync(key, fingerprint, lifetime, context.RequestAborted);
+            reservation = await store.ReserveAsync(key, owner, fingerprint, lifetime, context.RequestAborted);
         }
         catch (Exception exception) when (!context.RequestAborted.IsCancellationRequested)
         {

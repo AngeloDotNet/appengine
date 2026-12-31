@@ -13,11 +13,12 @@ public interface IIdempotencyStore
     /// Takes the key if nobody holds it, as a single atomic operation.
     /// </summary>
     /// <param name="key">The key, already scoped to the user, the method and the path.</param>
+    /// <param name="owner">An opaque identifier of the user, to limit the space each user can take.</param>
     /// <param name="fingerprint">The fingerprint of the request.</param>
     /// <param name="lifetime">How long the reservation lasts.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A new reservation, or the content already stored under the key.</returns>
-    Task<IdempotencyReservation> ReserveAsync(string key, string fingerprint, TimeSpan lifetime, CancellationToken cancellationToken);
+    Task<IdempotencyReservation> ReserveAsync(string key, string owner, string fingerprint, TimeSpan lifetime, CancellationToken cancellationToken);
 
     /// <summary>
     /// Saves the response of the request that holds the key.
