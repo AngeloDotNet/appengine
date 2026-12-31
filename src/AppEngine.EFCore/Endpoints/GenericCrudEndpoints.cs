@@ -132,8 +132,7 @@ public static class GenericCrudEndpoints
             if (!EqualityComparer<TKey>.Default.Equals(key, default) && FormatKey(key) is var text
                 && (text is "" or "." or ".." || text.Contains('/')))
             {
-                return Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: "ERROR_KEY_NOT_ALLOWED",
-                    detail: "The key must not be empty, '.' or '..' and must not contain '/'.");
+                return KeyNotAllowed(http, db.Model.FindEntityType(typeof(TEntity))!.FindPrimaryKey()!.Properties[0].Name);
             }
 
             if (await SaveAsync<TEntity>(db, alreadyExistsKey, ct) is { } failure)
@@ -326,6 +325,20 @@ public static class GenericCrudEndpoints
         {
             return Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "ERROR_TENANT_FORBIDDEN");
         }
+    }
+
+    // La stessa forma del 422 della validazione, compreso il formato di errors scelto in ValidationOptions, come dichiara OpenAPI
+    private static IResult KeyNotAllowed(HttpContext http, string keyName)
+    {
+        const string errorKey = "ERROR_KEY_NOT_ALLOWED";
+        var format = http.RequestServices.GetRequiredService<IOptions<ValidationOptions>>().Value.ErrorResponseFormat;
+        object errors = format == ErrorResponseFormat.Default
+            ? new Dictionary<string, string[]> { [keyName] = [errorKey] }
+            : new[] { new { Name = keyName, Message = errorKey } };
+
+        return Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: errorKey,
+            detail: "The key must not be empty, '.' or '..' and must not contain '/'.", instance: http.Request.Path,
+            extensions: new Dictionary<string, object?> { ["errors"] = errors });
     }
 
     private static IResult PreconditionFailed() =>
