@@ -50,7 +50,7 @@ Con più `DbContext` ogni controllo vuole un nome diverso; quello predefinito è
 
 ## Risposte
 
-La risposta è solo lo stato, in testo semplice.
+La risposta è solo lo stato, in testo semplice, e non entra nell'output cache dell'applicazione.
 
 | Stato | Codice | Significato |
 |---|---|---|
@@ -107,7 +107,7 @@ app.UseWhen(
 
 `RequireHost` da solo non basta: controlla l'intestazione `Host`, che il client può scrivere come vuole.
 
-- Per richiedere un utente autenticato basta impostare `AllowAnonymous` a `false`; l'applicazione deve avere autenticazione e autorizzazione registrate. Per una policy precisa si aggiunge da codice:
+- Per richiedere un utente autenticato basta impostare `AllowAnonymous` a `false`; l'applicazione deve avere autenticazione e autorizzazione registrate. Per una policy precisa si aggiunge da codice, e vale anche con `AllowAnonymous` a `true`, come l'autorizzazione di un gruppo che contiene gli endpoint:
 
 ```csharp
 app.MapEngineHealthChecks().RequireAuthorization("Operations");
@@ -119,6 +119,6 @@ app.MapEngineHealthChecks().RequireAuthorization("Operations");
   - Si usa una chiave lunga e casuale, per esempio generata con `openssl rand -hex 32`, e solo su HTTPS. Sono ammessi caratteri ASCII stampabili, senza spazi.
   - Per cambiarla si aggiorna la variabile e si riavvia l'applicazione.
   - Con `AllowAnonymous` a `false` servono sia l'utente autenticato sia la chiave.
-  - Non tutti i load balancer sanno inviare un'intestazione: le sonde di Kubernetes sì, con `httpHeaders`.
+  - La chiave serve a un monitor esterno. Per orchestratori e load balancer si usa `/health/live`: non tutti sanno inviare un'intestazione, e le sonde di Kubernetes la vogliono scritta in chiaro nel manifest (`httpHeaders` non legge dai Secret).
 
 - Gli endpoint sono soggetti al rate limiting dell'applicazione, per esempio a quello di `AddDefaultRateLimiting`. Se le sonde condividono il limite con altro traffico possono ricevere `429`: in quel caso si separa la rete delle sonde oppure si aggiunge `DisableRateLimiting()` agli endpoint, meglio se raggiungibili solo dalla rete interna.

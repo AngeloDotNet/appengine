@@ -21,7 +21,8 @@ public sealed class HealthCheckSettings
     public string ReadyPath { get; set; } = "/health/ready";
 
     /// <summary>
-    /// Whether the endpoints skip authorization. With <see langword="false"/> they require an authenticated user.
+    /// Whether the endpoints skip authorization, unless a policy is added in code or by a parent group.
+    /// With <see langword="false"/> they require an authenticated user.
     /// </summary>
     public bool AllowAnonymous { get; set; } = true;
 

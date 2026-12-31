@@ -228,6 +228,59 @@ public sealed class HealthEndpointsTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData("/health/live")]
+    [InlineData("/health/ready")]
+    public async Task A_policy_added_in_code_protects_the_endpoints(string path)
+    {
+        await using var app = await StartAsync(
+            services: AddDenyingAuthorization,
+            map: app => app.MapEngineHealthChecks().RequireAuthorization("Operations"));
+
+        var response = await app.GetTestClient().GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/internal/health/live")]
+    [InlineData("/internal/health/ready")]
+    public async Task The_authorization_of_a_parent_group_protects_the_endpoints(string path)
+    {
+        await using var app = await StartAsync(
+            services: AddDenyingAuthorization,
+            map: app => app.MapGroup("/internal").RequireAuthorization().MapEngineHealthChecks());
+
+        var response = await app.GetTestClient().GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Output_caching_does_not_serve_readiness_to_callers_without_the_key()
+    {
+        await using var app = await StartAsync(
+            new() { ["HealthChecks:ApiKey"] = ApiKey },
+            services: services => services.AddOutputCache(options => options.AddBasePolicy(policy => policy.Expire(TimeSpan.FromMinutes(1)))),
+            map: app =>
+            {
+                app.UseOutputCache();
+                app.MapEngineHealthChecks();
+            });
+
+        var authorized = await GetAsync(app, "/health/ready", "X-Health-Key", ApiKey);
+        var anonymous = await app.GetTestClient().GetAsync("/health/ready");
+
+        Assert.Equal(HttpStatusCode.OK, authorized.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+    }
+
+    private static void AddDenyingAuthorization(IServiceCollection services)
+    {
+        services.AddAuthentication("none").AddScheme<AuthenticationSchemeOptions, NoUserHandler>("none", null);
+        services.AddAuthorizationBuilder().AddPolicy("Operations", policy => policy.RequireAuthenticatedUser());
+    }
+
     private static async Task<HttpResponseMessage> GetAsync(WebApplication app, string path, string header, params string[] values)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, path);
@@ -243,7 +296,8 @@ public sealed class HealthEndpointsTests
         Dictionary<string, string?>? settings = null,
         Action<IServiceCollection>? services = null,
         Action<IHealthChecksBuilder>? checks = null,
-        bool protectByDefault = false)
+        bool protectByDefault = false,
+        Action<WebApplication>? map = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
@@ -262,7 +316,15 @@ public sealed class HealthEndpointsTests
         }
 
         var app = builder.Build();
-        app.MapEngineHealthChecks();
+        if (map is null)
+        {
+            app.MapEngineHealthChecks();
+        }
+        else
+        {
+            map(app);
+        }
+
         await app.StartAsync();
 
         return app;

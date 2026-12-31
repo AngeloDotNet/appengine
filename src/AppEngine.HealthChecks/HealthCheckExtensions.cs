@@ -93,9 +93,12 @@ public static class HealthCheckExtensions
             RequireApiKey(ready, settings.ApiKeyHeader, settings.ApiKey);
         }
 
+        // Lo stato va letto ogni volta, e una risposta in cache salterebbe il controllo della chiave
+        group.WithMetadata(new OutputCacheAttribute { NoStore = true });
+
         if (settings.AllowAnonymous)
         {
-            group.AllowAnonymous();
+            AllowAnonymousUnlessAuthorized(group);
         }
         else
         {
@@ -104,6 +107,16 @@ public static class HealthCheckExtensions
 
         return group;
     }
+
+    // AllowAnonymous annulla ogni policy: si aggiunge per ultimo e solo se nessuno ha chiesto un'autorizzazione
+    private static void AllowAnonymousUnlessAuthorized(IEndpointConventionBuilder builder)
+        => builder.Finally(endpoint =>
+        {
+            if (!endpoint.Metadata.Any(metadata => metadata is IAuthorizeData or AuthorizationPolicy))
+            {
+                endpoint.Metadata.Add(new AllowAnonymousAttribute());
+            }
+        });
 
     // L'endpoint dei controlli non è un route handler, quindi gli endpoint filter non si applicano: si avvolge il delegate
     private static void RequireApiKey(IEndpointConventionBuilder builder, string header, string apiKey)

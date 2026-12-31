@@ -14,6 +14,7 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 - `AddEngineDatabaseCheck<TContext>`, con un tempo massimo;
 - risposta con il solo stato; endpoint anonimi, salvo `AllowAnonymous` a `false`;
 - API key opzionale su `/health/ready` (`ApiKey`, `ApiKeyHeader`), confrontata a tempo costante;
+- le policy aggiunte da codice o da un gruppo valgono anche con l'accesso anonimo; risposte escluse dall'output cache;
 - valori letti dalla sezione `HealthChecks`, validati all'avvio.
 
 **Dove:** `src/AppEngine.HealthChecks/`, `tests/AppEngine.HealthChecks.Tests/`, `Directory.Packages.props`, `.github/workflows/publish_healthchecks.yml`, `README.md`, `docs/`.
