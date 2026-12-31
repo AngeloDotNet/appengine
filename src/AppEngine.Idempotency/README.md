@@ -1,0 +1,158 @@
+![AppEngine.Idempotency](https://raw.githubusercontent.com/AngeloDotNet/appengine/main/docs/images/banner-idempotency.png)
+
+# TinyAppEngine.Idempotency
+
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-green)
+
+Evita che una richiesta inviata due volte, per esempio dopo un timeout o un doppio clic, esegua due volte l'operazione: con la stessa `Idempotency-Key` il client riceve la risposta già prodotta.
+
+---
+
+## Funzionalità
+
+- attivazione per endpoint, su minimal API e controller MVC;
+- risposta salvata per utente, metodo e percorso;
+- prenotazione atomica: due richieste contemporanee eseguono l'operazione una volta sola;
+- archivio in memoria, sostituibile con un'implementazione di `IIdempotencyStore`.
+
+---
+
+## Installazione
+
+Serve il **.NET 10 SDK**. Il pacchetto è sul feed privato BaGet: la configurazione di `nuget.config` è in [Installazione](https://github.com/AngeloDotNet/appengine/blob/main/docs/installazione.md).
+
+```bash
+dotnet add package TinyAppEngine.Idempotency
+```
+
+---
+
+## Uso
+
+```csharp
+using AppEngine.Idempotency;
+
+builder.Services.AddEngineIdempotency(builder.Configuration);
+
+var app = builder.Build();
+
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseEngineIdempotency(); // dopo l'autenticazione e prima di chi legge il corpo della richiesta
+
+app.MapPost("/orders", CreateOrderAsync)
+    .RequireAuthorization()
+    .WithEngineIdempotency();
+```
+
+`WithEngineIdempotency` vale anche per un gruppo di endpoint. Nei controller MVC si usa l'attributo, sull'azione o sulla classe:
+
+```csharp
+[HttpPost]
+[Authorize]
+[EngineIdempotency]
+public Task<IActionResult> CreateAsync(CreateOrderRequest request) => ...;
+```
+
+Il client genera una chiave nuova, per esempio un UUID, per ogni operazione e la ripete solo quando ritenta la stessa operazione:
+
+```http
+POST /orders
+Idempotency-Key: "8e03978e-40d5-43e8-bc93-6894a57f9324"
+```
+
+La chiave si accetta con o senza virgolette, con al massimo 128 caratteri tra lettere e numeri ASCII, `-`, `_` e `.`.
+
+---
+
+## Comportamento
+
+| Caso | Esito |
+| --- | --- |
+| Intestazione assente | esecuzione normale |
+| Richiesta anonima | esecuzione normale, senza deduplica |
+| Stessa chiave, stessa richiesta | risposta salvata |
+| Stessa chiave, query o corpo diversi | 422 |
+| Prima richiesta ancora in corso | 409 |
+| Chiave non valida o ripetuta | 400, operazione non eseguita |
+| Risposta sotto 500 | salvata, salvo 408, 409, 425 e 429 |
+| Risposta 408, 409, 425, 429, 5xx o eccezione | chiave liberata |
+| Risposta oltre il limite di dimensione | inviata al primo tentativo; i successivi ricevono 409 |
+| Archivio non disponibile o pieno | 503, operazione non eseguita |
+
+Le risposte di errore del pacchetto sono `ProblemDetails`, con il titolo `ERROR_IDEMPOTENCY_…`.
+
+La stessa chiave usata su un altro metodo o percorso, anche solo `/orders/1/pay` e `/orders/2/pay`, o da un altro utente, è una richiesta diversa.
+
+---
+
+## Utente
+
+La deduplica vale per gli utenti autenticati. L'utente si riconosce dal claim `sub` oppure da quello di identificativo (`NameIdentifier`), insieme all'emittente del token. Un altro claim si indica con `UserIdClaimType`.
+
+Se un utente autenticato invia la chiave ma non ha il claim, la richiesta fallisce con un errore 500, descritto nei log, e l'operazione non parte.
+
+---
+
+## Configurazione
+
+```json
+{
+  "Idempotency": {
+    "HeaderName": "Idempotency-Key",
+    "KeyLifetimeHours": 24,
+    "MaxResponseBodyBytes": 1048576,
+    "MemoryStoreMaxBytes": 104857600,
+    "UserIdClaimType": null,
+    "AdditionalReplayedHeaders": []
+  }
+}
+```
+
+| Chiave | Predefinito | Significato |
+| --- | --- | --- |
+| `HeaderName` | `Idempotency-Key` | Intestazione della richiesta con la chiave |
+| `KeyLifetimeHours` | 24 | Durata di chiave e risposta, da 1 a 720 ore |
+| `MaxResponseBodyBytes` | 1048576 (1 MB) | Corpo di risposta più grande che viene salvato, al massimo 100 MB |
+| `MemoryStoreMaxBytes` | 104857600 (100 MB) | Spazio dell'archivio in memoria |
+| `UserIdClaimType` | vuoto | Claim che identifica l'utente |
+| `AdditionalReplayedHeaders` | vuoto | Altre intestazioni di risposta da salvare e ripetere |
+
+Con la risposta salvata si ripetono `Content-Type`, `Content-Language`, `Content-Disposition`, `Location`, `ETag` e le intestazioni aggiunte. `Set-Cookie`, `Content-Encoding`, `Content-Length` e le intestazioni di connessione non si possono aggiungere.
+
+---
+
+## Avvio ed errori di configurazione
+
+L'applicazione non parte se:
+
+- un valore non è ammesso o la sezione ha una chiave sconosciuta;
+- manca `AddEngineIdempotency`.
+
+Una richiesta a un endpoint marcato fallisce, senza eseguire l'operazione, se `UseEngineIdempotency` manca o sta prima dell'autenticazione.
+
+---
+
+## Note e limiti
+
+- L'archivio in memoria vale per **un solo container** e si svuota al riavvio. Con più istanze serve un archivio condiviso.
+- Quando il client si disconnette l'operazione prosegue: nell'endpoint `RequestAborted` non viene mai annullato. In questo modo il nuovo tentativo trova il risultato.
+- La risposta viene trattenuta e inviata a operazione finita: sugli endpoint marcati non si fa streaming.
+- La risposta salvata passa di nuovo da autenticazione e autorizzazione, ma non dai controlli fatti dentro l'endpoint.
+- Se `UseResponseCompression` sta dopo `UseEngineIdempotency`, la risposta compressa non viene salvata: va messo prima.
+- Un corpo `multipart` con un separatore diverso a ogni invio risulta una richiesta diversa (422).
+- Il percorso distingue maiuscole e minuscole: un nuovo tentativo deve usare lo stesso indirizzo.
+- Le risposte salvate possono contenere dati personali: restano in memoria per tutta la durata della chiave.
+
+---
+
+## Compatibilità
+
+- **Framework:** .NET 10 (`net10.0`), ASP.NET Core 10.
+- **Dipendenze:** nessuna oltre ad ASP.NET Core.
+
+---
+
+## Licenza
+
+Distribuito con licenza MIT: vedi [LICENSE](https://github.com/AngeloDotNet/appengine/blob/main/LICENSE).
