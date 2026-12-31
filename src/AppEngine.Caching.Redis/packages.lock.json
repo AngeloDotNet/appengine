@@ -41,15 +41,6 @@
         "resolved": "3.6.0",
         "contentHash": "yn9EZ/10lrBOOjLwhwKFSlm1CxHjNhwGSnTk/UyarvY0JL4x863xobl6Cy4ySJejCV9ExA10IWM5e8dPv0choQ=="
       },
-      "StackExchange.Redis": {
-        "type": "Transitive",
-        "resolved": "3.6.0",
-        "contentHash": "wq/8v23ec2My8tL9DePEHSXt8/H6yPMAszOwAIx+xPUd9tQ5AOJ4X2+SAy0IdBugIOghNWv1fFrI8DTd6cD78g==",
-        "dependencies": {
-          "RESPite": "3.6.0",
-          "System.IO.Hashing": "10.0.16"
-        }
-      },
       "System.IO.Hashing": {
         "type": "Transitive",
         "resolved": "10.0.16",
@@ -59,6 +50,16 @@
         "type": "Project",
         "dependencies": {
           "ZiggyCreatures.FusionCache": "[2.11.0, )"
+        }
+      },
+      "StackExchange.Redis": {
+        "type": "CentralTransitive",
+        "requested": "[3.6.0, )",
+        "resolved": "3.6.0",
+        "contentHash": "wq/8v23ec2My8tL9DePEHSXt8/H6yPMAszOwAIx+xPUd9tQ5AOJ4X2+SAy0IdBugIOghNWv1fFrI8DTd6cD78g==",
+        "dependencies": {
+          "RESPite": "3.6.0",
+          "System.IO.Hashing": "10.0.16"
         }
       },
       "ZiggyCreatures.FusionCache": {

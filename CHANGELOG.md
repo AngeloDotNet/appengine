@@ -4,6 +4,33 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-31
 
+### Il controllo dell'API salta i pacchetti non rilasciati
+
+**Perché:** un pacchetto presente in `develop` ma non ancora su `main` non ha utenti, eppure una rinomina prima del primo rilascio fermava la PR.
+
+**Cosa:** `.github/scripts/check-public-api.sh` confronta solo i pacchetti che su `main` hanno un `version.json`.
+
+**Verifica:** script eseguito in locale rispetto a `origin/develop` e `origin/main`.
+
+---
+
+### Nuovo pacchetto TinyAppEngine.Idempotency.Redis
+
+**Perché:** con più istanze le chiavi di idempotenza devono stare in un archivio condiviso (#368).
+
+**Cosa:**
+
+- `AddEngineRedisIdempotencyStore`, con la connessione dalla sezione `Redis`;
+- prenotazione atomica di breve durata, rinnovata finché l'istanza è viva;
+- quota per utente in byte; nuove impostazioni `Idempotency:KeyPrefix` (obbligatoria con Redis) e `Idempotency:ReservationSeconds`;
+- l'impostazione della quota si chiama `MaxStoredBytesPerUser`.
+
+**Dove:** `src/AppEngine.Idempotency.Redis/`, `tests/AppEngine.Idempotency.Redis.Tests/`, `.github/workflows/publish_idempotency_redis.yml`, `README.md`, `docs/`.
+
+**Verifica:** build Release senza avvisi, tutti i test superati; quelli su Redis eseguiti con Garnet in locale.
+
+---
+
 ### Nuovo pacchetto TinyAppEngine.Idempotency
 
 **Perché:** una richiesta ripetuta, dopo un timeout o un doppio invio, non deve eseguire due volte l'operazione (#367).
@@ -14,7 +41,7 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 - chiave `Idempotency-Key` valida per utente, host, metodo e percorso, più i claim (`ScopeClaimTypes`) e le intestazioni (`ScopeHeaderNames`) configurati, per separare i tenant; 422 se cambia la richiesta, 409 se la prima è ancora in corso, 503 se l'archivio non si può usare;
 - risposte sotto 500 salvate, salvo 408, 409, 425 e 429; durata, limiti, claim dell'utente e intestazioni ripetute nella sezione `Idempotency`;
 - `GET`, `HEAD`, `OPTIONS` e `TRACE` non sono mai deduplicati, e senza il middleware un endpoint marcato ferma l'avvio;
-- archivio in memoria dietro `IIdempotencyStore`, con una quota per utente (`MemoryStoreMaxBytesPerUser`), così un utente non blocca gli altri.
+- archivio in memoria dietro `IIdempotencyStore`, con una quota per utente (`MaxStoredBytesPerUser`), così un utente non blocca gli altri.
 
 **Dove:** `src/AppEngine.Idempotency/`, `tests/AppEngine.Idempotency.Tests/`, `.github/workflows/publish_idempotency.yml`, `README.md`, `docs/`.
 

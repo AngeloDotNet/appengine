@@ -31,9 +31,20 @@ public sealed class IdempotencySettings
     public long MemoryStoreMaxBytes { get; set; } = 100 * 1024 * 1024;
 
     /// <summary>
-    /// The share of the in-memory store a single user can take, in bytes. Over it, that user's new keys get 503.
+    /// The space a single user can take in the store, in bytes. Over it, that user's new keys get 503.
     /// </summary>
-    public long MemoryStoreMaxBytesPerUser { get; set; } = 10 * 1024 * 1024;
+    public long MaxStoredBytesPerUser { get; set; } = 10 * 1024 * 1024;
+
+    /// <summary>
+    /// The prefix of the keys in a shared store: every application needs its own. The in-memory store ignores it.
+    /// </summary>
+    public string? KeyPrefix { get; set; }
+
+    /// <summary>
+    /// How long a shared store holds the key of a running request before it must be renewed, in seconds. It is also how
+    /// long the key stays taken after the instance that runs the request stops. The in-memory store ignores it.
+    /// </summary>
+    public int ReservationSeconds { get; set; } = 60;
 
     /// <summary>
     /// The claim that identifies the user. When empty, <c>sub</c> and then the name identifier claim are used.

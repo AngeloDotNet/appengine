@@ -11,7 +11,7 @@ internal sealed class MemoryIdempotencyStore(IOptions<IdempotencySettings> optio
     private readonly Dictionary<string, long> usedByOwner = new(StringComparer.Ordinal);
     private readonly Lock gate = new();
     private readonly long maxBytes = options.Value.MemoryStoreMaxBytes;
-    private readonly long maxBytesPerUser = options.Value.MemoryStoreMaxBytesPerUser;
+    private readonly long maxBytesPerUser = options.Value.MaxStoredBytesPerUser;
     private long usedBytes;
     private DateTimeOffset lastSweep;
 

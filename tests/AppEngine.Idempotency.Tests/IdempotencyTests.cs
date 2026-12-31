@@ -490,8 +490,10 @@ public sealed class IdempotencyTests
     [InlineData("KeyLifetimeHours", "721")]
     [InlineData("MaxResponseBodyBytes", "-1")]
     [InlineData("MemoryStoreMaxBytes", "0")]
-    [InlineData("MemoryStoreMaxBytesPerUser", "0")]
+    [InlineData("MaxStoredBytesPerUser", "0")]
     [InlineData("ScopeClaimTypes:0", " ")]
+    [InlineData("ReservationSeconds", "0")]
+    [InlineData("ReservationSeconds", "3601")]
     [InlineData("ScopeHeaderNames:0", "bad header")]
     [InlineData("AdditionalReplayedHeaders:0", "set-cookie")]
     [InlineData("AdditionalReplayedHeaders:0", "bad header")]
@@ -619,7 +621,7 @@ public sealed class IdempotencyTests
         var time = new ManualTimeProvider();
         // Spazio per una sola prenotazione con la sua risposta per ogni utente
         await using var app = await TestApp.StartAsync(
-            settings: new() { ["Idempotency:MemoryStoreMaxBytesPerUser"] = "700" },
+            settings: new() { ["Idempotency:MaxStoredBytesPerUser"] = "700" },
             services: services => services.AddSingleton<TimeProvider>(time));
 
         using var first = await app.PostAsync(key: "key-1");

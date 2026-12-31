@@ -26,6 +26,7 @@ I nomi in «Usato da» sono senza il prefisso `TinyAppEngine.`; oltre a questi i
 | [`Serilog.AspNetCore`](https://www.nuget.org/packages/Serilog.AspNetCore) | Microsoft, Serilog Contributors | Apache-2.0 | Logging.Serilog |
 | [`Swashbuckle.AspNetCore.SwaggerUI`](https://www.nuget.org/packages/Swashbuckle.AspNetCore.SwaggerUI) | domaindrivendev | MIT | OpenApi |
 | [`ZiggyCreatures.FusionCache`](https://www.nuget.org/packages/ZiggyCreatures.FusionCache) | Jody Donetti | MIT | Caching |
+| [`StackExchange.Redis`](https://www.nuget.org/packages/StackExchange.Redis) | Stack Exchange | MIT | Idempotency.Redis |
 | [`ZiggyCreatures.FusionCache.Backplane.StackExchangeRedis`](https://www.nuget.org/packages/ZiggyCreatures.FusionCache.Backplane.StackExchangeRedis) | Jody Donetti | MIT | Caching.Redis |
 | [`ZiggyCreatures.FusionCache.Serialization.SystemTextJson`](https://www.nuget.org/packages/ZiggyCreatures.FusionCache.Serialization.SystemTextJson) | Jody Donetti | MIT | Caching.Redis |
 
