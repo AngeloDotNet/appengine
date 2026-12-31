@@ -21,6 +21,7 @@ public sealed class DependencyTests
         ["AppEngine.EFCore.UnitOfWork"] = [],
         ["AppEngine.HealthChecks"] = [],
         ["AppEngine.Errors"] = [],
+        ["AppEngine.Idempotency"] = [],
         ["AppEngine.Licensing"] = ["Results.Abstractions"],
         ["AppEngine.Localization"] = [],
         ["AppEngine.Logging.Serilog"] = [],
@@ -39,7 +40,7 @@ public sealed class DependencyTests
     [
         "AppEngine.Auth.Identity", "AppEngine.Auth.Keycloak", "AppEngine.Caching", "AppEngine.Caching.Redis", "AppEngine.CorrelationId", "AppEngine.EFCore.Repositories",
         "AppEngine.EFCore.UnitOfWork",
-        "AppEngine.HealthChecks", "AppEngine.Licensing", "AppEngine.Logging.Serilog", "AppEngine.Permissions"
+        "AppEngine.HealthChecks", "AppEngine.Idempotency", "AppEngine.Licensing", "AppEngine.Logging.Serilog", "AppEngine.Permissions"
     ];
 
     private static readonly Dictionary<string, XDocument> Projects = Directory
