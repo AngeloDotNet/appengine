@@ -4,6 +4,18 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-31
 
+### L'attributo di idempotenza da solo ferma l'avvio sulle minimal API
+
+**Perché:** con `[EngineIdempotency]` su un handler minimal API e il middleware prima dell'autenticazione, le richieste ripetute venivano rieseguite senza errori.
+
+**Cosa:** su un endpoint minimal API serve `WithEngineIdempotency()`, altrimenti l'applicazione non parte. Sui controller l'attributo resta invariato.
+
+**Dove:** `src/AppEngine.Idempotency/`, `tests/AppEngine.Idempotency.Tests/`.
+
+**Verifica:** test che riproduce il caso, build Release senza avvisi e tutti i test superati.
+
+---
+
 ### Il controllo dell'API salta i pacchetti non rilasciati
 
 **Perché:** un pacchetto presente in `develop` ma non ancora su `main` non ha utenti, eppure una rinomina prima del primo rilascio fermava la PR.

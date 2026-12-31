@@ -54,6 +54,8 @@ app.MapPost("/orders", CreateOrderAsync)
 public Task<IActionResult> CreateAsync(CreateOrderRequest request) => ...;
 ```
 
+Sugli endpoint minimal API l'attributo da solo non basta: l'applicazione non parte e chiede `WithEngineIdempotency()`.
+
 Il client genera una chiave nuova, per esempio un UUID, per ogni operazione e la ripete solo quando ritenta la stessa operazione:
 
 ```http

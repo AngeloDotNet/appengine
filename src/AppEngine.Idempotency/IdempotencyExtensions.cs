@@ -87,7 +87,11 @@ public static class IdempotencyExtensions
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        builder.Add(endpoint => endpoint.Metadata.Add(new EngineIdempotencyAttribute()));
+        builder.Add(endpoint =>
+        {
+            endpoint.Metadata.Add(new EngineIdempotencyAttribute());
+            endpoint.Metadata.Add(new IdempotencyConventionMarker());
+        });
         builder.Finally(endpoint =>
         {
             if (endpoint.RequestDelegate is not { } next)
