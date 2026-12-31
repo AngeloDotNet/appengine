@@ -119,7 +119,7 @@ public static class HealthCheckExtensions
     private static void AllowAnonymousUnlessAuthorized(IEndpointConventionBuilder builder)
         => builder.Finally(endpoint =>
         {
-            if (!endpoint.Metadata.Any(metadata => metadata is IAuthorizeData or AuthorizationPolicy))
+            if (!endpoint.Metadata.Any(metadata => metadata is IAuthorizeData or AuthorizationPolicy or IAuthorizationRequirementData))
             {
                 endpoint.Metadata.Add(new AllowAnonymousAttribute());
             }
