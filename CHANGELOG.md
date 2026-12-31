@@ -4,6 +4,24 @@ Registro degli interventi sul progetto, uno per intervento, con i giorni più re
 
 ## 2026-12-31
 
+### Rilascio 6.1.0
+
+**Aggiunto:**
+
+- nuovo pacchetto `TinyAppEngine.HealthChecks` 1.0: endpoint di liveness e readiness, controllo del database e API key opzionale;
+- nuovo pacchetto `TinyAppEngine.CorrelationId` 1.0: identificativo di richiesta in risposta e nei log;
+- nuovo pacchetto `TinyAppEngine.Idempotency` 1.0: una sola esecuzione per le richieste ripetute con `Idempotency-Key`;
+- nuovo pacchetto `TinyAppEngine.Idempotency.Redis` 1.0: chiavi di idempotenza condivise tra più istanze;
+- controllo di salute di Redis in `TinyAppEngine.Caching.Redis`.
+
+**Corretto:**
+
+- `TinyAppEngine.EFCore`: il `422` per una chiave rifiutata dal CRUD ha `errors` sul campo della chiave, come dichiarato in OpenAPI.
+
+I pacchetti nuovi sono opzionali: `TinyAppEngine` non cambia e 6.1.0 è il numero del rilascio del repository.
+
+---
+
 ### Documentazione allineata prima del rilascio
 
 **Perché:** il README di HealthChecks non aveva le sezioni finali e la struttura del repository non segnava tre pacchetti opzionali.
