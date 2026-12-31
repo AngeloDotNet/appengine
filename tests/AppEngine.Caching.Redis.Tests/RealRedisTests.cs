@@ -33,14 +33,7 @@ public sealed class RealRedisTests
 
     private static Instance Instance(string prefix)
     {
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(Environment.GetEnvironmentVariables()
-                .Cast<System.Collections.DictionaryEntry>()
-                .Where(variable => ((string)variable.Key).StartsWith(RealRedisFactAttribute.Prefix, StringComparison.OrdinalIgnoreCase))
-                .Select(variable => KeyValuePair.Create(
-                    "Redis:" + ((string)variable.Key)[RealRedisFactAttribute.Prefix.Length..],
-                    (string?)variable.Value)))
-            .Build();
+        var configuration = RealRedisFactAttribute.Configuration();
 
         var services = new ServiceCollection();
         services.AddEngineCaching(options =>
