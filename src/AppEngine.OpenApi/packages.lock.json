@@ -13,11 +13,11 @@
       },
       "Asp.Versioning.Mvc.ApiExplorer": {
         "type": "Direct",
-        "requested": "[10.2.1, )",
-        "resolved": "10.2.1",
-        "contentHash": "Tv1megkpUy+3FN9yfVJKIcYMLXTe5CPs4zftBxGaZhADJe6h9CJZ2Okh5cG4PoE7wzHTef+AK++8IuZta3Ppog==",
+        "requested": "[10.2.3, )",
+        "resolved": "10.2.3",
+        "contentHash": "5muP5xkPj7lu7HKX6oBbfnLa36iUjxv24UPBmEOeVb0VdxwDwqub29jX7IA/uFWiKRwBz8r372JlKAqoTXZu0Q==",
         "dependencies": {
-          "Asp.Versioning.Mvc": "10.2.1"
+          "Asp.Versioning.Mvc": "10.2.2"
         }
       },
       "Asp.Versioning.OpenApi": {
@@ -65,10 +65,10 @@
       },
       "Asp.Versioning.Mvc": {
         "type": "Transitive",
-        "resolved": "10.2.1",
-        "contentHash": "fMzUraYZOAobKQn2PffrgPsULbCWFeWroYRYndPasxPsiQl1+i8x5qYRuMYZAbzDrBnymPUMBxT2gZG2PwbkcQ==",
+        "resolved": "10.2.2",
+        "contentHash": "NXbWBvoWqPRUBtriZqKAFcsojjmHzwB96SR7hMv7N8L2Ul3aPsr5XvL499+UvxpWxh+FXiGBcG6LlJ+uCiJl1A==",
         "dependencies": {
-          "Asp.Versioning.Http": "10.2.1"
+          "Asp.Versioning.Http": "10.2.4"
         }
       },
       "Microsoft.OpenApi": {
